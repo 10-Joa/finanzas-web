@@ -106,3 +106,12 @@ Ejemplo completo: `features/access/login-page.ts`.
 - **Enlaces de los correos** (`/verify-email`, `/invitations`): `linkGuard` guarda el token y lo quita de la dirección. La página lo lee de `LinkTokens`.
 - **Vencimientos:** `formatExpiry(instante, now())` con `liveNow()`, para que el plazo baje solo. Al llegar a cero, `/invitations` pregunta al servidor: el reloj del equipo puede estar mal.
 - **Invitación:** `accept: true` significa que la persona ya dijo que sí. Al volver a `/invitations` con todo listo, se une sin preguntar otra vez.
+
+## 9. Cuentas y categorías
+
+- **Saldos:** la ficha (`/accounts`) y el saldo (`/accounts/balances`) vienen por separado y se juntan en `overview()`. El total suma `balanceBase` en céntimos; si a una cuenta le falta el tipo de cambio, no entra y se dice cuál es.
+- **Deuda en positivo:** en una tarjeta la persona escribe 850 y se envía `-850`. Solo `account-dialog.ts` cambia el signo.
+- **Saldo inicial sin tocar:** no se envía, y el servidor conserva el suyo.
+- **Montos en formularios:** `optionalAmount` valida y `amountText` vuelve a mostrar el monto guardado.
+- **Eliminar:** `delete-account-dialog.ts` ofrece archivar o borrar con los movimientos, y vuelve a contarlos justo antes (ADR 0006).
+- **Categorías:** un solo nivel. `categoryTree()` pone en el primero a la que perdió a su categoría, para que no desaparezca de la lista.
