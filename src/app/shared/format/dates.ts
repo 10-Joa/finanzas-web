@@ -1,4 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
+import { WeekStart } from '../api/models';
 import { APP_LOCALE } from './money';
 
 /**
@@ -32,6 +33,44 @@ export function formatDate(date: string, style: DateStyle = 'day'): string {
         : ['month', 'year'];
   const text = order.map((type) => parts.find((part) => part.type === type)?.value).join(' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** `2026-12` más o menos unos meses. */
+export function addMonths(period: string, months: number): string {
+  const [year, month] = period.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1 + months, 1)).toISOString().slice(0, 7);
+}
+
+export function addDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+/** Primer y último día de `2026-12`. */
+export function monthRange(period: string): { from: string; to: string } {
+  return { from: `${period}-01`, to: addDays(`${addMonths(period, 1)}-01`, -1) };
+}
+
+/** El primer día de la semana de esa fecha, según con qué día empieza en el espacio. */
+export function startOfWeek(date: string, startsOn: WeekStart): string {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return addDays(date, -(startsOn === 'SUNDAY' ? weekday : (weekday + 6) % 7));
+}
+
+/** `7 – 13 dic` · `28 dic – 3 ene`. */
+export function formatWeek(start: string): string {
+  const end = addDays(start, 6);
+  const from = formatDate(start);
+  return `${start.slice(0, 7) === end.slice(0, 7) ? from.split(' ')[0] : from} – ${formatDate(end)}`;
+}
+
+/** Una fecha `YYYY-MM-DD` o un mes `YYYY-MM` que existe. Lo que viene en la dirección lo puede escribir cualquiera. */
+export function isDate(text: string | undefined, kind: 'day' | 'month' = 'day'): text is string {
+  if (!text || !(kind === 'day' ? /^\d{4}-\d{2}-\d{2}$/ : /^\d{4}-\d{2}$/).test(text)) {
+    return false;
+  }
+  const date = new Date(`${kind === 'day' ? text : `${text}-01`}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
 }
 
 /** «Hoy» en la zona horaria del espacio, que puede no ser la del dispositivo. */

@@ -19,6 +19,17 @@ export interface Overview {
   excluded: AccountRow[];
 }
 
+/** Por qué el total no incluye algunas cuentas. `nameOf`: cómo se llama cada una en pantalla. */
+export function missingRates(
+  excluded: readonly AccountRow[],
+  base: string,
+  nameOf: (account: Account) => string,
+): string {
+  const names = excluded.map((account) => `«${nameOf(account)}»`).join(', ');
+  const currencies = [...new Set(excluded.map(({ currency }) => currency))].join(', ');
+  return `El total no incluye ${names}: falta el tipo de cambio de ${currencies} a ${base}.`;
+}
+
 /** Junta la ficha de cada cuenta con su saldo, que vienen por separado. */
 export function overview(
   accounts: readonly Account[],

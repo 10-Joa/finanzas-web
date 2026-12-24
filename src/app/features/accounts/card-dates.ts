@@ -1,9 +1,4 @@
-/** `2026-12` más o menos unos meses. */
-export function addMonths(period: string, months: number): string {
-  const [year, month] = period.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1 + months, 1));
-  return date.toISOString().slice(0, 7);
-}
+import { addMonths } from '../../shared/format/dates';
 
 /** El día de ese mes, o el último si el mes es más corto: el corte del 31 cae el 28 de febrero. */
 function dayOf(period: string, day: number): string {

@@ -26,7 +26,7 @@ import { AccountDialog, AccountDialogData } from './account-dialog';
 import { AccountTypeDialog } from './account-type-dialog';
 import { CreditCard } from './credit-card';
 import { DeleteAccountDialog, DeleteAccountData } from './delete-account-dialog';
-import { AccountRow, overview } from './overview';
+import { AccountRow, missingRates, overview } from '../../core/accounts/overview';
 import { StatementDialog } from './statement-dialog';
 
 @Component({
@@ -314,12 +314,9 @@ export class AccountsPage {
   protected readonly types = computed(() => (this.data.hasValue() ? this.data.value()[2] : []));
   private readonly labels = computed(() => accountLabels(this.accounts(), this.types()));
   protected readonly typeOf = (account: Account) => accountTypeName(account, this.types());
-  protected readonly missing = computed(() => {
-    const excluded = this.view()?.excluded ?? [];
-    const names = excluded.map(({ id }) => `«${this.labels().get(id)}»`).join(', ');
-    const currencies = [...new Set(excluded.map(({ currency }) => currency))].join(', ');
-    return `El total no incluye ${names}: falta el tipo de cambio de ${currencies} a ${this.currency()}.`;
-  });
+  protected readonly missing = computed(() =>
+    missingRates(this.view()?.excluded ?? [], this.currency(), (account) => this.nameOf(account)),
+  );
 
   constructor() {
     this.transactions.onChange(() => this.data.reload());

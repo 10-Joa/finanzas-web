@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { MoneyPipe } from '../../shared/format/money';
-import { AccountRow } from './overview';
+import { AccountRow } from '../../core/accounts/overview';
 
 /** Una tarjeta de crédito: deuda, límite, fechas y cuánto del límite está usado. */
 @Component({
