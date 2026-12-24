@@ -1,18 +1,15 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Component } from '@angular/core';
+import { NewTransactionButton } from '../../core/transactions/new-transaction-button';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 
-/** Provisional: se construye en F4. */
+/** Provisional: se construye en F4B. */
 @Component({
   selector: 'app-week-page',
-  imports: [EmptyState, PageHeader, RouterLink],
+  imports: [EmptyState, NewTransactionButton, PageHeader],
   template: `
     <app-page-header heading="Semana">
-      @if (workspace.canEdit()) {
-        <a class="btn btn-primary from-tablet" routerLink="/transactions/new">+ Nuevo movimiento</a>
-      }
+      <app-new-transaction-button />
     </app-page-header>
     <app-empty-state
       heading="Estamos construyendo esta sección"
@@ -20,6 +17,4 @@ import { PageHeader } from '../../shared/ui/page-header';
     />
   `,
 })
-export class WeekPage {
-  protected readonly workspace = inject(ActiveWorkspace);
-}
+export class WeekPage {}

@@ -2,6 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
+import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
 import {
@@ -25,7 +26,7 @@ import { AccountDialog, AccountDialogData } from './account-dialog';
 import { AccountTypeDialog } from './account-type-dialog';
 import { CreditCard } from './credit-card';
 import { DeleteAccountDialog, DeleteAccountData } from './delete-account-dialog';
-import { overview } from './overview';
+import { AccountRow, overview } from './overview';
 import { StatementDialog } from './statement-dialog';
 
 @Component({
@@ -98,6 +99,8 @@ import { StatementDialog } from './statement-dialog';
                 [editable]="active.canEdit()"
                 (edit)="edit(card)"
                 (statement)="openStatement(card)"
+                (pay)="pay(card)"
+                (purchase)="purchase(card)"
               />
             }
             <p class="hint">Las fechas de corte y pago se pueden ajustar mes a mes.</p>
@@ -185,6 +188,10 @@ import { StatementDialog } from './statement-dialog';
 
       > * {
         min-inline-size: 0;
+      }
+
+      > :only-child {
+        grid-column: 1 / -1;
       }
 
       @media (width >= 1024px) {
@@ -286,6 +293,7 @@ export class AccountsPage {
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
+  private readonly transactions = inject(Transactions);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly currency = computed(() => this.active.workspace()?.baseCurrency ?? '');
   protected readonly error = signal<ApiError | null>(null);
@@ -313,6 +321,32 @@ export class AccountsPage {
     return `El total no incluye ${names}: falta el tipo de cambio de ${currencies} a ${this.currency()}.`;
   });
 
+  constructor() {
+    this.transactions.onChange(() => this.data.reload());
+  }
+
+  private nameOf(account: Account): string {
+    return this.labels().get(account.id) ?? account.name;
+  }
+
+  /** Pagar una tarjeta es pasar dinero propio a ella; propone toda la deuda. */
+  protected pay(card: AccountRow): void {
+    void this.transactions.open({
+      heading: `Pagar ${this.nameOf(card)}`,
+      type: 'TRANSFER',
+      toAccountId: card.id,
+      arrives: card.debt,
+    });
+  }
+
+  protected purchase(card: AccountRow): void {
+    void this.transactions.open({
+      heading: `Compra con ${this.nameOf(card)}`,
+      type: 'EXPENSE',
+      accountId: card.id,
+    });
+  }
+
   protected edit(account?: Account): void {
     const data: AccountDialogData = { account, types: this.types(), labels: this.labels() };
     this.dialog.open<'delete'>(AccountDialog, { ...FORM_DIALOG, data }).closed.subscribe((next) => {
@@ -331,7 +365,7 @@ export class AccountsPage {
   }
 
   protected openStatement(card: Account): void {
-    const data = { ...card, name: this.labels().get(card.id) ?? card.name };
+    const data = { ...card, name: this.nameOf(card) };
     this.dialog.open(StatementDialog, { ...PLAIN_DIALOG, data });
   }
 
