@@ -27,7 +27,11 @@ test('la navegación corresponde al tamaño de la pantalla', async ({ page }, { 
   await expect(bottom).toBeVisible({ visible: mobile });
   await expect(side).toBeVisible({ visible: !mobile });
   // Una sola forma visible de anotar: el «+» en el celular, el botón en los demás
-  await expect(page.getByRole('link', { name: /Nuevo movimiento/ })).toHaveCount(1);
+  const add = page.getByRole('link', { name: 'Nuevo movimiento' });
+  await expect(add).toHaveCount(mobile ? 1 : 0);
+  await expect(page.getByRole('button', { name: '+ Nuevo movimiento' })).toHaveCount(
+    mobile ? 0 : 1,
+  );
   if (!mobile) {
     const width = (await side.boundingBox())?.width;
     expect(width).toBe(project.name === 'tablet' ? 88 : 200);

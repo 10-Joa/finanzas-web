@@ -1,13 +1,25 @@
+import { HttpBackend, HttpRequest, HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appConfig } from '../../app.config';
+import { of } from 'rxjs';
 import { aWorkspace, someTokens } from '../../../testing/samples';
 import { Session } from '../auth/session';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 
+/** Sin esto el Resumen pediría sus datos al backend de desarrollo, y la prueba dependería de si está encendido. */
+class EmptyApi extends HttpBackend {
+  override handle({ url }: HttpRequest<unknown>) {
+    const body = url.includes('/transactions') ? { items: [] } : [];
+    return of(new HttpResponse({ status: 200, body }));
+  }
+}
+
 describe('Marco de la app', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: appConfig.providers });
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, { provide: HttpBackend, useClass: EmptyApi }],
+    });
     TestBed.inject(Session).open(someTokens());
     TestBed.inject(ActiveWorkspace).show([aWorkspace()]);
   });
@@ -36,7 +48,9 @@ describe('Marco de la app', () => {
 
   it('un visualizador no ve «Nuevo movimiento»', async () => {
     const { harness, root } = await open('/summary');
-    const actions = () => root.querySelectorAll('a[href="/transactions/new"]').length;
+    const actions = () =>
+      root.querySelectorAll('a[href="/transactions/new"], app-new-transaction-button button')
+        .length;
     expect(actions()).toBe(2);
     TestBed.inject(ActiveWorkspace).select(aWorkspace({ role: 'VIEWER' }));
     await harness.fixture.whenStable();
