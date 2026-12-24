@@ -24,6 +24,8 @@ src/app
 | Dato que el API omite | «—», nunca 0 |
 | Formularios | `apiForm()` y `<app-field>` (sección 7). Nunca un `<input>` suelto |
 | Diálogos | `Dialog` del CDK con `FORM_DIALOG` y `<app-dialog-frame>` |
+| Datos de una página | `resource()` y `<app-load-state>`: cargando, error y reintentar |
+| Confirmar | `askToConfirm()`, solo para lo que no se puede deshacer |
 | Avisos | `Toaster` si salió bien. Un fallo se queda junto a lo que falló |
 | Colores y medidas | Solo variables de `styles/_tokens.scss` |
 | Botones y tarjetas | Clases `.btn`, `.btn-primary` y `.card` sobre elementos nativos |
@@ -40,7 +42,7 @@ Los interceptores solo actúan sobre `API_URL`: **el token nunca sale hacia otro
 | 2 | `auth` | Pone el token. Ante `AUTH_TOKEN_INVALID` renueva una vez y repite la petición. `NO_RENEWAL` lo evita |
 | 3 | `retry` | Repite solo lecturas, hasta dos veces, ante un fallo de red o 502, 503 y 504 |
 | 4 | `requestId` | Un UUID por intento |
-| 5 | `workspace` | `X-Workspace-Id`, solo en las operaciones que lo piden |
+| 5 | `workspace` | `X-Workspace-Id`, solo en las operaciones que lo piden. Ante `NOT_A_MEMBER` o `ROLE_INSUFFICIENT` vuelve a pedir los espacios |
 | 6 | `error` | Traduce la respuesta a `ApiError` |
 
 Qué rutas son públicas y cuáles piden espacio **sale del contrato** (`contract-routes.ts`, generado): no se mantiene a mano.
@@ -72,7 +74,9 @@ Sin espacio activo (quien salió de todos) se muestra todo.
 | `SessionLock` | Turno entre pestañas para lo que cambia el refresh token |
 | `SessionStarter` | Al abrir la app: renueva, pide los espacios y elige uno |
 | `Account` | Entrar, crear cuenta, cambiar la contraseña y cerrar sesión |
-| `guards.ts` | `sessionGuard` y `guestGuard` |
+| `guards.ts` | `sessionGuard`, `guestGuard`, `anyoneGuard` y `linkGuard` |
+| `LinkTokens` | El token de un enlace del correo, mientras la persona entra o confirma |
+| `EmailConfirmation` | Confirmar el correo y pedir otro enlace |
 
 - **Páginas con menú:** dentro de `Shell`, que lleva a Entrar en cuanto la sesión termina. **Páginas sin menú:** dentro de `AccessLayout`.
 - Si no se puede comprobar la sesión (sin red), se muestra «No pudimos conectar» sin cambiar la dirección ni cerrar la sesión.
@@ -87,3 +91,18 @@ Sin espacio activo (quien salió de todos) se muestra todo.
 - Un 429 bloquea el envío y el botón cuenta lo que falta.
 
 Ejemplo completo: `features/access/login-page.ts`.
+
+## 8. Espacios
+
+| Pieza (`core/workspace`) | Qué hace |
+|---|---|
+| `ActiveWorkspace` | La lista de espacios y con cuál se trabaja. Recuerda el último |
+| `Workspaces` | Cambiar, crear, guardar, salir y volver a pedir la lista |
+| `guards.ts` | `moduleGuard`, `editorGuard` y `ownerGuard`. Van en rutas **hijas** de la que lleva `sessionGuard` |
+| `SpaceFields` | Campos comunes a configurar, crear y cambiar un espacio |
+
+- **Al cambiar de espacio la página se crea de nuevo** (`Shell.pageKey`). Los datos viven en la página, así que no queda nada del anterior. **Un servicio que guarde datos entre páginas debe separarlos por espacio.**
+- **Rol:** la pantalla esconde lo que no se puede hacer con `isOwner()` y `canEdit()`. Quien decide es el servidor.
+- **Enlaces de los correos** (`/verify-email`, `/invitations`): `linkGuard` guarda el token y lo quita de la dirección. La página lo lee de `LinkTokens`.
+- **Vencimientos:** `formatExpiry(instante, now())` con `liveNow()`, para que el plazo baje solo. Al llegar a cero, `/invitations` pregunta al servidor: el reloj del equipo puede estar mal.
+- **Invitación:** `accept: true` significa que la persona ya dijo que sí. Al volver a `/invitations` con todo listo, se une sin preguntar otra vez.

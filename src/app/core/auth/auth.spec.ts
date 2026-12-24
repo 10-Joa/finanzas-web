@@ -89,7 +89,7 @@ describe('Acceso', () => {
 
     it('usa el access token que renovó otra pestaña y se cierra cuando la otra cierra', async () => {
       session.open(someTokens());
-      workspace.select(aWorkspace());
+      workspace.show([aWorkspace()]);
       await tell({ type: 'open', accessToken: 'access-2', user: aUser() });
       expect(session.accessToken()).toBe('access-2');
       expect(workspace.id()).toBe('1');
@@ -101,7 +101,7 @@ describe('Acceso', () => {
 
     it('si en otra pestaña entra otra persona, suelta los datos y reinicia la app', async () => {
       session.open(someTokens());
-      workspace.select(aWorkspace());
+      workspace.show([aWorkspace()]);
       await tell({ type: 'open', accessToken: 'de-eva', user: aUser({ id: '2' }) });
       expect(restart).toHaveBeenCalledOnce();
       expect(session.accessToken()).toBeNull();
@@ -181,7 +181,7 @@ describe('Acceso', () => {
     };
     const signIn = () => {
       session.open(someTokens());
-      workspace.select(aWorkspace());
+      workspace.show([aWorkspace()]);
     };
 
     it('sin sesión lleva a Entrar y recuerda a dónde se iba', async () => {
@@ -219,7 +219,7 @@ describe('Acceso', () => {
   describe('cerrar sesión', () => {
     beforeEach(() => {
       session.open(someTokens());
-      workspace.select(aWorkspace());
+      workspace.show([aWorkspace()]);
     });
 
     it('avisa al servidor y limpia todo', async () => {

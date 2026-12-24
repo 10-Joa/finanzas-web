@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
-import { guestGuard, sessionGuard } from './core/auth/guards';
+import { anyoneGuard, guestGuard, linkGuard, sessionGuard } from './core/auth/guards';
 import { AccessLayout } from './core/layout/access-layout';
 import { Shell } from './core/layout/shell';
+import { editorGuard, moduleGuard, ownerGuard } from './core/workspace/guards';
 
 /**
  * Rutas en inglés, como las que ya usan los correos (`/verify-email`, `/reset-password`, `/invitations`).
@@ -46,10 +47,39 @@ export const routes: Routes = [
           import('./features/access/reset-password-page').then((m) => m.ResetPasswordPage),
       },
       {
+        path: 'verify-email',
+        title: 'Confirmar correo',
+        canActivate: [linkGuard('verification'), sessionGuard],
+        runGuardsAndResolvers: 'always',
+        loadComponent: () =>
+          import('./features/access/verify-email-page').then((m) => m.VerifyEmailPage),
+      },
+      {
+        path: 'invitations',
+        title: 'Invitación',
+        canActivate: [linkGuard('invitation'), anyoneGuard],
+        runGuardsAndResolvers: 'always',
+        loadComponent: () =>
+          import('./features/invitations/invitation-page').then((m) => m.InvitationPage),
+      },
+      {
         path: 'unavailable',
         title: 'Sin conexión',
         loadComponent: () =>
           import('./features/unavailable/unavailable-page').then((m) => m.UnavailablePage),
+      },
+    ],
+  },
+  {
+    path: '',
+    component: AccessLayout,
+    canActivate: [sessionGuard],
+    children: [
+      {
+        path: 'welcome',
+        title: 'Configura tu espacio',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./features/welcome/welcome-page').then((m) => m.WelcomePage),
       },
     ],
   },
@@ -77,23 +107,27 @@ export const routes: Routes = [
       {
         path: 'installments',
         title: 'Cuotas',
+        canActivate: [moduleGuard('INSTALLMENTS')],
         loadComponent: () =>
           import('./features/installments/installments-page').then((m) => m.InstallmentsPage),
       },
       {
         path: 'goals',
         title: 'Metas de ahorro',
+        canActivate: [moduleGuard('SAVINGS')],
         loadComponent: () => import('./features/goals/goals-page').then((m) => m.GoalsPage),
       },
       {
         path: 'projects',
         title: 'Proyectos',
+        canActivate: [moduleGuard('PROJECTS')],
         loadComponent: () =>
           import('./features/projects/projects-page').then((m) => m.ProjectsPage),
       },
       {
         path: 'reports',
         title: 'Reportes',
+        canActivate: [moduleGuard('REPORTS')],
         loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
@@ -110,6 +144,7 @@ export const routes: Routes = [
       {
         path: 'transactions/new',
         title: 'Nuevo movimiento',
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('./features/quick-entry/quick-entry-page').then((m) => m.QuickEntryPage),
       },

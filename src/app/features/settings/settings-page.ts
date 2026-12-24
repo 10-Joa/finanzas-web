@@ -1,70 +1,103 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Component, inject, signal } from '@angular/core';
-import { Account } from '../../core/auth/account';
-import { Session } from '../../core/auth/session';
-import { FORM_DIALOG } from '../../shared/ui/dialog-frame';
-import { EmptyState } from '../../shared/ui/empty-state';
+import { Component, inject } from '@angular/core';
+import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { SpaceSwitcher } from '../../core/workspace/space-switcher';
+import { Workspaces } from '../../core/workspace/workspaces';
+import { Workspace } from '../../shared/api/models';
+import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../shared/ui/page-header';
-import { ChangePasswordDialog } from './change-password-dialog';
+import { AccountCard } from './account-card';
+import { MembersCard } from './members-card';
+import { ModulesCard } from './modules-card';
+import { SessionsCard } from './sessions-card';
+import { SpaceCard } from './space-card';
 
-/** De momento, solo la cuenta. El espacio y sus miembros se construyen en F2. */
 @Component({
   selector: 'app-settings-page',
-  imports: [EmptyState, PageHeader],
+  imports: [
+    AccountCard,
+    MembersCard,
+    ModulesCard,
+    PageHeader,
+    SessionsCard,
+    SpaceCard,
+    SpaceSwitcher,
+  ],
   template: `
-    <app-page-header heading="Ajustes" />
-    <section class="card" aria-labelledby="account">
-      <h2 id="account">Tu cuenta</h2>
-      <p>{{ session.user()?.name }}</p>
-      <p class="hint">{{ session.user()?.email }}</p>
-      <div class="buttons">
-        <button type="button" class="btn" (click)="changePassword()">Cambiar contraseña</button>
-        <button
-          type="button"
-          class="btn"
-          [attr.aria-disabled]="leaving() || null"
-          (click)="signOut()"
-        >
-          {{ leaving() ? 'Cerrando…' : 'Cerrar sesión' }}
-        </button>
-      </div>
-    </section>
-    <app-empty-state
-      heading="Estamos construyendo esta sección"
-      description="Aquí podrás configurar tu espacio y sus miembros."
-    />
+    <app-page-header
+      heading="Ajustes"
+      [subtitle]="active.workspace() ? 'Espacio: ' + active.workspace()?.name : undefined"
+    >
+      <app-space-switcher />
+    </app-page-header>
+    <div class="cards">
+      @if (active.workspace(); as workspace) {
+        <app-space-card class="card" [workspace]="workspace" />
+        <app-members-card class="card" [workspace]="workspace" />
+        <app-modules-card class="card wide" [workspace]="workspace" />
+      }
+      <app-account-card class="card" />
+      <app-sessions-card class="card" />
+      @if (active.workspace(); as workspace) {
+        @if (workspace.role !== 'OWNER') {
+          <section class="card wide" aria-labelledby="leave">
+            <h2 id="leave">Salir del espacio</h2>
+            <p class="hint">
+              Dejarás de ver «{{ workspace.name }}». Tus otros espacios no cambian.
+            </p>
+            <button type="button" class="btn btn-danger" (click)="leave(workspace)">
+              Salir de {{ workspace.name }}
+            </button>
+          </section>
+        }
+      }
+    </div>
   `,
   styles: `
-    section {
-      margin-block-end: var(--space-4);
+    .cards {
+      display: grid;
+      align-items: start;
+      gap: var(--space-4);
       overflow-wrap: anywhere;
+
+      > * {
+        min-inline-size: 0;
+      }
+
+      @media (width >= 1024px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        > .wide {
+          grid-column: 1 / -1;
+        }
+      }
     }
-    h2 {
-      margin-block-end: var(--space-2);
+    app-space-switcher {
+      max-inline-size: 16rem;
+
+      /* Desde la tablet ya está en el menú */
+      @media (width >= 768px) {
+        display: none;
+      }
     }
-    .buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
+    .btn-danger {
+      max-inline-size: 100%;
       margin-block-start: var(--space-3);
     }
   `,
 })
 export class SettingsPage {
   private readonly dialog = inject(Dialog);
-  private readonly account = inject(Account);
-  protected readonly session = inject(Session);
-  protected readonly leaving = signal(false);
+  private readonly workspaces = inject(Workspaces);
+  protected readonly active = inject(ActiveWorkspace);
 
-  protected changePassword(): void {
-    this.dialog.open(ChangePasswordDialog, FORM_DIALOG);
-  }
-
-  /** `Shell` lleva a Entrar en cuanto la sesión se cierra. */
-  protected signOut(): void {
-    if (!this.leaving()) {
-      this.leaving.set(true);
-      void this.account.signOut();
-    }
+  protected leave(workspace: Workspace): void {
+    askToConfirm(this.dialog, {
+      heading: `Salir de «${workspace.name}»`,
+      message:
+        'Para volver tendrán que invitarte otra vez. Lo que registraste se queda en el espacio.',
+      action: 'Salir',
+      run: () => this.workspaces.leave(workspace),
+    });
   }
 }

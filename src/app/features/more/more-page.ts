@@ -1,15 +1,17 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Navigation } from '../../core/layout/navigation';
+import { SpaceSwitcher } from '../../core/workspace/space-switcher';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 
 /** Secciones que no caben en la barra inferior del celular. */
 @Component({
   selector: 'app-more-page',
-  imports: [Icon, PageHeader, RouterLink],
+  imports: [Icon, PageHeader, RouterLink, SpaceSwitcher],
   template: `
     <app-page-header heading="Más" />
+    <app-space-switcher />
     <ul class="card">
       @for (item of navigation.more(); track item.path) {
         <li>
@@ -23,6 +25,9 @@ import { PageHeader } from '../../shared/ui/page-header';
     </ul>
   `,
   styles: `
+    app-space-switcher {
+      margin-block-end: var(--space-4);
+    }
     ul {
       padding-block: 0;
       list-style: none;

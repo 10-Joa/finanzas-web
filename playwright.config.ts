@@ -9,8 +9,15 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
+  // Con un navegador por cada dos núcleos (16), Windows los congela unos segundos al abrirlos y fallan pruebas al azar
+  workers: process.env['CI'] ? undefined : 6,
   reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: `http://localhost:${PORT}`, locale: 'es-PE', trace: 'on-first-retry' },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    locale: 'es-PE',
+    actionTimeout: 8000,
+    trace: 'on-first-retry',
+  },
   projects: [
     {
       name: 'movil',

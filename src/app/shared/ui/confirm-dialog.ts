@@ -1,0 +1,77 @@
+import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
+import { Component, inject, signal } from '@angular/core';
+import { PLAIN_DIALOG, DialogFrame } from './dialog-frame';
+import { DisplayableError, ErrorMessage } from './error-message';
+
+export interface Confirmation {
+  heading: string;
+  message: string;
+  /** El botón dice lo que hace («Quitar»), nunca «Aceptar». */
+  action: string;
+  /** Si falla, el diálogo sigue abierto y muestra el motivo. */
+  run: () => Promise<unknown>;
+}
+
+/** Pregunta antes de algo que no se puede deshacer. */
+export function askToConfirm(dialog: Dialog, confirmation: Confirmation): void {
+  dialog.open(ConfirmDialog, { ...PLAIN_DIALOG, data: confirmation });
+}
+
+@Component({
+  selector: 'app-confirm-dialog',
+  imports: [DialogFrame, ErrorMessage],
+  template: `
+    <app-dialog-frame [heading]="data.heading" [busy]="busy()">
+      <div class="form">
+        <p>{{ data.message }}</p>
+        <app-error-message [error]="error()" />
+        <div class="actions">
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-disabled]="busy() || null"
+            (click)="cancel()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [attr.aria-disabled]="busy() || null"
+            (click)="confirm()"
+          >
+            {{ busy() ? 'Un momento…' : data.action }}
+          </button>
+        </div>
+      </div>
+    </app-dialog-frame>
+  `,
+})
+export class ConfirmDialog {
+  protected readonly data = inject<Confirmation>(DIALOG_DATA);
+  private readonly dialog = inject<DialogRef>(DialogRef);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<DisplayableError | null>(null);
+
+  protected cancel(): void {
+    if (!this.busy()) {
+      this.dialog.close();
+    }
+  }
+
+  protected async confirm(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.data.run();
+      this.dialog.close();
+    } catch (error) {
+      this.error.set(error as Error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

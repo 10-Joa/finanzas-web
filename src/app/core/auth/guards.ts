@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectCommand, Router, UrlTree } from '@angular/router';
+import { LinkTokens } from './link-tokens';
 import { SessionStarter } from './session-starter';
 
 /** Solo con sesión. Sin ella lleva a Entrar y recuerda a dónde se iba. */
@@ -21,6 +22,35 @@ export const guestGuard: CanActivateFn = async (route) => {
   }
   return start === 'closed' || returnUrl(router, route.queryParamMap.get('returnUrl'));
 };
+
+/** Con sesión o sin ella, pero sabiendo cuál de las dos. */
+export const anyoneGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  return (await inject(SessionStarter).start()) !== 'failed' || unavailable(router);
+};
+
+/**
+ * Páginas a las que llega un enlace de correo (`#token=…`): guarda el token y lo quita de la dirección, para que no quede
+ * en el historial ni pase a `returnUrl`. En la ruta va antes que las demás guardas, con `runGuardsAndResolvers: 'always'`.
+ */
+export function linkGuard(kind: 'verification' | 'invitation'): CanActivateFn {
+  return (route, state) => {
+    const token = new URLSearchParams(route.fragment ?? '').get('token');
+    if (!token) {
+      return true;
+    }
+    const links = inject(LinkTokens);
+    if (kind === 'verification') {
+      links.keepVerification(token);
+    } else {
+      links.keepInvitation({ token, accept: false });
+    }
+    return new RedirectCommand(inject(Router).parseUrl(state.url.split('#', 1)[0]), {
+      replaceUrl: true,
+      onSameUrlNavigation: 'reload',
+    });
+  };
+}
 
 /** La dirección del navegador no cambia: al reintentar se sigue hacia donde se iba. */
 function unavailable(router: Router): RedirectCommand {

@@ -9,7 +9,7 @@ describe('Marco de la app', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: appConfig.providers });
     TestBed.inject(Session).open(someTokens());
-    TestBed.inject(ActiveWorkspace).select(aWorkspace());
+    TestBed.inject(ActiveWorkspace).show([aWorkspace()]);
   });
 
   const open = async (url: string) => {
@@ -41,6 +41,25 @@ describe('Marco de la app', () => {
     TestBed.inject(ActiveWorkspace).select(aWorkspace({ role: 'VIEWER' }));
     await harness.fixture.whenStable();
     expect(actions()).toBe(0);
+  });
+
+  it('al cambiar de espacio la página se crea de nuevo; al cerrar la sesión, no', async () => {
+    const { harness, root } = await open('/summary');
+    const active = TestBed.inject(ActiveWorkspace);
+    const page = () => root.querySelector('app-summary-page');
+    const first = page();
+    expect(first).not.toBeNull();
+    active.update(aWorkspace({ name: 'Otro nombre' }));
+    await harness.fixture.whenStable();
+    expect(page()).toBe(first);
+    active.select(aWorkspace({ id: '2' }));
+    await harness.fixture.whenStable();
+    const second = page();
+    expect(second).not.toBeNull();
+    expect(second).not.toBe(first);
+    active.select(null);
+    harness.fixture.detectChanges();
+    expect(page()).toBe(second);
   });
 
   it('una dirección desconocida ofrece volver', async () => {

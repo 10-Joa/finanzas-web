@@ -1,4 +1,12 @@
-import { Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, skip } from 'rxjs';
@@ -6,12 +14,14 @@ import { Icon } from '../../shared/ui/icon';
 import { loginUrl } from '../auth/guards';
 import { Session } from '../auth/session';
 import { ActiveWorkspace } from '../workspace/active-workspace';
+import { SpaceSwitcher } from '../workspace/space-switcher';
+import { EmailNotice } from './email-notice';
 import { Navigation } from './navigation';
 
 /** Marco de la app: barra lateral (≥ 1024 px), riel (768 a 1023) o barra inferior (< 768). */
 @Component({
   selector: 'app-shell',
-  imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [EmailNotice, Icon, RouterLink, RouterLinkActive, RouterOutlet, SpaceSwitcher],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
@@ -27,6 +37,15 @@ export class Shell {
     map((event) => event.urlAfterRedirects.split(/[?#]/, 1)[0]),
   );
   private readonly path = toSignal(this.path$, { initialValue: this.router.url });
+
+  /**
+   * Al cambiar de espacio la página se crea de nuevo, así no queda en pantalla nada del anterior. Al cerrar la sesión no:
+   * pediría datos sin permiso justo antes de ir a Entrar.
+   */
+  protected readonly pageKey = linkedSignal<string | null, string | null>({
+    source: this.workspace.id,
+    computation: (id, previous) => id ?? previous?.value ?? null,
+  });
 
   protected readonly bottomStart = computed(() => this.navigation.bottom().slice(0, 2));
   protected readonly bottomEnd = computed(() => this.navigation.bottom().slice(2));

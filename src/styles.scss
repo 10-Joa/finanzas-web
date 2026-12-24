@@ -83,6 +83,100 @@ h2 {
   }
 }
 
+// El rojo queda para lo que no se puede deshacer
+.btn-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.tag {
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+// Lista dentro de una tarjeta: texto a la izquierda y acciones a la derecha
+.rows {
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-block-size: 60px;
+    padding-block: var(--space-2);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  li > :first-child {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Elegir una entre pocas opciones: `<fieldset class="segmented">` con un `<label><input type="radio" /><span>` por opción
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-block-end: var(--space-1);
+    padding: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  label {
+    position: relative;
+    display: grid;
+    min-block-size: var(--touch);
+  }
+
+  // Invisible pero encima de todo: se toca, recibe el foco y lo lee el lector de pantalla
+  input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  span {
+    display: grid;
+    place-items: center;
+    padding-inline: var(--space-2);
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    text-align: center;
+  }
+
+  :checked + span {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  :focus-visible + span {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
 // Controles de formulario (`appControl`)
 .control {
   display: block;
@@ -99,6 +193,10 @@ h2 {
   &::placeholder {
     color: var(--color-text-muted);
     opacity: 1;
+  }
+
+  &:read-only:not(select) {
+    background: var(--color-page);
   }
 
   &[aria-invalid='true'] {
@@ -151,6 +249,15 @@ h2 {
   &:hover {
     text-decoration: underline;
   }
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .links {

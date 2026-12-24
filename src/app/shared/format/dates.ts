@@ -47,6 +47,40 @@ export function todayIn(timezone: string, now: Date = new Date()): string {
   return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
+/** Un instante del servidor (`2026-12-22T19:30:00Z`) en la hora de este dispositivo: `22 dic, 14:30`. */
+export function formatInstant(instant: string, { time = true } = {}): string {
+  const moment = new Date(instant);
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  const day = formatDate(todayIn(timeZone, moment));
+  if (!time) {
+    return day;
+  }
+  const [hours, minutes] = [moment.getHours(), moment.getMinutes()];
+  return `${day}, ${hours}:${String(minutes).padStart(2, '0')}`;
+}
+
+const inUnits = (amount: number, one: string, many: string) =>
+  `Vence en ${amount} ${amount === 1 ? one : many}`;
+
+/** Lo que falta: `Vence en 6 días, el 30 dic` · `5 horas` · `10 minutos` · `45 segundos` · `Ya venció`. */
+export function formatExpiry(instant: string, now: number): string {
+  const left = new Date(instant).getTime() - now;
+  if (left <= 0) {
+    return 'Ya venció';
+  }
+  if (left < 60_000) {
+    return inUnits(Math.ceil(left / 1000), 'segundo', 'segundos');
+  }
+  // Hacia abajo: es mejor que sobre tiempo a que falte
+  if (left < 3_600_000) {
+    return inUnits(Math.floor(left / 60_000), 'minuto', 'minutos');
+  }
+  const hours = Math.floor(left / 3_600_000);
+  return hours < 24
+    ? inUnits(hours, 'hora', 'horas')
+    : `${inUnits(Math.floor(hours / 24), 'día', 'días')}, el ${formatInstant(instant, { time: false })}`;
+}
+
 /** `{{ transaction.date | businessDate: 'weekday' }}` */
 @Pipe({ name: 'businessDate' })
 export class BusinessDatePipe implements PipeTransform {

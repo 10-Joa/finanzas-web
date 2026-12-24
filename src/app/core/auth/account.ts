@@ -1,5 +1,5 @@
 import { HttpContext } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, throwError, timeout } from 'rxjs';
 import { Api } from '../../shared/api/api';
 import { changePassword, login, logout, register } from '../../shared/api/functions';
@@ -19,13 +19,21 @@ export class Account {
   private readonly session = inject(Session);
   private readonly refresher = inject(TokenRefresher);
   private readonly lock = inject(SessionLock);
+  private readonly created = signal(false);
+
+  /** Acaba de crear su cuenta en esta pestaña: aún no configuró su espacio. */
+  readonly isNew = this.created.asReadonly();
 
   async login(credentials: LoginRequest): Promise<void> {
-    this.session.open(await firstValueFrom(this.api.invoke(login, { body: credentials })));
+    const tokens = await firstValueFrom(this.api.invoke(login, { body: credentials }));
+    this.created.set(false);
+    this.session.open(tokens);
   }
 
   async register(person: RegisterRequest): Promise<void> {
-    this.session.open(await firstValueFrom(this.api.invoke(register, { body: person })));
+    const tokens = await firstValueFrom(this.api.invoke(register, { body: person }));
+    this.created.set(true);
+    this.session.open(tokens);
   }
 
   /** En este navegador se cierra siempre, aunque el servidor no responda. */

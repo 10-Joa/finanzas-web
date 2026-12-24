@@ -8,7 +8,7 @@ export const PERSON = {
   locale: 'es-PE',
   emailVerified: true,
 };
-const WORKSPACE = {
+export const WORKSPACE = {
   id: 'w-1',
   name: 'Mis finanzas',
   baseCurrency: 'PEN',
@@ -19,6 +19,15 @@ const WORKSPACE = {
   role: 'OWNER',
 };
 export const TOKENS = { accessToken: 'a', refreshToken: 'r', expiresIn: 900, user: PERSON };
+
+const MEMBER = { userId: PERSON.id, name: PERSON.name, email: PERSON.email };
+export const SESSION = {
+  id: 's-1',
+  current: true,
+  device: 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/143.0 Safari/537.36',
+  startedAt: '2026-12-20T10:00:00Z',
+  lastUsedAt: '2026-12-22T19:30:00Z',
+};
 
 export type Answer = (route: Route) => Promise<void>;
 export const ok =
@@ -39,6 +48,10 @@ export async function api(page: Page, answers: Record<string, Answer> = {}): Pro
   const all: Record<string, Answer> = {
     'POST /auth/refresh': ok(TOKENS),
     'GET /workspaces': ok([WORKSPACE]),
+    'GET /me/invitations': ok([]),
+    'GET /me/sessions': ok([SESSION]),
+    'GET /workspaces/w-1/members': ok([{ ...MEMBER, role: 'OWNER' }]),
+    'GET /workspaces/w-1/invitations': ok([]),
     ...answers,
   };
   await page.route('**/api/v1/**', (route) => {
@@ -63,6 +76,8 @@ export async function signedIn(page: Page, answers: Record<string, Answer> = {})
 /** Accesible, sin desplazarse de lado y con controles de 44 px. */
 export async function expectSound(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page })
+    // Las dibuja el navegador, y revisar una a una más de 400 zonas horarias agota el tiempo
+    .exclude('option')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' ')}`)).toEqual([]);
@@ -72,7 +87,10 @@ export async function expectSound(page: Page): Promise<void> {
   );
   expect(overflow).toBe(0);
 
-  for (const control of await page.locator('a:visible, button:visible, input:visible').all()) {
+  // En una casilla lo que se toca es su etiqueta entera
+  const controls =
+    'a:visible, button:visible, select:visible, input:not([type=checkbox]):visible, label:has([type=checkbox]):visible';
+  for (const control of await page.locator(controls).all()) {
     const box = await control.boundingBox();
     expect(box?.height, await control.innerText()).toBeGreaterThanOrEqual(44);
   }

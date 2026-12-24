@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F1 hecho.
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F2 hecho.
 
 ## 1. Qué es y en qué punto está
 
@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 18). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 19). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -17,8 +17,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 |---|---|---|
 | F0 | Fundación: cliente del API, interceptores, diseño, menú, pruebas y CI | **Hecho** |
 | F1 | Acceso: entrar, crear cuenta, contraseñas, sesión entre pestañas | **Hecho** |
-| F2 | Espacios y ajustes | **Siguiente** |
-| F3 a F10 | Ver `02-PLAN.md` | Pendiente |
+| F2 | Espacios y ajustes: miembros, invitaciones, confirmar correo y sesiones | **Hecho** |
+| F3 | Cuentas y categorías | **Siguiente** |
+| F4 a F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
 
@@ -70,9 +71,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 
 ## 5. Pendientes y decisiones abiertas
 
-1. **El enlace de confirmar el correo** (`/verify-email#token=`) aún no tiene página: se construye en F2. Mientras, muestra «Página no encontrada».
-2. **El espacio activo** es siempre el primero de `GET /workspaces`. Elegirlo y recordarlo es de F2.
-3. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
+1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en F3.
+2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
@@ -82,4 +82,10 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 - Con varias rutas `path: ''` hermanas, «/» entra en la primera **aunque ningún hijo coincida**. La guarda de acceso devolvía a «/» y la app se quedaba en un bucle. Por eso la redirección al Resumen es la primera ruta.
 - Una prueba que se queda colgada puede ser un bucle de la app: ejecutar cada archivo con `npx ng test --watch=false --include=…` y un tope de tiempo.
 - Quien tiene el turno de `SessionLock` no puede volver a pedirlo: dentro se usa `TokenRefresher.renew()`, nunca `refresh()`.
+- Las guardas de una misma ruta corren **a la vez**: las que miran el espacio (`moduleGuard`, `ownerGuard`…) van en rutas hijas de la que lleva `sessionGuard`, o aún no hay espacio.
+- Dos pestañas se enteran a la vez de que el correo está confirmado y las dos querían aceptar la invitación. Se une la que lo confirmó, y además por turnos.
+- Un error del servidor en un campo bloquea el envío hasta que ese campo cambia. Es lo normal en los formularios con signals.
+- La zona es la que dice el sistema, sin corregirla (decisión de la persona). En Windows el nombre depende del **país** configurado: con «Panamá», un equipo en Lima dice `America/Panama`. De la zona sale la moneda (`currencyOfZone`). Para comparar horas, `sameClock()`.
+- En las pruebas, un interruptor de `.segmented` se marca con `getByRole('radio')`: el texto queda debajo del control.
+- En las pruebas de navegador, una respuesta simulada llega al instante: tras un fallo simulado usar `click()`, no `check()` ni `uncheck()`, que exigen ver el estado intermedio.
 - Al romper reglas en una copia, ejecutar antes la copia **sin tocar** y contar solo pruebas falladas: si no compila, todo parece «detectado». En una copia con `node_modules` enlazado hay que vaciar `styles` en `angular.json` (la fuente Inter no se resuelve).
