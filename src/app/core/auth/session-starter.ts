@@ -35,12 +35,12 @@ export class SessionStarter {
         // La respuesta ya trae a la persona: no hace falta pedir `GET /me`
         await firstValueFrom(this.refresher.refresh());
       }
-      if (!this.workspace.workspace()) {
+      if (!this.workspace.loaded()) {
         const person = this.session.user()?.id;
         const workspaces = await firstValueFrom(this.api.invoke(listWorkspaces));
         // Mientras respondía pudo cerrarse la sesión
         if (person && this.session.user()?.id === person) {
-          this.workspace.select(workspaces.at(0) ?? null);
+          this.workspace.show(workspaces);
         }
       }
       return this.session.active() ? 'open' : 'closed';

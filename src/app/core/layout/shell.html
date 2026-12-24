@@ -2,6 +2,7 @@
 
 <nav class="side" aria-label="Secciones">
   <span class="brand">Finanzas</span>
+  <app-space-switcher class="in-menu" />
   @for (item of navigation.items(); track item.path) {
     <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
       <app-icon [name]="item.icon" />
@@ -11,7 +12,10 @@
 </nav>
 
 <main #content tabindex="-1">
-  <router-outlet />
+  <app-email-notice />
+  @for (key of [pageKey()]; track key) {
+    <router-outlet />
+  }
 </main>
 
 <nav class="bottom" aria-label="Secciones principales">
