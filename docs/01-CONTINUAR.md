@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F2 hecho.
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F3 hecho.
 
 ## 1. Qué es y en qué punto está
 
@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 19). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 20). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -18,8 +18,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F0 | Fundación: cliente del API, interceptores, diseño, menú, pruebas y CI | **Hecho** |
 | F1 | Acceso: entrar, crear cuenta, contraseñas, sesión entre pestañas | **Hecho** |
 | F2 | Espacios y ajustes: miembros, invitaciones, confirmar correo y sesiones | **Hecho** |
-| F3 | Cuentas y categorías | **Siguiente** |
-| F4 a F10 | Ver `02-PLAN.md` | Pendiente |
+| F3 | Cuentas, tarjetas, estado de cuenta y categorías | **Hecho** |
+| F4 | Movimientos, Semana y Resumen | **Siguiente** |
+| F5 a F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
 
@@ -71,8 +72,10 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 
 ## 5. Pendientes y decisiones abiertas
 
-1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en F3.
+1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
 2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
+3. **El nombre «Espacio»** no termina de convencer a la persona. Se revisa en F10 con el diseño. Descartados: «Cuaderno» y «Bóveda»; «Espacio de finanzas» le gusta, pero es largo.
+4. **Tarjetas:** «Pagar» y «+ Compra», que están en el diseño, se añaden en F4, cuando exista el registro de movimientos.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 

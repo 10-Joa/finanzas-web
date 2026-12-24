@@ -3,6 +3,7 @@
 
 export type { Account } from './models/account';
 export type { AccountBalance } from './models/account-balance';
+export type { AccountDeletionPreview } from './models/account-deletion-preview';
 export type { AccountInput } from './models/account-input';
 export type { AccountType } from './models/account-type';
 export type { ActiveSession } from './models/active-session';

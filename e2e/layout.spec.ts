@@ -10,6 +10,7 @@ const PAGES = [
   '/projects',
   '/reports',
   '/settings',
+  '/settings/categories',
   '/more',
   '/transactions/new',
   '/no-existe',
