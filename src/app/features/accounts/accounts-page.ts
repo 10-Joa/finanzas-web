@@ -4,19 +4,27 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
-import { accountBalances, listAccounts, restoreAccount } from '../../shared/api/functions';
-import { Account } from '../../shared/api/models';
-import { ACCOUNT_TYPE_LABELS } from '../../shared/format/labels';
+import {
+  accountBalances,
+  deleteAccountType,
+  listAccountTypes,
+  listAccounts,
+  restoreAccount,
+} from '../../shared/api/functions';
+import { Account, CustomAccountType } from '../../shared/api/models';
+import { accountLabels, accountTypeName } from '../../shared/format/account-names';
 import { MoneyPipe } from '../../shared/format/money';
+import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { FORM_DIALOG, PLAIN_DIALOG } from '../../shared/ui/dialog-frame';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
-import { AccountDialog } from './account-dialog';
+import { AccountDialog, AccountDialogData } from './account-dialog';
+import { AccountTypeDialog } from './account-type-dialog';
 import { CreditCard } from './credit-card';
-import { DeleteAccountDialog } from './delete-account-dialog';
+import { DeleteAccountDialog, DeleteAccountData } from './delete-account-dialog';
 import { overview } from './overview';
 import { StatementDialog } from './statement-dialog';
 
@@ -34,7 +42,7 @@ import { StatementDialog } from './statement-dialog';
       @if (all.money.length + all.cards.length === 0) {
         <app-empty-state
           heading="Aún no tienes cuentas"
-          description="Una cuenta es donde está tu dinero: tu efectivo, un banco, tus ahorros o una tarjeta."
+          description="Una cuenta es donde está tu dinero: tu efectivo, tus ahorros o una tarjeta."
         />
       }
       @if (active.canEdit() && all.money.length + all.cards.length > 0) {
@@ -52,7 +60,7 @@ import { StatementDialog } from './statement-dialog';
                       <button
                         type="button"
                         class="link"
-                        [attr.aria-label]="'Editar ' + account.name"
+                        [attr.aria-label]="'Editar ' + account.name + ', ' + typeOf(account)"
                         (click)="edit(account)"
                       >
                         {{ account.name }}
@@ -60,7 +68,7 @@ import { StatementDialog } from './statement-dialog';
                     } @else {
                       <span class="name">{{ account.name }}</span>
                     }
-                    <span class="tag">{{ types[account.type] }}</span>
+                    <span class="tag">{{ typeOf(account) }}</span>
                   </div>
                   <strong [class.negative]="account.balance < 0">{{
                     account.balance
@@ -108,13 +116,13 @@ import { StatementDialog } from './statement-dialog';
               <li>
                 <div>
                   <p>{{ account.name }}</p>
-                  <p class="hint">{{ types[account.type] }} · {{ account.currency }}</p>
+                  <p class="hint">{{ typeOf(account) }} · {{ account.currency }}</p>
                 </div>
                 @if (active.canEdit()) {
                   <button
                     type="button"
                     class="btn"
-                    [attr.aria-label]="'Reactivar ' + account.name"
+                    [attr.aria-label]="'Reactivar ' + account.name + ', ' + typeOf(account)"
                     (click)="restore(account)"
                   >
                     Reactivar
@@ -124,12 +132,43 @@ import { StatementDialog } from './statement-dialog';
                   <button
                     type="button"
                     class="btn btn-danger"
-                    [attr.aria-label]="'Borrar ' + account.name"
+                    [attr.aria-label]="'Borrar ' + account.name + ', ' + typeOf(account)"
                     (click)="remove(account)"
                   >
                     Borrar
                   </button>
                 }
+              </li>
+            }
+          </ul>
+        </details>
+      }
+      @if (active.canEdit() && types().length > 0) {
+        <details>
+          <summary>Tipos de cuenta que creaste ({{ types().length }})</summary>
+          <ul class="rows">
+            @for (type of types(); track type.id) {
+              <li>
+                <div>
+                  <p>{{ type.name }}</p>
+                  <p class="hint">{{ usedBy(type) }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="btn"
+                  [attr.aria-label]="'Cambiar nombre del tipo ' + type.name"
+                  (click)="rename(type)"
+                >
+                  Cambiar nombre
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  [attr.aria-label]="'Borrar el tipo ' + type.name"
+                  (click)="removeType(type)"
+                >
+                  Borrar
+                </button>
               </li>
             }
           </ul>
@@ -248,7 +287,6 @@ export class AccountsPage {
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
   protected readonly active = inject(ActiveWorkspace);
-  protected readonly types = ACCOUNT_TYPE_LABELS;
   protected readonly currency = computed(() => this.active.workspace()?.baseCurrency ?? '');
   protected readonly error = signal<ApiError | null>(null);
 
@@ -258,37 +296,67 @@ export class AccountsPage {
       Promise.all([
         firstValueFrom(this.api.invoke(listAccounts, { includeArchived: true })),
         firstValueFrom(this.api.invoke(accountBalances)),
+        firstValueFrom(this.api.invoke(listAccountTypes)),
       ]),
   });
   protected readonly view = computed(() =>
-    this.data.hasValue() ? overview(...this.data.value()) : null,
+    this.data.hasValue() ? overview(this.data.value()[0], this.data.value()[1]) : null,
   );
+  private readonly accounts = computed(() => (this.data.hasValue() ? this.data.value()[0] : []));
+  protected readonly types = computed(() => (this.data.hasValue() ? this.data.value()[2] : []));
+  private readonly labels = computed(() => accountLabels(this.accounts(), this.types()));
+  protected readonly typeOf = (account: Account) => accountTypeName(account, this.types());
   protected readonly missing = computed(() => {
     const excluded = this.view()?.excluded ?? [];
-    const names = excluded.map(({ name }) => `«${name}»`).join(', ');
+    const names = excluded.map(({ id }) => `«${this.labels().get(id)}»`).join(', ');
     const currencies = [...new Set(excluded.map(({ currency }) => currency))].join(', ');
     return `El total no incluye ${names}: falta el tipo de cambio de ${currencies} a ${this.currency()}.`;
   });
 
   protected edit(account?: Account): void {
-    this.dialog
-      .open<'delete'>(AccountDialog, { ...FORM_DIALOG, data: account ?? null })
-      .closed.subscribe((next) => {
-        this.data.reload();
-        if (account && next === 'delete') {
-          this.remove(account);
-        }
-      });
+    const data: AccountDialogData = { account, types: this.types(), labels: this.labels() };
+    this.dialog.open<'delete'>(AccountDialog, { ...FORM_DIALOG, data }).closed.subscribe((next) => {
+      this.data.reload();
+      if (account && next === 'delete') {
+        this.remove(account);
+      }
+    });
   }
 
   protected remove(account: Account): void {
+    const data: DeleteAccountData = { account, labels: this.labels() };
     this.dialog
-      .open(DeleteAccountDialog, { ...PLAIN_DIALOG, data: account })
+      .open(DeleteAccountDialog, { ...PLAIN_DIALOG, data })
       .closed.subscribe(() => this.data.reload());
   }
 
   protected openStatement(card: Account): void {
-    this.dialog.open(StatementDialog, { ...PLAIN_DIALOG, data: card });
+    const data = { ...card, name: this.labels().get(card.id) ?? card.name };
+    this.dialog.open(StatementDialog, { ...PLAIN_DIALOG, data });
+  }
+
+  protected usedBy(type: CustomAccountType): string {
+    const count = this.accounts().filter(({ customTypeId }) => customTypeId === type.id).length;
+    return count === 0 ? 'Sin cuentas' : count === 1 ? '1 cuenta' : `${count} cuentas`;
+  }
+
+  protected rename(type: CustomAccountType): void {
+    this.dialog
+      .open(AccountTypeDialog, { ...FORM_DIALOG, data: type })
+      .closed.subscribe(() => this.data.reload());
+  }
+
+  protected removeType(type: CustomAccountType): void {
+    askToConfirm(this.dialog, {
+      heading: `Borrar el tipo «${type.name}»`,
+      message: 'Dejará de aparecer al crear cuentas. Solo se puede si ninguna cuenta lo usa.',
+      action: 'Borrar',
+      run: async () => {
+        await firstValueFrom(this.api.invoke(deleteAccountType, { typeId: type.id }));
+        this.toaster.show(`Borraste el tipo «${type.name}».`);
+        this.data.reload();
+      },
+    });
   }
 
   protected async restore(account: Account): Promise<void> {

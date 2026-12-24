@@ -16,11 +16,12 @@ import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
 import {
   createAccount,
+  createAccountType,
   listAccounts,
   restoreAccount,
   updateAccount,
 } from '../../shared/api/functions';
-import { Account, AccountInput, AccountType } from '../../shared/api/models';
+import { Account, AccountInput, CustomAccountType } from '../../shared/api/models';
 import { amountText, parseAmount } from '../../shared/format/amounts';
 import { ACCOUNT_TYPE_LABELS } from '../../shared/format/labels';
 import { currencyChoices } from '../../shared/format/regional';
@@ -29,9 +30,19 @@ import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
-import { DeleteAccountDialog } from './delete-account-dialog';
+import { DeleteAccountDialog, DeleteAccountData } from './delete-account-dialog';
 
 const nameKey = (name: string) => name.trim().toLowerCase();
+
+/** En la lista de tipos: crear uno. Los propios van por su id y los de la app por su código. */
+const NEW_TYPE = 'NEW';
+
+export interface AccountDialogData {
+  /** La que se edita. Sin ella se crea una. */
+  account?: Account;
+  types: readonly CustomAccountType[];
+  labels: ReadonlyMap<string, string>;
+}
 
 function dayOfMonth(path: SchemaPath<string>): void {
   validate(path, ({ value }) =>
@@ -59,11 +70,25 @@ function dayOfMonth(path: SchemaPath<string>): void {
           </app-field>
           <app-field label="Tipo">
             <select appControl [formField]="form.fields.type">
-              @for (type of types; track type) {
+              @for (type of builtIn; track type) {
                 <option [value]="type">{{ typeLabels[type] }}</option>
               }
+              @for (type of types(); track type.id) {
+                <option [value]="type.id">{{ type.name }}</option>
+              }
+              <option [value]="newType">+ Crear tipo…</option>
             </select>
           </app-field>
+          @if (form.model().type === newType) {
+            <app-field class="wide" label="Nombre del nuevo tipo">
+              <input
+                appControl
+                autocomplete="off"
+                placeholder="Ej.: Billetera digital, Inversión"
+                [formField]="form.fields.typeName"
+              />
+            </app-field>
+          }
           <app-field label="Moneda">
             <select appControl [formField]="form.fields.currency">
               @for (currency of currencies; track currency.value) {
@@ -132,7 +157,8 @@ function dayOfMonth(path: SchemaPath<string>): void {
           @if (twin(); as archived) {
             <div class="notice">
               <p>
-                Ya tienes «{{ archived.name }}», pero está archivada. Escribe otro nombre arriba, o:
+                Ya tienes «{{ archived.name }}» de ese tipo y moneda, pero está archivada. Escribe
+                otro nombre arriba, o:
               </p>
               <div class="choices">
                 @if (!account) {
@@ -179,6 +205,9 @@ function dayOfMonth(path: SchemaPath<string>): void {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
+    .wide {
+      grid-column: 1 / -1;
+    }
     .notice {
       margin: 0;
       overflow-wrap: anywhere;
@@ -200,9 +229,12 @@ export class AccountDialog {
   private readonly dialog = inject<DialogRef<'delete'>>(DialogRef);
   private readonly toaster = inject(Toaster);
   protected readonly active = inject(ActiveWorkspace);
-  protected readonly account = inject<Account | null>(DIALOG_DATA);
+  private readonly data = inject<AccountDialogData>(DIALOG_DATA);
+  protected readonly account = this.data.account;
 
-  protected readonly types: readonly AccountType[] = ['CASH', 'BANK', 'SAVINGS', 'CREDIT_CARD'];
+  protected readonly builtIn = ['CASH', 'SAVINGS', 'CREDIT_CARD'] as const;
+  protected readonly newType = NEW_TYPE;
+  protected readonly types = signal(this.data.types);
   protected readonly typeLabels = ACCOUNT_TYPE_LABELS;
   private readonly initial = this.read(this.account);
   protected readonly currencies = currencyChoices(this.initial.currency);
@@ -216,20 +248,29 @@ export class AccountDialog {
     rules: (path) => {
       required(path.name, { message: 'Escribe el nombre de la cuenta.' });
       maxLength(path.name, 80, { message: 'Usa hasta 80 caracteres.' });
+      validate(path.typeName, ({ value, valueOf }) =>
+        valueOf(path.type) !== NEW_TYPE
+          ? undefined
+          : !value().trim()
+            ? { kind: 'required', message: 'Escribe el nombre del tipo.' }
+            : value().trim().length > 40
+              ? { kind: 'maxLength', message: 'Usa hasta 40 caracteres.' }
+              : undefined,
+      );
       optionalAmount(path.opening, this.initial.opening);
       optionalAmount(path.limit);
       dayOfMonth(path.closingDay);
       dayOfMonth(path.dueDay);
     },
-    fieldOfCode: { ACCOUNT_NAME_TAKEN: 'name' },
+    fieldOfCode: { ACCOUNT_NAME_TAKEN: 'name', ACCOUNT_TYPE_NAME_TAKEN: 'typeName' },
     send: () => this.save(),
   });
   protected readonly busy = computed(() => this.form.busy() || this.working());
   protected readonly isCard = computed(() => this.form.model().type === 'CREDIT_CARD');
-  /** Escribir otro nombre quita el aviso. */
+  /** Cambiar el nombre, el tipo o la moneda quita el aviso. */
   protected readonly twin = computed(() => {
     const twin = this.archivedTwin();
-    return twin && nameKey(twin.name) === nameKey(this.form.model().name) ? twin : null;
+    return twin && this.looksLike(twin) ? twin : null;
   });
   protected readonly openingChanged = computed(
     () => this.form.model().opening !== this.initial.opening,
@@ -238,7 +279,7 @@ export class AccountDialog {
     this.isCard() ? (this.account ? 'Deuda inicial' : 'Deuda actual') : 'Saldo inicial',
   );
 
-  private read(account: Account | null) {
+  private read(account: Account | undefined) {
     const currency = account?.currency ?? this.active.workspace()?.baseCurrency ?? 'PEN';
     // Una deuda se guarda en negativo, pero se escribe y se lee en positivo
     const opening =
@@ -247,7 +288,8 @@ export class AccountDialog {
         : account?.openingBalance;
     return {
       name: account?.name ?? '',
-      type: account?.type ?? 'CASH',
+      type: account?.customTypeId ?? account?.type ?? 'CASH',
+      typeName: '',
       currency,
       opening: amountText(opening, currency),
       limit: amountText(account?.creditLimit, currency),
@@ -257,6 +299,25 @@ export class AccountDialog {
     };
   }
 
+  /** `type` y `customTypeId` de lo elegido en la lista. */
+  private chosenType(): Pick<AccountInput, 'type' | 'customTypeId'> {
+    const value = this.form.model().type;
+    const type = this.builtIn.find((known) => known === value);
+    return type ? { type } : { type: 'CUSTOM', customTypeId: value };
+  }
+
+  /** Dos cuentas pueden llamarse igual si cambia el tipo o la moneda. */
+  private looksLike(known: Account): boolean {
+    const { name, currency } = this.form.model();
+    const { type, customTypeId } = this.chosenType();
+    return (
+      nameKey(known.name) === nameKey(name) &&
+      known.currency === currency &&
+      known.type === type &&
+      known.customTypeId === customTypeId
+    );
+  }
+
   private body(): AccountInput {
     const value = this.form.model();
     const card = this.isCard();
@@ -264,7 +325,7 @@ export class AccountDialog {
     const opening = parseAmount(value.opening) ?? 0;
     return {
       name: value.name.trim(),
-      type: value.type,
+      ...this.chosenType(),
       currency: value.currency,
       // Sin tocar no se envía: el servidor conserva el suyo
       ...(sameKind && !this.openingChanged()
@@ -285,6 +346,9 @@ export class AccountDialog {
   private async save(): Promise<void> {
     this.archivedTwin.set(null);
     this.error.set(null);
+    if (this.form.model().type === NEW_TYPE) {
+      await this.createType();
+    }
     const body = this.body();
     try {
       await firstValueFrom(
@@ -295,7 +359,7 @@ export class AccountDialog {
     } catch (error) {
       const twin =
         error instanceof ApiError && error.code === 'ACCOUNT_NAME_TAKEN'
-          ? await this.findArchived(body.name)
+          ? await this.findArchived()
           : null;
       if (!twin) throw error;
       this.archivedTwin.set(twin);
@@ -305,9 +369,17 @@ export class AccountDialog {
     this.dialog.close();
   }
 
-  private async findArchived(name: string): Promise<Account | null> {
+  /** Queda elegido: si después falla la cuenta, al reintentar no se crea otra vez. */
+  private async createType(): Promise<void> {
+    const body = { name: this.form.model().typeName.trim() };
+    const created = await firstValueFrom(this.api.invoke(createAccountType, { body }));
+    this.types.update((all) => [...all, created]);
+    this.form.model.update((value) => ({ ...value, type: created.id, typeName: '' }));
+  }
+
+  private async findArchived(): Promise<Account | null> {
     const all = await firstValueFrom(this.api.invoke(listAccounts, { includeArchived: true }));
-    return all.find((known) => known.archived && nameKey(known.name) === nameKey(name)) ?? null;
+    return all.find((known) => known.archived && this.looksLike(known)) ?? null;
   }
 
   protected async restore(archived: Account): Promise<void> {
@@ -329,8 +401,9 @@ export class AccountDialog {
   }
 
   protected purge(archived: Account): void {
+    const data: DeleteAccountData = { account: archived, labels: this.data.labels };
     this.dialogs
-      .open<'purged'>(DeleteAccountDialog, { ...PLAIN_DIALOG, data: archived })
+      .open<'purged'>(DeleteAccountDialog, { ...PLAIN_DIALOG, data })
       .closed.subscribe((result) => {
         if (result === 'purged') {
           this.archivedTwin.set(null);
