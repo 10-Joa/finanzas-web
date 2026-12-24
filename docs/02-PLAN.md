@@ -8,8 +8,8 @@
 |---|---|---|
 | F0 | Fundación | **Hecho** (`03-ARQUITECTURA.md`, ADR 0001 a 0003) |
 | F1 | Acceso | **Hecho** (`03-ARQUITECTURA.md`, secciones 6 y 7, ADR 0004) |
-| F2 | Espacios y ajustes | **Siguiente** |
-| F3 | Cuentas y categorías | Pendiente |
+| F2 | Espacios y ajustes | **Hecho** (`03-ARQUITECTURA.md`, sección 8, ADR 0005) |
+| F3 | Cuentas y categorías | **Siguiente** |
 | F4 | Movimientos, Semana y Resumen | Pendiente |
 | F5 | Recurrentes y cuotas | Pendiente |
 | F6 | Proyectos | Pendiente |
@@ -30,16 +30,14 @@ Cliente generado desde el contrato, interceptores (sesión, espacio, trazabilida
 
 Entrar, Crear cuenta, Recuperar contraseña, Revisa tu correo y Nueva contraseña, sin menú. Cambiar contraseña (diálogo) y Cerrar sesión, desde Ajustes. Guardas que recuerdan a dónde se iba, sesión compartida entre pestañas, y las piezas que usarán todos los formularios. Dos diferencias con las pantallas: el enlace caduca a los 15 minutos (el diseño decía 1 hora) y, tras cambiar la contraseña, la app vuelve a entrar sola porque el servidor cierra también esa sesión.
 
-### F2 · Espacios y ajustes
+### F2 · Espacios y ajustes (hecho)
 
-- **Pantallas:** Configuración inicial, Cambiar de espacio, Ajustes, Invitar miembro, Aceptar invitación, Invitación sin cuenta. **Por diseñar:** Confirmar correo (`/verify-email#token=`) y su aviso, Sesiones, Salir de un espacio.
-- **Piezas:** elegir el espacio y recordarlo entre visitas (hoy `SessionStarter` toma el primero); guarda por módulo apagado y por rol.
-- **Cuidado:** al cambiar de espacio, descartar los datos del anterior; guardar el token de la invitación mientras se crea y confirma la cuenta; si `emailSent` es `false`, mostrar el enlace.
+Configura tu espacio, Tus espacios, Ajustes (espacio, miembros, módulos, cuenta y sesiones), Invitar, Aceptar invitación con cuenta y sin ella. Sin diseño previo: Confirmar correo y su franja, Sesiones abiertas y Salir de un espacio. Diferencias con las pantallas: la primera cuenta pide su tipo y es opcional; los datos del espacio tienen botón Guardar, y los módulos y roles se guardan al tocarlos; «Crear cuenta y unirme» pasa por confirmar el correo, porque el servidor lo exige; el botón para cambiar de espacio está en el menú y, en el celular, en «Más» y en Ajustes.
 
 ### F3 · Cuentas y categorías
 
 - **Pantallas:** Cuentas (web y móvil), Nueva cuenta, Estado de cuenta de tarjeta. **Por diseñar:** Categorías.
-- **Piezas:** campo de dinero (teclado numérico, dos decimales), tabla que en el celular pasa a tarjetas, confirmación antes de borrar.
+- **Piezas:** campo de dinero (ya existe `parseAmount`), tabla que en el celular pasa a tarjetas. Para confirmar, `askToConfirm`.
 - **Cuidado:** «eliminar» puede archivar; el total usa `balanceBase`, que puede faltar.
 
 ### F4 · Movimientos, Semana y Resumen
@@ -83,7 +81,6 @@ Espacio (no «workspace»), Proyectos (no «obras»), Dueño, Editor y Visualiza
 
 | Pantalla | Paso |
 |---|---|
-| Confirmar correo, Sesiones, Salir de un espacio | F2 |
 | Categorías | F3 |
 | Reglas recurrentes | F5 |
 | Presupuestos, Importación, Historial | F9 |
