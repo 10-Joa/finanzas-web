@@ -67,6 +67,10 @@ export type { UpdateAccount$Params as UpdateAccount$Params } from './fn/accounts
 export { updateAccount as updateAccount } from './fn/accounts/update-account';
 export type { DeleteAccount$Params as DeleteAccount$Params } from './fn/accounts/delete-account';
 export { deleteAccount as deleteAccount } from './fn/accounts/delete-account';
+export type { PreviewAccountDeletion$Params as PreviewAccountDeletion$Params } from './fn/accounts/preview-account-deletion';
+export { previewAccountDeletion as previewAccountDeletion } from './fn/accounts/preview-account-deletion';
+export type { RestoreAccount$Params as RestoreAccount$Params } from './fn/accounts/restore-account';
+export { restoreAccount as restoreAccount } from './fn/accounts/restore-account';
 export type { ListStatements$Params as ListStatements$Params } from './fn/accounts/list-statements';
 export { listStatements as listStatements } from './fn/accounts/list-statements';
 export type { UpsertStatement$Params as UpsertStatement$Params } from './fn/accounts/upsert-statement';
@@ -79,6 +83,8 @@ export type { UpdateCategory$Params as UpdateCategory$Params } from './fn/catego
 export { updateCategory as updateCategory } from './fn/categories/update-category';
 export type { DeleteCategory$Params as DeleteCategory$Params } from './fn/categories/delete-category';
 export { deleteCategory as deleteCategory } from './fn/categories/delete-category';
+export type { RestoreCategory$Params as RestoreCategory$Params } from './fn/categories/restore-category';
+export { restoreCategory as restoreCategory } from './fn/categories/restore-category';
 export type { ListTransactions$Params as ListTransactions$Params } from './fn/transactions/list-transactions';
 export { listTransactions as listTransactions } from './fn/transactions/list-transactions';
 export type { CreateTransaction$Params as CreateTransaction$Params } from './fn/transactions/create-transaction';

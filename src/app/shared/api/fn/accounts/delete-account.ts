@@ -14,12 +14,18 @@ export interface DeleteAccount$Params {
  * Id de la cuenta (de `GET /accounts`).
  */
   accountId: string;
+
+/**
+ * Con `true` borra también todos sus movimientos, y su nombre queda libre. Solo el dueño del espacio.
+ */
+  withTransactions?: boolean;
 }
 
 export function deleteAccount(http: HttpClient, rootUrl: string, params: DeleteAccount$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
   const rb = new RequestBuilder(rootUrl, deleteAccount.PATH, 'delete');
   if (params) {
     rb.path('accountId', params.accountId, {});
+    rb.query('withTransactions', params.withTransactions, {});
   }
 
   return http.request(
