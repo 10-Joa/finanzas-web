@@ -22,6 +22,8 @@ export type { ChangePasswordRequest } from './models/change-password-request';
 export type { CommitmentsReport } from './models/commitments-report';
 export type { Contribution } from './models/contribution';
 export type { ContributionInput } from './models/contribution-input';
+export type { CustomAccountType } from './models/custom-account-type';
+export type { CustomAccountTypeInput } from './models/custom-account-type-input';
 export type { DatePrecision } from './models/date-precision';
 export type { EmailSent } from './models/email-sent';
 export type { ExchangeRate } from './models/exchange-rate';

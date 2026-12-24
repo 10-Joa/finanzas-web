@@ -24,12 +24,17 @@ export interface AccountInput {
   currency: string;
 
   /**
+   * El tipo propio (de `GET /account-types`). Solo si `type` es `CUSTOM`.
+   */
+  customTypeId?: string;
+
+  /**
    * Día del mes de pago de la tarjeta (1 a 31). Solo tarjetas.
    */
   dueDay?: number;
 
   /**
-   * Nombre libre de la cuenta (hasta 80 caracteres, único en el espacio).
+   * Nombre libre de la cuenta (hasta 80 caracteres). Puede repetirse si cambia el tipo o la moneda.
    */
   name: string;
 

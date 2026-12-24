@@ -75,6 +75,14 @@ export type { ListStatements$Params as ListStatements$Params } from './fn/accoun
 export { listStatements as listStatements } from './fn/accounts/list-statements';
 export type { UpsertStatement$Params as UpsertStatement$Params } from './fn/accounts/upsert-statement';
 export { upsertStatement as upsertStatement } from './fn/accounts/upsert-statement';
+export type { ListAccountTypes$Params as ListAccountTypes$Params } from './fn/accounts/list-account-types';
+export { listAccountTypes as listAccountTypes } from './fn/accounts/list-account-types';
+export type { CreateAccountType$Params as CreateAccountType$Params } from './fn/accounts/create-account-type';
+export { createAccountType as createAccountType } from './fn/accounts/create-account-type';
+export type { UpdateAccountType$Params as UpdateAccountType$Params } from './fn/accounts/update-account-type';
+export { updateAccountType as updateAccountType } from './fn/accounts/update-account-type';
+export type { DeleteAccountType$Params as DeleteAccountType$Params } from './fn/accounts/delete-account-type';
+export { deleteAccountType as deleteAccountType } from './fn/accounts/delete-account-type';
 export type { ListCategories$Params as ListCategories$Params } from './fn/categories/list-categories';
 export { listCategories as listCategories } from './fn/categories/list-categories';
 export type { CreateCategory$Params as CreateCategory$Params } from './fn/categories/create-category';

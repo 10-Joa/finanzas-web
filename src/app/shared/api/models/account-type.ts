@@ -3,7 +3,7 @@
 
 
 /**
- * Tipo de cuenta, solo una etiqueta que activa comportamiento. `CASH`: efectivo. `BANK`: cuenta bancaria. `SAVINGS`: cuenta de ahorro. `CREDIT_CARD`: tarjeta de crédito (habilita límite, día de corte, día de pago y estados de cuenta).
+ * Tipo de cuenta. `CASH`: efectivo. `SAVINGS`: cuenta de ahorro. `CREDIT_CARD`: tarjeta de crédito (habilita límite, día de corte, día de pago y estados de cuenta). `CUSTOM`: uno creado en el espacio, que indica `customTypeId`. Salvo la tarjeta, el tipo es solo una etiqueta.
  */
-export type AccountType = 'CASH' | 'BANK' | 'SAVINGS' | 'CREDIT_CARD';
+export type AccountType = 'CASH' | 'SAVINGS' | 'CREDIT_CARD' | 'CUSTOM';
 

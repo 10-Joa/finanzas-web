@@ -4,7 +4,7 @@
 import { AccountType } from '../models/account-type';
 
 /**
- * Cuenta del espacio (efectivo, banco, ahorro o tarjeta de crédito). El nombre es libre. Pantalla «Cuentas».
+ * Cuenta del espacio (efectivo, ahorro, tarjeta de crédito o un tipo propio). El nombre es libre. Pantalla «Cuentas».
  */
 export interface Account {
 
@@ -29,6 +29,11 @@ export interface Account {
   currency: string;
 
   /**
+   * El tipo propio (de `GET /account-types`). Solo si `type` es `CUSTOM`.
+   */
+  customTypeId?: string;
+
+  /**
    * Día del mes de pago de la tarjeta (1 a 31). Solo tarjetas.
    */
   dueDay?: number;
@@ -39,7 +44,7 @@ export interface Account {
   id: string;
 
   /**
-   * Nombre libre de la cuenta; no puede repetirse en el espacio (sin distinguir mayúsculas).
+   * Nombre libre de la cuenta; puede repetirse si cambia el tipo o la moneda.
    */
   name: string;
 

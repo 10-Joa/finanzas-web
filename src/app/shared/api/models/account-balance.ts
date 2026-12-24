@@ -29,6 +29,11 @@ export interface AccountBalance {
   currency: string;
 
   /**
+   * El tipo propio (de `GET /account-types`). Solo si `type` es `CUSTOM`.
+   */
+  customTypeId?: string;
+
+  /**
    * Deuda de la tarjeta (valor positivo). Solo tarjetas.
    */
   debt?: number;
