@@ -10,7 +10,8 @@
 | F1 | Acceso | **Hecho** (`03-ARQUITECTURA.md`, secciones 6 y 7, ADR 0004) |
 | F2 | Espacios y ajustes | **Hecho** (`03-ARQUITECTURA.md`, sección 8, ADR 0005) |
 | F3 | Cuentas y categorías | **Hecho** (`03-ARQUITECTURA.md`, sección 9, ADR 0006 y 0007) |
-| F4 | Movimientos, Semana y Resumen | **Siguiente** |
+| F4A | Registrar y editar movimientos | **Hecho** (`03-ARQUITECTURA.md`, sección 10, ADR 0008 y 0009) |
+| F4B | Semana y Resumen | **Siguiente** |
 | F5 | Recurrentes y cuotas | Pendiente |
 | F6 | Proyectos | Pendiente |
 | F7 | Metas de ahorro | Pendiente |
@@ -40,14 +41,18 @@ Cuentas, Nueva cuenta y Estado de cuenta de tarjeta. Sin diseño previo: editar,
 
 **F3B (hecho):** los tipos son Efectivo, Cuenta de ahorro y Tarjeta de crédito, sin «Banco»; cada quien crea los suyos desde el formulario de la cuenta. El mismo nombre vale con otro tipo u otra moneda.
 
-### F4 · Movimientos, Semana y Resumen
+### F4A · Registrar y editar movimientos (hecho)
 
-- **Pantallas:** Nuevo movimiento (web), Registro rápido (móvil), Editar movimiento, Semana (web y agenda), Resumen (web y móvil).
-- Es el paso más grande. Se puede partir en **4A** (registrar y editar) y **4B** (Semana y Resumen).
-- **Cuidado:** una `Idempotency-Key` por intento de guardado; tipo de cambio editable; aviso de posible duplicado; deshacer al borrar (`restore`). La cola sin conexión se diseña aquí y se completa con la PWA en F10.
-- **Sustituye** la página provisional `/transactions/new`.
-- **Añade** «Pagar» y «+ Compra» en cada tarjeta de Cuentas.
-- **Al elegir una cuenta**, usa `accountLabels()`: puede haber dos con el mismo nombre.
+Sin diseño previo: Elige tus categorías, tras configurar la cuenta o crear otro espacio (ADR 0009).
+
+Nuevo movimiento (web), Registro rápido (móvil), Editar movimiento, y «Pagar» y «+ Compra» en cada tarjeta. El Resumen ya muestra los últimos movimientos y los pendientes, para poder verlos y editarlos. Diferencias con las pantallas: al editar también se cambian la fecha, el tipo y el tipo de cambio; la categoría se puede crear ahí mismo («+ Crear categoría…»), y eliminar pide confirmación. Del proyecto solo se elige cuál: el trabajo y «Pago 3 de 4» llegan en F6. La cola sin conexión queda diseñada en el ADR 0008 y se hace en F10.
+
+### F4B · Semana y Resumen
+
+- **Pantallas:** Semana (web y agenda) y Resumen (web y móvil).
+- **Resumen:** totales del mes, gastos por categoría y saldos. «Marcar como pagado» en los pendientes (`confirm`).
+- **Reutiliza** `TransactionList`, `NewTransactionButton` y `Transactions` (`core/transactions`).
+- **Cuidado:** con el criterio «al pagar», una compra con tarjeta se ve en su día pero no suma en la semana; los pendientes tampoco. Hay que decirlo.
 
 ### F5 · Recurrentes y cuotas
 

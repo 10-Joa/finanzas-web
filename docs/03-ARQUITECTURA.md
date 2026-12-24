@@ -25,8 +25,8 @@ src/app
 | Formularios | `apiForm()` y `<app-field>` (sección 7). Nunca un `<input>` suelto |
 | Diálogos | `Dialog` del CDK con `FORM_DIALOG` y `<app-dialog-frame>` |
 | Datos de una página | `resource()` y `<app-load-state>`: cargando, error y reintentar |
-| Confirmar | `askToConfirm()`, solo para lo que no se puede deshacer |
-| Avisos | `Toaster` si salió bien. Un fallo se queda junto a lo que falló |
+| Confirmar | `askToConfirm()`, para lo que no se puede deshacer y para eliminar un movimiento |
+| Avisos | `Toaster` si salió bien, con un botón si se puede deshacer. Un fallo se queda junto a lo que falló |
 | Colores y medidas | Solo variables de `styles/_tokens.scss` |
 | Botones y tarjetas | Clases `.btn`, `.btn-primary` y `.card` sobre elementos nativos |
 | Accesibilidad | Un `h1` por página, controles de 44 px o más, y nada que se distinga solo por el color |
@@ -116,4 +116,21 @@ Ejemplo completo: `features/access/login-page.ts`.
 - **Eliminar:** `delete-account-dialog.ts` ofrece archivar o borrar con los movimientos, y vuelve a contarlos justo antes (ADR 0006).
 - **Tipos de cuenta:** en la lista del formulario, los de la app van por su código y los propios por su id. «+ Crear tipo…» lo crea al guardar y lo deja elegido: si la cuenta falla, no se crea dos veces.
 - **Mismo nombre:** dos cuentas pueden llamarse igual. Donde solo se ve el nombre se usa `accountLabels()`, que añade tipo y moneda a las repetidas (ADR 0007).
-- **Categorías:** un solo nivel. `categoryTree()` pone en el primero a la que perdió a su categoría, para que no desaparezca de la lista.
+- **Categorías:** un solo nivel. `categoryTree()` pone en el primero a la que perdió a su categoría, para que no desaparezca de la lista. Cada tarjeta muestra sus acciones (Editar, Mover, Eliminar y «+ Subcategoría») y la rejilla usa todo el ancho.
+- **Primeras categorías:** `/welcome/categories` ofrece ejemplos y crea solo los elegidos. Es opcional: sin ninguna, el formulario de movimientos pide el nombre de la primera (ADR 0009).
+
+## 10. Movimientos
+
+Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el registro rápido.
+
+| Pieza | Qué hace |
+|---|---|
+| `Transactions` | `open()` abre el formulario, `remove()` elimina con «Deshacer» y `onChange()` avisa a las páginas para que vuelvan a pedir sus datos |
+| `TransactionEditor` | Pide cuentas, categorías, proyectos y tipos de cambio, y muestra el formulario |
+| `TransactionForm` | Registrar y editar. Un campo se llama como en el contrato, para que los errores del servidor vuelvan a él |
+| `entry.ts` | Las reglas, sin pantalla: qué se pregunta según las monedas, si alcanza el dinero, qué se envía y la clave de cada intento |
+| `TransactionList` | Filas que se tocan para editar |
+
+- **Editar reemplaza el movimiento entero:** lo que no se ve (el trabajo de un proyecto, un módulo apagado) se vuelve a enviar.
+- **Lo archivado** solo aparece si el movimiento que se edita ya lo tenía.
+- **Una página que muestra dinero** llama a `Transactions.onChange()` en su constructor.

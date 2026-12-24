@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F3 hecho, ampliado con los tipos de cuenta propios (F3B).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F4A hecho (registrar y editar movimientos).
 
 ## 1. Qué es y en qué punto está
 
@@ -19,7 +19,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F1 | Acceso: entrar, crear cuenta, contraseñas, sesión entre pestañas | **Hecho** |
 | F2 | Espacios y ajustes: miembros, invitaciones, confirmar correo y sesiones | **Hecho** |
 | F3 | Cuentas, tarjetas, tipos de cuenta propios, estado de cuenta y categorías | **Hecho** |
-| F4 | Movimientos, Semana y Resumen | **Siguiente** |
+| F4A | Registrar y editar movimientos; «Pagar» y «+ Compra» en las tarjetas | **Hecho** |
+| F4B | Semana y Resumen | **Siguiente** |
 | F5 a F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
@@ -75,7 +76,6 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
 2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
 3. **El nombre «Espacio»** no termina de convencer a la persona. Se revisa en F10 con el diseño. Descartados: «Cuaderno» y «Bóveda»; «Espacio de finanzas» le gusta, pero es largo.
-4. **Tarjetas:** «Pagar» y «+ Compra», que están en el diseño, se añaden en F4, cuando exista el registro de movimientos.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
@@ -91,4 +91,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 - La zona es la que dice el sistema, sin corregirla (decisión de la persona). En Windows el nombre depende del **país** configurado: con «Panamá», un equipo en Lima dice `America/Panama`. De la zona sale la moneda (`currencyOfZone`). Para comparar horas, `sameClock()`.
 - En las pruebas, un interruptor de `.segmented` se marca con `getByRole('radio')`: el texto queda debajo del control.
 - En las pruebas de navegador, una respuesta simulada llega al instante: tras un fallo simulado usar `click()`, no `check()` ni `uncheck()`, que exigen ver el estado intermedio.
+- Los diálogos comparten el `id` del título: uno encima de otro se anuncia con el título del de abajo. El de encima lleva `ariaLabel`, como en `askToConfirm()`.
+- Una prueba unitaria que abre una página con datos llama al backend de desarrollo si está encendido. Usar un `HttpBackend` simulado (`shell.spec.ts`).
+- Un `effect` que escribe en el mismo modelo que lee se repite sin fin si no comprueba antes que el valor cambia. La página se congela y las pruebas solo dicen «no encontrado».
 - Al romper reglas en una copia, ejecutar antes la copia **sin tocar** y contar solo pruebas falladas: si no compila, todo parece «detectado». En una copia con `node_modules` enlazado hay que vaciar `styles` en `angular.json` (la fuente Inter no se resuelve).
