@@ -62,7 +62,7 @@ test('configurar el espacio: manda los ajustes y la primera cuenta', async ({ pa
   await page.getByRole('radio', { name: 'Al comprar' }).check();
   await page.getByLabel(/^Tu primera cuenta/).fill('Efectivo');
   await page.getByLabel('Saldo inicial (PEN)').fill('mil');
-  await page.getByRole('button', { name: 'Empezar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Escribe un monto como 1,500.00.')).toBeVisible();
   await expectSound(page);
 
@@ -71,7 +71,7 @@ test('configurar el espacio: manda los ajustes y la primera cuenta', async ({ pa
     page.waitForRequest('**/settings'),
     page.waitForRequest('**/accounts'),
   ];
-  await page.getByRole('button', { name: 'Empezar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
   expect((await settings).postDataJSON()).toEqual({
     name: 'Hogar',
     baseCurrency: 'PEN',
@@ -89,15 +89,87 @@ test('configurar el espacio: manda los ajustes y la primera cuenta', async ({ pa
   await expect(page.getByLabel(/^Tu primera cuenta/)).toBeFocused();
   await page.route('**/api/v1/accounts', ok({}, 201));
   await page.getByLabel(/^Tu primera cuenta/).fill('Mi efectivo');
-  await page.getByRole('button', { name: 'Empezar' }).click();
-  await expect(page).toHaveURL('/week');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL('/welcome/categories?returnUrl=%2Fweek');
 });
 
 test('la primera cuenta es opcional', async ({ page }) => {
   await signedIn(page, { 'PUT /workspaces/w-1/settings': ok(WORKSPACE) });
   await page.goto('/welcome');
-  await page.getByRole('button', { name: 'Empezar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL('/welcome/categories');
+});
+
+const example = (name: string, kind = 'EXPENSE') => ({ id: name, name, kind, archived: false });
+const start = (page: Page) => page.getByRole('button', { name: 'Empezar' });
+
+test('las primeras categorías: se crean solo las elegidas y las propias', async ({ page }) => {
+  let saved: ReturnType<typeof example>[] = [];
+  const created: unknown[] = [];
+  let failures = 1;
+  await signedIn(page, {
+    'GET /categories': (route) => ok(saved)(route),
+    'POST /categories': async (route) => {
+      const body = route.request().postDataJSON() as { name: string; kind: string };
+      if (body.name === 'Alquiler' && failures-- > 0) {
+        return problem(500, 'INTERNAL_ERROR', 'x')(route);
+      }
+      created.push(body);
+      saved = [...saved, example(body.name, body.kind)];
+      return ok(saved.at(-1), 201)(route);
+    },
+  });
+  await page.goto('/welcome/categories?returnUrl=/week');
+  await expect(title(page, 'Elige tus categorías')).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(14);
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  await expectSound(page);
+
+  // La que ya está en la lista se marca, no se repite
+  const own = page.getByLabel('Otro egreso');
+  await own.fill('comida');
+  await own.press('Enter');
+  await expect(page.getByLabel('Comida')).toBeChecked();
+  await expect(page.getByRole('checkbox')).toHaveCount(14);
+  await own.fill(' Gym ');
+  await page.getByRole('button', { name: 'Añadir a Egresos' }).click();
+  await expect(page.getByLabel('Gym')).toBeChecked();
+  await expect(own).toHaveValue('');
+  await expect(page.getByText('2 elegidas.')).toBeVisible();
+  await expectSound(page);
+  // Escrita sin pulsar «Añadir»
+  await page.getByLabel('Otro ingreso').fill('Alquiler');
+  await start(page).click();
+
+  // Falla a medias: reintentar no repite las creadas
+  await expect(page.getByRole('alert').filter({ hasText: 'Algo falló' })).toBeVisible();
+  await start(page).click();
+  await expect(page).toHaveURL('/week');
+  expect(created).toEqual([
+    { name: 'Comida', kind: 'EXPENSE' },
+    { name: 'Gym', kind: 'EXPENSE' },
+    { name: 'Alquiler', kind: 'INCOME' },
+  ]);
+});
+
+test('elegir categorías es opcional, y se puede volver desde Ajustes', async ({ page }) => {
+  // Sin respuesta para crear: si lo intentara, la prueba fallaría
+  await signedIn(page);
+  await page.goto('/welcome/categories');
+  await start(page).click();
   await expect(page).toHaveURL('/summary');
+  await page.goto('/settings/categories');
+  await expectSound(page);
+  await page.getByRole('link', { name: 'Elegir entre ejemplos' }).click();
+  await expect(title(page, 'Elige tus categorías')).toBeVisible();
+  await start(page).click();
+  await expect(page).toHaveURL('/settings/categories');
+});
+
+test('con categorías ya creadas, lleva a ordenarlas en Ajustes', async ({ page }) => {
+  await signedIn(page, { 'GET /categories': ok([example('Gym')]) });
+  await page.goto('/welcome/categories');
+  await expect(page).toHaveURL('/settings/categories');
 });
 
 test('ajustes con todo: accesible y a la medida', async ({ page }) => {
@@ -248,6 +320,8 @@ test('cambiar de espacio, crear otro y recordarlo al recargar', async ({ page })
   await page.getByLabel('Nombre del espacio').fill('Negocio');
   await page.getByRole('button', { name: 'Crear espacio' }).click();
   await expect(page.getByText('Ya estás en «Negocio».')).toBeVisible();
+  await expect(page).toHaveURL('/welcome/categories');
+  await expect(page.getByText('Para «Negocio».')).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 

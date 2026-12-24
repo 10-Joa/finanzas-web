@@ -30,8 +30,10 @@ export class Workspaces {
     await this.router.navigateByUrl('/summary');
   }
 
+  /** El espacio nuevo empieza por elegir sus categorías. */
   async create(workspace: WorkspaceCreate): Promise<void> {
-    await this.open(await firstValueFrom(this.api.invoke(createWorkspace, { body: workspace })));
+    this.active.select(await firstValueFrom(this.api.invoke(createWorkspace, { body: workspace })));
+    await this.router.navigateByUrl('/welcome/categories');
   }
 
   /** Solo se envía lo que cambia: el servidor conserva lo demás. */

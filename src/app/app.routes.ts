@@ -81,6 +81,14 @@ export const routes: Routes = [
         canActivate: [ownerGuard],
         loadComponent: () => import('./features/welcome/welcome-page').then((m) => m.WelcomePage),
       },
+      {
+        path: 'welcome/categories',
+        title: 'Elige tus categorías',
+        canActivate: [editorGuard],
+        data: { wide: true },
+        loadComponent: () =>
+          import('./features/welcome/first-categories-page').then((m) => m.FirstCategoriesPage),
+      },
     ],
   },
   {

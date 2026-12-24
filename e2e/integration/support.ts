@@ -4,7 +4,7 @@ import { Page, expect } from '@playwright/test';
 export const PASSWORD = 'MiClave2026';
 export const newEmail = () => `web-${crypto.randomUUID()}@example.com`;
 
-/** Crea la cuenta y pasa por «Configura tu espacio» sin cambiar nada. */
+/** Crea la cuenta, no cambia los datos del espacio y elige dos categorías de ejemplo. */
 export async function register(page: Page, email = newEmail(), name = 'Ana'): Promise<string> {
   await page.goto('/register');
   await page.getByLabel('Nombre').fill(name);
@@ -13,6 +13,9 @@ export async function register(page: Page, email = newEmail(), name = 'Ana'): Pr
   await page.getByLabel('Repetir contraseña').fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL('/welcome');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel('Comida').check();
+  await page.getByLabel('Sueldo').check();
   await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page).toHaveURL('/summary');
   return email;

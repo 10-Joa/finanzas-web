@@ -21,14 +21,26 @@ test('de cuenta nueva a compartir un espacio, y salir de él', async ({
   await page.getByLabel('Tipo de cuenta').selectOption('SAVINGS');
   await page.getByLabel('Saldo inicial (USD)').fill('1,500.50');
   const created = page.waitForResponse('**/api/v1/accounts');
-  await page.getByRole('button', { name: 'Empezar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
   expect(await (await created).json()).toMatchObject({
     name: 'Mi banco',
     type: 'SAVINGS',
     currency: 'USD',
     openingBalance: 1500.5,
   });
+
+  // Elige una de ejemplo y escribe la suya: no hay ninguna más
+  await page.getByLabel('Transporte').check();
+  await page.getByLabel('Otro egreso').fill('Gym');
+  await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page).toHaveURL('/summary');
+  await page.goto('/settings/categories');
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+    'Gym',
+    'Transporte',
+  ]);
+  await page.getByRole('radio', { name: 'Ingresos' }).check();
+  await expect(page.getByText('Aún no hay categorías de este tipo.')).toBeVisible();
 
   // Confirma el correo desde otra pestaña y esta se entera
   await page.goto('/settings');
@@ -102,6 +114,11 @@ test('crear otro espacio, cambiar entre ellos y que cada pestaña conserve el su
   await page.getByRole('dialog').getByLabel('Nombre del espacio').fill('Negocio');
   await page.getByRole('button', { name: 'Crear espacio' }).click();
   await expect(page.getByText('Ya estás en «Negocio».')).toBeVisible();
+  // Cierra la página sin elegir: el espacio empieza sin ninguna
+  await expect(page).toHaveURL('/welcome/categories');
+  await page.goto('/settings/categories');
+  await expect(page.getByText('Aún no hay categorías de este tipo.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Elegir entre ejemplos' })).toBeVisible();
 
   const other = await context.newPage();
   await other.goto('/settings');

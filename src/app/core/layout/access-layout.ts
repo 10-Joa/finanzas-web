@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
@@ -11,8 +11,11 @@ import { Session } from '../auth/session';
   selector: 'app-access-layout',
   imports: [RouterOutlet],
   template: `
-    <main #content tabindex="-1">
-      <router-outlet />
+    <main #content tabindex="-1" [class.wide]="wide()">
+      <router-outlet
+        #outlet="outlet"
+        (activate)="wide.set(outlet.activatedRouteData['wide'] === true)"
+      />
     </main>
   `,
   styles: `
@@ -29,6 +32,9 @@ import { Session } from '../auth/session';
     main {
       inline-size: min(100%, 24rem);
 
+      &.wide {
+        inline-size: min(100%, 48rem);
+      }
       &:focus {
         outline: none;
       }
@@ -36,6 +42,8 @@ import { Session } from '../auth/session';
   `,
 })
 export class AccessLayout {
+  /** `data: { wide: true }` en la ruta: la página trae más que un formulario corto. */
+  protected readonly wide = signal(false);
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
 
   constructor() {
