@@ -1,0 +1,43 @@
+<button type="button" class="skip-link btn" (click)="focusContent()">Saltar al contenido</button>
+
+@if (loading.active()) {
+  <div class="loading-bar" role="progressbar" aria-label="Cargando"></div>
+}
+
+<nav class="side" aria-label="Secciones">
+  <span class="brand">Finanzas</span>
+  @for (item of navigation.items(); track item.path) {
+    <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <app-icon [name]="item.icon" />
+      <span>{{ item.label }}</span>
+    </a>
+  }
+</nav>
+
+<main #content tabindex="-1">
+  <router-outlet />
+</main>
+
+<nav class="bottom" aria-label="Secciones principales">
+  @for (item of bottomStart(); track item.path) {
+    <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+      item.shortLabel ?? item.label
+    }}</a>
+  }
+  @if (workspace.canEdit()) {
+    <a class="add" routerLink="/transactions/new" aria-label="Nuevo movimiento">
+      <app-icon name="plus" />
+    </a>
+  }
+  @for (item of bottomEnd(); track item.path) {
+    <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+      item.shortLabel ?? item.label
+    }}</a>
+  }
+  <a
+    routerLink="/more"
+    [class.active]="moreActive()"
+    [attr.aria-current]="moreActive() ? 'page' : null"
+    >Más</a
+  >
+</nav>

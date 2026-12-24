@@ -1,0 +1,10 @@
+dist/
+.angular/
+playwright-report/
+test-results/
+package-lock.json
+# Generado o copiado del backend
+src/app/shared/api/
+openapi/
+# Texto: se escribe a mano
+*.md

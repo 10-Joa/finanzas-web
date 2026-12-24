@@ -42,3 +42,15 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Playwright
+/playwright-report/
+/test-results/
+
+# Secretos y archivos locales
+.env
+.env.*
+*.log
+
+# Notas de entrega de cada paso (solo locales)
+PASO-*-LEEME.md

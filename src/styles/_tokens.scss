@@ -1,0 +1,48 @@
+// Tokens de diseño: finanzas-backend/docs/04-FRONT.md, sección 5. Los componentes usan solo estas variables, nunca un
+// color escrito a mano: el modo oscuro (F10) redefine este bloque y nada más.
+:root {
+  color-scheme: light;
+
+  --color-page: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-border: #e3e7e4;
+  --color-field-border: #d5dbd7;
+  --color-text: #14201c;
+  --color-text-muted: #5b6560;
+  --color-primary: #0f7b5f;
+  --color-on-primary: #ffffff;
+  --color-primary-strong: #0b5f49;
+  --color-primary-soft: #e4f2ec;
+  --color-primary-border: #b9d5ca;
+  --color-income: #0b7a5a;
+  --color-expense: #b93c0b;
+  --color-danger: #b93c0b;
+  --color-track: #e1e6e3;
+
+  --font: 'Inter Variable', system-ui, sans-serif;
+  --text-sm: 0.75rem; // 12 px
+  --text-base: 0.875rem; // 14 px
+  --text-h2: 0.9375rem; // 15 px
+  --text-h1: 1.25rem; // 20 px en móvil
+  --text-kpi: 1.375rem; // 22 px en móvil
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --touch: 44px;
+
+  --sidebar: 200px;
+  --rail: 88px;
+  --bottom-nav: 68px;
+
+  @media (width >= 768px) {
+    --text-h1: 1.375rem; // 22 px
+    --text-kpi: 1.625rem; // 26 px
+  }
+}

@@ -1,0 +1,40 @@
+import { TestBed } from '@angular/core/testing';
+import { ModuleName } from '../../shared/api/models';
+import { ActiveWorkspace } from '../workspace/active-workspace';
+import { Navigation } from './navigation';
+
+describe('Menú', () => {
+  const menuWith = (...enabledModules: ModuleName[]) => {
+    TestBed.inject(ActiveWorkspace).select({ id: '1', role: 'OWNER', enabledModules });
+    const navigation = TestBed.inject(Navigation);
+    const labels = (items: { label: string }[]) => items.map((item) => item.label);
+    return {
+      items: labels(navigation.items()),
+      bottom: labels(navigation.bottom()),
+      more: labels(navigation.more()),
+    };
+  };
+
+  it('muestra todas las secciones en el orden del diseño', () => {
+    const { items, bottom, more } = menuWith('INSTALLMENTS', 'SAVINGS', 'PROJECTS', 'REPORTS');
+    expect(items).toEqual([
+      'Resumen',
+      'Semana',
+      'Cuentas',
+      'Cuotas',
+      'Metas de ahorro',
+      'Proyectos',
+      'Reportes',
+      'Ajustes',
+    ]);
+    expect(bottom).toEqual(['Resumen', 'Semana', 'Metas de ahorro']);
+    expect(more).toEqual(['Cuentas', 'Cuotas', 'Proyectos', 'Reportes', 'Ajustes']);
+  });
+
+  it('oculta los módulos apagados; sin Metas, Cuentas pasa a la barra inferior', () => {
+    const { items, bottom, more } = menuWith('REPORTS');
+    expect(items).toEqual(['Resumen', 'Semana', 'Cuentas', 'Reportes', 'Ajustes']);
+    expect(bottom).toEqual(['Resumen', 'Semana', 'Cuentas']);
+    expect(more).toEqual(['Reportes', 'Ajustes']);
+  });
+});
