@@ -1,0 +1,81 @@
+# Cómo retomar el proyecto (léelo primero)
+
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F0 hecho.
+
+## 1. Qué es y en qué punto está
+
+Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular, sobre el contrato `openapi.yaml` del backend.
+
+| Repositorio | Qué es |
+|---|---|
+| `https://github.com/10-Joa/finanzas-web` | Este |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 17). En el equipo de la persona está al lado: `../finanzas-backend` |
+
+La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
+
+| Paso | Contenido | Estado |
+|---|---|---|
+| F0 | Fundación: cliente del API, interceptores, diseño, menú, pruebas y CI | **Hecho** |
+| F1 | Acceso: entrar, crear cuenta, contraseñas | **Siguiente** |
+| F2 a F10 | Ver `02-PLAN.md` | Pendiente |
+
+**Al retomar:**
+
+1. `git status` y `git pull`: comprobar que el paso anterior ya está en `main`.
+2. `npm ci`, `npm run lint`, `npm test` y `npm run e2e`: todo en verde antes de tocar nada.
+3. Si la persona encontró un fallo al probar, corregirlo primero.
+4. Leer el paso siguiente en `02-PLAN.md`, las convenciones de `03-ARQUITECTURA.md` y las notas de ese módulo en `../finanzas-backend/docs/04-FRONT.md`.
+5. Mirar las pantallas del paso en `../documentacion/pantallas/Finanzas diseño de pantallas-png` (solo en el equipo de la persona).
+6. Si el contrato cambió, `npm run api:update`.
+7. Enseñar el plan del paso y preguntar **solo** lo que la persona tenga que decidir.
+
+**Qué manda si hay contradicción:** el contrato, después `finanzas-backend/docs`, después estos documentos y al final `documentacion`.
+
+## 2. Acuerdos con la persona dueña del proyecto
+
+- **Todo en español:** textos, comentarios, documentación y commits. Los identificadores del código y las rutas, en inglés, como en el backend.
+- **Entrega:** los cambios quedan hechos en una rama `feat/paso-FN-…`, **sin commit ni push**. La persona los hace.
+- **`PASO-FN-LEEME.md`** en la raíz (solo local, en `.gitignore`): qué trae, cómo probarlo, qué requiere su revisión, qué se verificó y qué no, y los commits listos para pegar. Bloques cortos, y cada `git add` nombra **cada archivo con su ruta**, nunca carpetas (excepción: `src/app/shared/api`, que es generado).
+- **El paso se entrega ya marcado «Hecho»** aquí, en `02-PLAN.md` y en `finanzas-backend/docs/05-PLAN.md`. Por eso cada paso lleva también una rama y un commit pequeños en el backend.
+- **Criterio:** la persona delega las decisiones de diseño. Se decide, se explica en pocas líneas y se documenta. Lo que cambia el contrato, borra algo o cuesta dinero se pregunta.
+- **El contrato no se cambia sin avisar.** Si hace falta, es un cambio aditivo en `finanzas-backend`.
+- **Pantallas sin diseño:** se proponen al llegar a su paso, con el mismo estilo (`02-PLAN.md`, sección 4).
+- **Repositorio público:** nada de claves, correos ni datos reales. Los commits usan el correo privado de GitHub (`git config user.email` ya está puesto en este repositorio).
+
+## 3. Definición de terminado
+
+- Fiel al diseño en 360, 820 y 1280 px, y a los estados: cargando, vacío, error y sin permiso (`VIEWER`).
+- `npm run lint`, `npm test`, `npm run e2e` y `npm run build` en verde. Si el paso toca la sesión o el HTTP, también `npm run test:integration`.
+- Cada regla de negocio de la pantalla tiene su prueba, y se comprueba **rompiéndola a propósito** que la prueba falla.
+- Cada página nueva entra en la lista `PAGES` de `e2e/layout.spec.ts` (accesibilidad, desplazamiento lateral y tamaño táctil).
+- Se prueba también a mano contra el backend real, no solo con respuestas simuladas.
+- Documentación al día: este archivo, `02-PLAN.md`, `03-ARQUITECTURA.md` y un ADR si hubo decisiones.
+
+## 4. Entorno
+
+- Windows 11, Node 24.15 o superior, Docker y JDK 25.
+- Desarrollo: backend en `http://localhost:8080` y web en `http://localhost:4200`. El API **solo acepta ese origen** (CORS).
+- **No usar la base de desarrollo** (`finanzas-postgres`, puerto 5432) para verificar: `npm run test:integration` levanta una temporal y la elimina.
+
+| Comando | Para qué |
+|---|---|
+| `npm start` | Desarrollo |
+| `npm test` · `npm run test:watch` | Pruebas unitarias |
+| `npm run e2e` | Navegador, en tres tamaños (compila para producción) |
+| `npm run test:integration` | Contra el backend real, con base temporal. Se lanza desde **Git Bash** (en PowerShell, `bash` puede ser el de WSL). `SKIP_BUILD=1` usa el `.jar` ya compilado |
+| `npm run lint` · `npm run format` | Revisar · dar formato |
+| `npm run api:update` | Copiar el contrato del backend y regenerar el cliente |
+
+## 5. Pendientes y decisiones abiertas
+
+1. **Dónde guardar el refresh token (F1).** Propuesta en `02-PLAN.md`, F1. Hoy vive en memoria: al recargar se pierde la sesión.
+2. **Una renovación cuya respuesta se pierde.** Si el servidor renovó y la respuesta no llegó, el siguiente intento usa el token anterior y el backend cierra **todas** las sesiones de la persona. El front no lo repite solo, pero no puede evitarlo del todo. Solución posible en el backend: aceptar el token anterior durante unos segundos.
+3. **El contrato no marca qué campos de las respuestas vienen siempre.** 43 esquemas no tienen `required`, así que el cliente generado los da por opcionales (`id?: string`). Propuesta para antes de F2: añadir `required` en el backend (cambio aditivo, solo documentación).
+4. **`POST /auth/login` y `/auth/refresh` no declaran su 401** en el contrato, aunque lo devuelven. Corregirlo junto con lo anterior.
+5. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
+
+## 6. Errores que ya se cometieron (para no repetirlos)
+
+- La renovación estaba **dentro** de los reintentos: con un fallo de red repetía sola el mismo refresh token (ver el punto 2 anterior). Va fuera; lo cubre una prueba.
+- `new Date('2026-12-15')` es medianoche en UTC: en Lima muestra el día 14. Usar siempre `shared/format/dates.ts`.
+- Al probar rompiendo una regla, comprobar que se cambió el código y no un comentario con el mismo texto.
