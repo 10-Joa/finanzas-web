@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormField, FormRoot, required } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Account } from '../../core/auth/account';
 import { Session } from '../../core/auth/session';
 import { apiForm } from '../../core/forms/api-form';
@@ -25,6 +25,8 @@ import { SubmitButton } from '../../shared/ui/submit-button';
     <app-page-header heading="Finanzas" subtitle="Entra a tu espacio" />
     @if (session.closedBy() === 'server') {
       <p class="notice" role="status">Tu sesión terminó. Vuelve a entrar.</p>
+    } @else if (confirming) {
+      <p class="notice" role="status">Entra para confirmar tu correo.</p>
     }
     <form class="form" [formRoot]="form.fields">
       <app-field label="Correo">
@@ -59,6 +61,9 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 export class LoginPage {
   private readonly account = inject(Account);
   protected readonly session = inject(Session);
+  /** Llega del enlace para confirmar el correo, que exige la sesión. */
+  protected readonly confirming =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl') === '/verify-email';
   protected readonly form = apiForm({
     initial: { email: '', password: '' },
     rules: (path) => {

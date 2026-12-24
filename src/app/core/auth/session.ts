@@ -58,6 +58,16 @@ export class Session {
     this.lastClosedBy.set(by);
   }
 
+  /** En todas las pestañas. Tras recargar ya lo dice el servidor. */
+  confirmEmail(): void {
+    const [accessToken, person] = [this.token(), this.currentUser()];
+    if (accessToken && person && !person.emailVerified) {
+      const user = { ...person, emailVerified: true };
+      this.channel.send({ type: 'open', accessToken, user });
+      this.set(accessToken, user);
+    }
+  }
+
   private set(accessToken: string, user: User): void {
     const previous = this.currentUser();
     if (previous && previous.id !== user.id) {

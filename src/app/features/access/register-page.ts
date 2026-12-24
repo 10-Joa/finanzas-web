@@ -7,6 +7,7 @@ import { newPassword, repeatedPassword } from '../../core/forms/password-rules';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { PageHeader } from '../../shared/ui/page-header';
+import { deviceRegion } from '../../shared/format/zone-currency';
 import { SubmitButton } from '../../shared/ui/submit-button';
 
 @Component({
@@ -84,8 +85,8 @@ export class RegisterPage {
         name: person.name.trim(),
         email: person.email.trim(),
         password: person.password,
-        // Define «hoy» y los cortes de semana y mes. Se puede cambiar en Ajustes (F2)
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        // La zona define «hoy» y los cortes de semana y mes
+        ...deviceRegion(),
       }),
   });
 }
