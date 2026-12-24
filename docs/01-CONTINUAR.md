@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F4A hecho (registrar y editar movimientos).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F4B hecho (Semana y Resumen).
 
 ## 1. Qué es y en qué punto está
 
@@ -20,8 +20,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F2 | Espacios y ajustes: miembros, invitaciones, confirmar correo y sesiones | **Hecho** |
 | F3 | Cuentas, tarjetas, tipos de cuenta propios, estado de cuenta y categorías | **Hecho** |
 | F4A | Registrar y editar movimientos; «Pagar» y «+ Compra» en las tarjetas | **Hecho** |
-| F4B | Semana y Resumen | **Siguiente** |
-| F5 a F10 | Ver `02-PLAN.md` | Pendiente |
+| F4B | Semana y Resumen | **Hecho** |
+| F5 | Recurrentes y cuotas | **Siguiente** |
+| F6 a F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
 
@@ -76,6 +77,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
 2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
 3. **El nombre «Espacio»** no termina de convencer a la persona. Se revisa en F10 con el diseño. Descartados: «Cuaderno» y «Bóveda»; «Espacio de finanzas» le gusta, pero es largo.
+
+4. **«Ahorrado este mes»** del diseño del Resumen sale de los aportes a metas: se pone en F7. Será una cifra más. «Te queda del ingreso» no se entendía: la persona prefiere «Te queda en total», la suma de sus cuentas, y el porcentaje es una frase bajo el Balance.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 

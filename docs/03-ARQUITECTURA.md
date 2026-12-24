@@ -129,8 +129,18 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 | `TransactionEditor` | Pide cuentas, categorías, proyectos y tipos de cambio, y muestra el formulario |
 | `TransactionForm` | Registrar y editar. Un campo se llama como en el contrato, para que los errores del servidor vuelvan a él |
 | `entry.ts` | Las reglas, sin pantalla: qué se pregunta según las monedas, si alcanza el dinero, qué se envía y la clave de cada intento |
-| `TransactionList` | Filas que se tocan para editar |
+| `TransactionList` | Filas que se tocan para editar. Con `settle`, también «Marcar como pagado» |
+| `describe()` | Un movimiento en palabras: título, día, cuenta y monto. Igual en todas las pantallas |
 
 - **Editar reemplaza el movimiento entero:** lo que no se ve (el trabajo de un proyecto, un módulo apagado) se vuelve a enviar.
 - **Lo archivado** solo aparece si el movimiento que se edita ya lo tenía.
 - **Una página que muestra dinero** llama a `Transactions.onChange()` en su constructor.
+
+## 11. Semana y Resumen
+
+- **El periodo va en la dirección:** `/summary?month=2026-11`, `/week?date=2026-12-07` y `/week?view=month`. Sin nada, o con una fecha que no existe, es hoy. `PeriodNav` son enlaces, así «atrás» vuelve al periodo anterior.
+- **Los totales los calcula el servidor** (`/reports/monthly`, `/reports/weekly`, `/reports/by-category`). La web solo divide entre 7 para el gasto diario y suma las categorías que no caben.
+- **El reporte semanal se pide por mes** y trae semanas completas: pasar a otra semana del mismo mes no pide nada.
+- **`markOf()`** marca lo que se ve en su día pero no suma como parece: pendientes, compras con tarjeta y pagos de tarjeta. Repite el criterio de `R2dbcReportQuery` del backend; si cambia allí, cambia aquí.
+- **`overview()`** (`core/accounts`) junta cuentas y saldos para Cuentas y Resumen.
+- **`Figures`** son las cifras grandes; sirven también para Reportes (F8).
