@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/ng-openapi-gen/ng-openapi-gen-schema.json",
+  "input": "openapi/openapi.yaml",
+  "output": "src/app/shared/api",
+  "ignoreUnusedModels": false,
+  "excludeParameters": ["X-Request-Id", "X-Workspace-Id"],
+  "promises": false,
+  "endOfLineStyle": "lf",
+  "useTempDir": true,
+  "silent": true
+}
