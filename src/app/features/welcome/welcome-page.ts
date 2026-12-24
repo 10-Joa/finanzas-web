@@ -2,7 +2,6 @@ import { Component, inject, input } from '@angular/core';
 import { FormField, FormRoot, maxLength, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { returnUrl } from '../../core/auth/guards';
 import { apiForm } from '../../core/forms/api-form';
 import { ApiError } from '../../core/http/api-error';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
@@ -43,7 +42,7 @@ interface FirstSteps extends SpaceData {
   template: `
     <app-page-header
       heading="Configura tu espacio"
-      subtitle="Paso único. Todo se puede cambiar luego en Ajustes."
+      subtitle="Paso 1 de 2. Todo se puede cambiar luego en Ajustes."
     />
     <form class="form" [formRoot]="form.fields">
       <app-space-fields [fields]="form.fields" [initial]="initial" [brandNew]="true" />
@@ -74,7 +73,7 @@ interface FirstSteps extends SpaceData {
         </app-field>
       }
       <app-error-message [error]="form.error()" />
-      <app-submit-button label="Empezar" [busy]="form.busy()" [wait]="form.wait()" />
+      <app-submit-button label="Continuar" [busy]="form.busy()" [wait]="form.wait()" />
     </form>
   `,
 })
@@ -118,7 +117,11 @@ export class WelcomePage {
         openingBalance: parseAmount(openingBalance) ?? 0,
       });
     }
-    await this.router.navigateByUrl(returnUrl(this.router, this.returnUrl() ?? null));
+    // Reemplaza a esta: volver atrás y guardar otra vez crearía otra cuenta
+    await this.router.navigate(['/welcome/categories'], {
+      queryParams: { returnUrl: this.returnUrl() },
+      replaceUrl: true,
+    });
   }
 
   private async createAccount(body: AccountInput): Promise<void> {

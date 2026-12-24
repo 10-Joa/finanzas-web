@@ -27,7 +27,7 @@ test('se llega desde Ajustes y separa egresos de ingresos', async ({ page }) => 
 test('crear una subcategoría', async ({ page }) => {
   await signedIn(page, { ...DATA, 'POST /categories': ok({}, 201) });
   await page.goto('/settings/categories');
-  await page.getByRole('button', { name: 'Añadir subcategoría a Transporte' }).click();
+  await page.getByRole('button', { name: '+ Subcategoría en Transporte' }).click();
   await expect(page.getByLabel('Dentro de')).toHaveValue('k-3');
   await page.getByLabel('Nombre').fill('Taxi');
   await expectSound(page);
@@ -75,14 +75,55 @@ test('renombrar y eliminar', async ({ page }) => {
   });
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Editar Comida' }).click();
-  await expect(page.getByLabel('Nombre')).toHaveValue('Comida');
   // Tiene subcategorías: no puede ir dentro de otra
-  await expect(page.getByLabel('Dentro de')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await expect(page.getByRole('button', { name: 'Mover Comida' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Eliminar Comida' }).click();
   await expect(page.getByText('También se eliminan sus subcategorías.')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await expect(page.getByText('Eliminaste «Comida».')).toBeVisible();
+});
+
+test('mover una categoría sin abrirla entera', async ({ page }) => {
+  await signedIn(page, {
+    ...DATA,
+    'PUT /categories/k-3': problem(422, 'CATEGORY_NAME_TAKEN', 'Ya existe una con ese nombre'),
+  });
+  await page.goto('/settings/categories');
+  await page.getByRole('button', { name: 'Mover Transporte' }).click();
+  await expect(page.getByRole('heading', { name: 'Mover «Transporte»' })).toBeVisible();
+  await expect(page.getByLabel('Nombre')).toHaveCount(0);
+  const parent = page.getByLabel('Dentro de');
+  await expect(parent).toBeFocused();
+  await parent.selectOption('Comida');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  // El nombre no se ve: el error va donde sí se puede arreglar
+  await expect(parent).toHaveAccessibleDescription('Ya existe una con ese nombre');
+  await expectSound(page);
+  await page.route('**/api/v1/categories/k-3', ok({}));
+  await parent.selectOption('');
+  await parent.selectOption('Comida');
+  const request = page.waitForRequest((r) => r.method() === 'PUT');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  expect((await request).postDataJSON()).toEqual({
+    name: 'Transporte',
+    kind: 'EXPENSE',
+    parentId: 'k-1',
+  });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('en una pantalla grande usa todo el ancho', async ({ page }, { project }) => {
+  test.skip(project.name !== 'escritorio');
+  await signedIn(page, DATA);
+  await page.goto('/settings/categories');
+  const box = async (name: string) => {
+    const card = page.getByRole('main').locator('.card').filter({ hasText: name });
+    return (await card.boundingBox()) ?? { x: 0, y: 0 };
+  };
+  await expect(page.getByRole('heading', { name: 'Comida' })).toBeVisible();
+  const [first, second] = [await box('Comida'), await box('Transporte')];
+  expect(second.y).toBe(first.y);
+  expect(second.x).toBeGreaterThan(first.x);
 });
 
 test('quien solo consulta no puede cambiarlas', async ({ page }) => {

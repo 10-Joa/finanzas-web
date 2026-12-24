@@ -14,7 +14,12 @@ export interface Confirmation {
 
 /** Pregunta antes de algo que no se puede deshacer. */
 export function askToConfirm(dialog: Dialog, confirmation: Confirmation): void {
-  dialog.open(ConfirmDialog, { ...PLAIN_DIALOG, data: confirmation });
+  dialog.open(ConfirmDialog, {
+    autoFocus: PLAIN_DIALOG.autoFocus,
+    // Puede ir encima de otro diálogo, y los dos títulos tienen el mismo id: se leería el de abajo
+    ariaLabel: confirmation.heading,
+    data: confirmation,
+  });
 }
 
 @Component({

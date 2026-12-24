@@ -1,4 +1,4 @@
-import { Category, CategoryKind } from '../../shared/api/models';
+import { Category, CategoryKind } from '../api/models';
 
 export interface CategoryNode {
   category: Category;
@@ -24,4 +24,18 @@ export function categoryTree(all: readonly Category[], kind: CategoryKind): Cate
     })),
     archived: own.filter((category) => category.archived),
   };
+}
+
+/** Dentro de cuáles puede ir. Solo hay un nivel: la que tiene subcategorías no puede ir dentro de otra. */
+export function possibleParents(
+  all: readonly Category[],
+  kind: CategoryKind,
+  category?: Category,
+): Category[] {
+  if (category && all.some(({ parentId }) => parentId === category.id)) {
+    return [];
+  }
+  return categoryTree(all, kind)
+    .roots.map((node) => node.category)
+    .filter(({ id, parentId }) => id !== category?.id && !parentId);
 }

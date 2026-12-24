@@ -56,6 +56,9 @@ export async function api(page: Page, answers: Record<string, Answer> = {}): Pro
     'GET /accounts/balances': ok([]),
     'GET /account-types': ok([]),
     'GET /categories': ok([]),
+    'GET /transactions': ok({ items: [] }),
+    'GET /exchange-rates': ok([]),
+    'GET /projects': ok([]),
     ...answers,
   };
   await page.route('**/api/v1/**', (route) => {

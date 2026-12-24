@@ -104,8 +104,7 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
     await page.getByRole('button', { name: 'Crear categoría' }).click();
     await expect(page.getByRole('button', { name: `Editar ${name}` })).toBeVisible();
   }
-  await page.getByRole('button', { name: 'Editar Mascotas' }).click();
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Eliminar Mascotas' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await expect(page.getByRole('button', { name: 'Editar Veterinario' })).toHaveCount(0);
 });

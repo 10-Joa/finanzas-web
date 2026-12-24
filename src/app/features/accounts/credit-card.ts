@@ -31,6 +31,24 @@ import { AccountRow } from './overview';
             >Abrir banco</a
           >
         }
+        @if (editable()) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            [attr.aria-label]="'Pagar ' + card().name"
+            (click)="pay.emit()"
+          >
+            Pagar
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="'Compra con ' + card().name"
+            (click)="purchase.emit()"
+          >
+            + Compra
+          </button>
+        }
         <button
           type="button"
           class="btn"
@@ -123,6 +141,8 @@ export class CreditCard {
   readonly editable = input(false);
   readonly edit = output();
   readonly statement = output();
+  readonly pay = output();
+  readonly purchase = output();
   protected readonly days = computed(() => {
     const { closingDay, dueDay } = this.card();
     const day = (value?: number) => (value ? `día ${value}` : '—');

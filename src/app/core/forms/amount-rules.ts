@@ -9,3 +9,21 @@ export function optionalAmount(path: SchemaPath<string>, unchanged = ''): void {
       : undefined,
   );
 }
+
+/** Monto obligatorio y mayor que cero. */
+export function positiveAmount(path: SchemaPath<string>): void {
+  validate(path, ({ value }) => amountProblem(value()));
+}
+
+export function amountProblem(text: string): { kind: string; message: string } | undefined {
+  if (!text.trim()) {
+    return { kind: 'required', message: 'Escribe el monto.' };
+  }
+  const amount = parseAmount(text);
+  if (amount === null) {
+    return { kind: 'amount', message: 'Escribe un monto como 1,500.00.' };
+  }
+  return amount > 0
+    ? undefined
+    : { kind: 'positive', message: 'El monto debe ser mayor que cero.' };
+}

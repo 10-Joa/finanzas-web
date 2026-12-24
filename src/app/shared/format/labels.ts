@@ -1,4 +1,4 @@
-import { AccountType, ModuleName, Role } from '../api/models';
+import { AccountType, ModuleName, Role, TxType } from '../api/models';
 
 export const ROLE_LABELS: Record<Role, string> = {
   OWNER: 'Dueño',
@@ -17,4 +17,10 @@ export const ACCOUNT_TYPE_LABELS: Record<Exclude<AccountType, 'CUSTOM'>, string>
   CASH: 'Efectivo',
   SAVINGS: 'Cuenta de ahorro',
   CREDIT_CARD: 'Tarjeta de crédito',
+};
+
+export const TX_TYPE_LABELS: Record<TxType, string> = {
+  EXPENSE: 'Egreso',
+  INCOME: 'Ingreso',
+  TRANSFER: 'Transferencia',
 };

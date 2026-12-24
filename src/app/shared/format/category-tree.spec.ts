@@ -1,5 +1,5 @@
-import { Category } from '../../shared/api/models';
-import { categoryTree } from './category-tree';
+import { Category } from '../api/models';
+import { categoryTree, possibleParents } from './category-tree';
 
 const category = (id: string, more: Partial<Category> = {}): Category => ({
   id,
@@ -29,4 +29,21 @@ it('ordena, agrupa y no pierde ninguna', () => {
     ['Transporte', []],
   ]);
   expect(tree.archived.map(({ id }) => id)).toEqual(['Archivada']);
+});
+
+it('solo se puede ir dentro de una principal activa, y no con subcategorías propias', () => {
+  const all = [
+    category('Comida'),
+    category('Delivery', { parentId: 'Comida' }),
+    category('Transporte'),
+    category('Archivada', { archived: true }),
+    // Se ve en el primer nivel, pero sigue siendo una subcategoría
+    category('Hija de archivada', { parentId: 'Archivada' }),
+    category('Sueldo', { kind: 'INCOME' }),
+  ];
+  const options = (one?: Category) => possibleParents(all, 'EXPENSE', one).map(({ id }) => id);
+  expect(options()).toEqual(['Comida', 'Transporte']);
+  expect(options(all[2])).toEqual(['Comida']);
+  expect(options(all[1])).toEqual(['Comida', 'Transporte']);
+  expect(options(all[0])).toEqual([]);
 });
