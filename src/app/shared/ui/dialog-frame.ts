@@ -13,6 +13,9 @@ export const FORM_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'input' };
 /** Para un diálogo que no empieza por un campo. */
 export const PLAIN_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'first-tabbable' };
 
+/** Para un diálogo que primero pide datos: su contenido pone el foco cuando llega. */
+export const LOADING_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'dialog' };
+
 /** Marco de los diálogos: título, cerrar y contenido. `Dialog` del CDK atrapa el foco y lo devuelve al cerrar. */
 @Component({
   selector: 'app-dialog-frame',

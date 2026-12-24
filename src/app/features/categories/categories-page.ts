@@ -15,7 +15,7 @@ import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
 import { CategoryDialog, CategoryDialogData } from './category-dialog';
-import { categoryTree } from './category-tree';
+import { categoryTree, possibleParents } from '../../shared/format/category-tree';
 
 @Component({
   selector: 'app-categories-page',
@@ -43,55 +43,82 @@ import { categoryTree } from './category-tree';
     </fieldset>
     <app-load-state [of]="data" />
     <app-error-message [error]="error()" />
-    <ng-template #name let-category>
+    <ng-template #actions let-category>
       @if (active.canEdit()) {
-        <button
-          type="button"
-          class="link"
-          [attr.aria-label]="'Editar ' + category.name"
-          (click)="edit({ category })"
-        >
-          {{ category.name }}
-        </button>
-      } @else {
-        <span class="name">{{ category.name }}</span>
+        <div class="actions">
+          <button
+            type="button"
+            class="link"
+            [attr.aria-label]="'Editar ' + category.name"
+            (click)="edit({ category })"
+          >
+            Editar
+          </button>
+          @if (canMove(category)) {
+            <button
+              type="button"
+              class="link"
+              [attr.aria-label]="'Mover ' + category.name"
+              (click)="edit({ category, move: true })"
+            >
+              Mover
+            </button>
+          }
+          <button
+            type="button"
+            class="link danger"
+            [attr.aria-label]="'Eliminar ' + category.name"
+            (click)="remove(category)"
+          >
+            Eliminar
+          </button>
+        </div>
       }
     </ng-template>
     @if (tree(); as all) {
       @if (all.roots.length > 0) {
-        @if (active.canEdit()) {
-          <p class="hint tip">Toca un nombre para editarla o eliminarla.</p>
-        }
-        <ul class="card tree">
+        <ul class="tree">
           @for (node of all.roots; track node.category.id) {
-            <li>
-              <div class="root">
-                <ng-container *ngTemplateOutlet="name; context: { $implicit: node.category }" />
-                @if (active.canEdit() && !node.category.parentId) {
-                  <button
-                    type="button"
-                    class="link add"
-                    [attr.aria-label]="'Añadir subcategoría a ' + node.category.name"
-                    (click)="edit({ parentId: node.category.id })"
-                  >
-                    + Subcategoría
-                  </button>
-                }
+            <li class="card">
+              <div class="line">
+                <h2>{{ node.category.name }}</h2>
+                <ng-container *ngTemplateOutlet="actions; context: { $implicit: node.category }" />
               </div>
               @if (node.children.length > 0) {
                 <ul>
                   @for (child of node.children; track child.id) {
-                    <li>
-                      <ng-container *ngTemplateOutlet="name; context: { $implicit: child }" />
+                    <li class="line">
+                      <span>{{ child.name }}</span>
+                      <ng-container *ngTemplateOutlet="actions; context: { $implicit: child }" />
                     </li>
                   }
                 </ul>
+              }
+              @if (active.canEdit() && !node.category.parentId) {
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="'+ Subcategoría en ' + node.category.name"
+                  (click)="edit({ parentId: node.category.id })"
+                >
+                  + Subcategoría
+                </button>
               }
             </li>
           }
         </ul>
       } @else {
-        <p class="card">Aún no hay categorías de este tipo.</p>
+        <div class="card">
+          <p>Aún no hay categorías de este tipo.</p>
+          @if (active.canEdit() && data.value()?.length === 0) {
+            <a
+              class="link"
+              routerLink="/welcome/categories"
+              [queryParams]="{ returnUrl: '/settings/categories' }"
+              >Elegir entre ejemplos</a
+            >
+          }
+        </div>
       }
       @if (all.archived.length > 0) {
         <details>
@@ -123,57 +150,52 @@ import { categoryTree } from './category-tree';
   styles: `
     :host {
       display: block;
-      max-inline-size: 40rem;
       overflow-wrap: anywhere;
     }
     .segmented {
+      max-inline-size: 40rem;
       margin-block-end: var(--space-4);
-    }
-    .tip {
-      margin-block-end: var(--space-2);
-    }
-    .tree {
-      padding-block: var(--space-1);
     }
     .tree,
     .tree ul {
       list-style: none;
     }
-    .tree > li + li {
-      border-block-start: 1px solid var(--color-border);
-    }
-    .root {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    /* Tantas columnas como quepan */
+    .tree {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+      align-items: start;
       gap: var(--space-3);
     }
-    .root .add {
-      flex: none;
-      color: var(--color-primary-strong);
-      font-size: var(--text-sm);
+    .tree .card {
+      min-inline-size: 0;
+      padding-block: var(--space-2);
+    }
+    .line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0 var(--space-3);
+
+      > :first-child {
+        flex: 1 1 6rem;
+        min-inline-size: 0;
+      }
     }
     .tree ul {
-      margin-block-end: var(--space-2);
-      padding-inline-start: var(--space-4);
+      padding-inline-start: var(--space-3);
       border-inline-start: 2px solid var(--color-border);
     }
-    .tree .link {
-      min-inline-size: 0;
-      text-align: start;
+    .actions {
+      flex-wrap: nowrap;
+      gap: var(--space-3);
     }
-    .tree .link:not(.add) {
-      color: var(--color-text);
+    .link {
+      font-size: var(--text-sm);
     }
-    .tree ul .link,
-    .tree ul .name {
-      font-weight: 400;
-    }
-    .name {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--touch);
-      font-weight: 600;
+    .danger {
+      color: var(--color-danger);
     }
     details {
       margin-block-start: var(--space-4);
@@ -214,19 +236,17 @@ export class CategoriesPage {
     return parent ? `${parent.name} › ${category.name}` : category.name;
   }
 
-  protected edit(what: Pick<CategoryDialogData, 'category' | 'parentId'>): void {
+  protected readonly canMove = (category: Category) =>
+    possibleParents(this.all(), category.kind, category).length > 0;
+
+  protected edit(what: Pick<CategoryDialogData, 'category' | 'parentId' | 'move'>): void {
     const data: CategoryDialogData = { kind: this.kind(), all: this.all(), ...what };
     this.dialog
-      .open<'delete'>(CategoryDialog, { ...FORM_DIALOG, data })
-      .closed.subscribe((next) => {
-        this.data.reload();
-        if (what.category && next === 'delete') {
-          this.remove(what.category);
-        }
-      });
+      .open(CategoryDialog, { ...FORM_DIALOG, data, autoFocus: what.move ? 'select' : 'input' })
+      .closed.subscribe(() => this.data.reload());
   }
 
-  private remove(category: Category): void {
+  protected remove(category: Category): void {
     const parent = this.all().some(({ parentId }) => parentId === category.id);
     askToConfirm(this.dialog, {
       heading: `Eliminar «${category.name}»`,

@@ -12,7 +12,7 @@ import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
-import { categoryTree } from './category-tree';
+import { possibleParents } from '../../shared/format/category-tree';
 
 export interface CategoryDialogData {
   kind: CategoryKind;
@@ -21,23 +21,27 @@ export interface CategoryDialogData {
   category?: Category;
   /** Dónde se empieza a crear. */
   parentId?: string;
+  /** Solo cambiar dentro de cuál va. */
+  move?: boolean;
 }
 
-/** Crear o editar una categoría. Se cierra con `'delete'` si la persona quiere eliminarla. */
+/** Crear o editar una categoría. */
 @Component({
   selector: 'app-category-dialog',
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
     <app-dialog-frame [heading]="heading" [busy]="busy()">
       <form class="form" [formRoot]="form.fields">
-        <app-field label="Nombre">
-          <input
-            appControl
-            autocomplete="off"
-            [placeholder]="data.kind === 'EXPENSE' ? 'Ej.: Transporte' : 'Ej.: Sueldo'"
-            [formField]="form.fields.name"
-          />
-        </app-field>
+        @if (!data.move) {
+          <app-field label="Nombre">
+            <input
+              appControl
+              autocomplete="off"
+              [placeholder]="data.kind === 'EXPENSE' ? 'Ej.: Transporte' : 'Ej.: Sueldo'"
+              [formField]="form.fields.name"
+            />
+          </app-field>
+        }
         @if (parents.length > 0) {
           <app-field label="Dentro de">
             <select appControl [formField]="form.fields.parentId">
@@ -63,9 +67,6 @@ export interface CategoryDialogData {
         </div>
         <app-error-message [error]="form.error() ?? error()" />
         <div class="actions">
-          @if (data.category) {
-            <button type="button" class="btn btn-danger first" (click)="remove()">Eliminar</button>
-          }
           <button
             type="button"
             class="btn"
@@ -91,22 +92,20 @@ export interface CategoryDialogData {
     .notice .btn {
       margin-block-start: var(--space-2);
     }
-    .first {
-      margin-inline-end: auto;
-    }
   `,
 })
 export class CategoryDialog {
   private readonly api = inject(Api);
-  private readonly dialog = inject<DialogRef<'delete'>>(DialogRef);
+  private readonly dialog = inject<DialogRef>(DialogRef);
   private readonly toaster = inject(Toaster);
   protected readonly data = inject<CategoryDialogData>(DIALOG_DATA);
 
   protected readonly heading = this.data.category
-    ? 'Editar categoría'
+    ? this.data.move
+      ? `Mover «${this.data.category.name}»`
+      : 'Editar categoría'
     : `Nueva categoría de ${this.data.kind === 'EXPENSE' ? 'egresos' : 'ingresos'}`;
-  /** Solo hay un nivel: la que tiene subcategorías no puede ir dentro de otra. */
-  protected readonly parents = this.possibleParents();
+  protected readonly parents = possibleParents(this.data.all, this.data.kind, this.data.category);
 
   private readonly archivedTwin = signal<Category | null>(null);
   private readonly working = signal(false);
@@ -117,7 +116,8 @@ export class CategoryDialog {
       required(path.name, { message: 'Escribe el nombre de la categoría.' });
       maxLength(path.name, 80, { message: 'Usa hasta 80 caracteres.' });
     },
-    fieldOfCode: { CATEGORY_NAME_TAKEN: 'name' },
+    // Al mover no se ve el nombre: lo que choca es el sitio
+    fieldOfCode: { CATEGORY_NAME_TAKEN: this.data.move ? 'parentId' : 'name' },
     send: () => this.save(),
   });
   protected readonly busy = computed(() => this.form.busy() || this.working());
@@ -126,16 +126,6 @@ export class CategoryDialog {
     const twin = this.archivedTwin();
     return twin && twin === this.findArchived() ? twin : null;
   });
-
-  private possibleParents(): Category[] {
-    const { all, category, kind } = this.data;
-    if (category && all.some(({ parentId }) => parentId === category.id)) {
-      return [];
-    }
-    return categoryTree(all, kind)
-      .roots.map((node) => node.category)
-      .filter(({ id, parentId }) => id !== category?.id && !parentId);
-  }
 
   /** La categoría de una subcategoría archivada pudo borrarse: entonces ya no va dentro de ninguna. */
   private initialParent(): string {
@@ -195,12 +185,6 @@ export class CategoryDialog {
       this.error.set(error);
     } finally {
       this.working.set(false);
-    }
-  }
-
-  protected remove(): void {
-    if (!this.busy()) {
-      this.dialog.close('delete');
     }
   }
 
