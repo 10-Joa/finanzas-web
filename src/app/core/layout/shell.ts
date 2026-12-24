@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, map, skip } from 'rxjs';
+import { distinctUntilChanged, filter, map, skip } from 'rxjs';
 import { Icon } from '../../shared/ui/icon';
 import { loginUrl } from '../auth/guards';
 import { Session } from '../auth/session';
@@ -64,9 +64,10 @@ export class Shell {
         void this.router.navigateByUrl(loginUrl(this.router, from));
       }
     });
-    // Al cambiar de página el foco va al contenido: con teclado o lector de pantalla no se repite el menú
+    // Al cambiar de página el foco va al contenido: con teclado o lector de pantalla no se repite el menú. Pasar de una
+    // semana a otra no es cambiar de página: el foco se queda en la flecha
     this.path$
-      .pipe(skip(this.router.navigated ? 0 : 1), takeUntilDestroyed())
+      .pipe(distinctUntilChanged(), skip(this.router.navigated ? 0 : 1), takeUntilDestroyed())
       .subscribe(() => this.focusContent());
   }
 

@@ -1,20 +1,260 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject, input, resource } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { loadNames } from '../../core/transactions/catalog';
+import { describe } from '../../core/transactions/describe';
 import { NewTransactionButton } from '../../core/transactions/new-transaction-button';
-import { EmptyState } from '../../shared/ui/empty-state';
+import { Transactions } from '../../core/transactions/transactions';
+import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Api } from '../../shared/api/api';
+import { listProjects, weeklyReport } from '../../shared/api/functions';
+import {
+  addDays,
+  addMonths,
+  formatDate,
+  formatWeek,
+  isDate,
+  startOfWeek,
+  todayIn,
+} from '../../shared/format/dates';
+import { MoneyPipe, formatMoney } from '../../shared/format/money';
+import { Figure, Figures } from '../../shared/ui/figures';
+import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { PeriodNav } from '../../shared/ui/period-nav';
+import { MARKS, markOf, weekOf } from './week';
 
-/** Provisional: se construye en F4B. */
+/** Una semana día por día, o las semanas de un mes con sus totales. La fecha va en la dirección. */
 @Component({
   selector: 'app-week-page',
-  imports: [EmptyState, NewTransactionButton, PageHeader],
+  imports: [
+    Figures,
+    LoadState,
+    MoneyPipe,
+    NewTransactionButton,
+    NgTemplateOutlet,
+    PageHeader,
+    PeriodNav,
+    RouterLink,
+  ],
   template: `
-    <app-page-header heading="Semana">
-      <app-new-transaction-button />
+    <app-page-header [heading]="heading()" [subtitle]="subtitle()">
+      <div class="tools">
+        <app-period-nav
+          [unit]="byMonth() ? 'mes' : 'semana'"
+          [previous]="go(-1)"
+          [today]="{ view: view() }"
+          [next]="go(1)"
+        />
+        <nav aria-label="Ver por" class="views">
+          <a
+            class="btn"
+            [routerLink]="[]"
+            [queryParams]="{ date: day() }"
+            [attr.aria-current]="byMonth() ? null : 'true'"
+            >Semana</a
+          >
+          <a
+            class="btn"
+            [routerLink]="[]"
+            [queryParams]="{ date: day(), view: 'month' }"
+            [attr.aria-current]="byMonth() ? 'true' : null"
+            >Mes</a
+          >
+        </nav>
+        <app-new-transaction-button />
+      </div>
     </app-page-header>
-    <app-empty-state
-      heading="Estamos construyendo esta sección"
-      description="Aquí verás tus movimientos día por día."
-    />
+    <app-load-state [of]="data" />
+    @if (byMonth()) {
+      @if (data.hasValue()) {
+        <section class="card" aria-labelledby="weeks">
+          <h2 id="weeks">Semanas del mes</h2>
+          <ul class="rows">
+            @for (week of data.value().report.weeks; track week.weekStart) {
+              <li>
+                <a class="link" [routerLink]="[]" [queryParams]="{ date: week.weekStart }">
+                  {{ weekName(week.weekStart) }}
+                </a>
+                <dl>
+                  <div>
+                    <dt>Ingresos</dt>
+                    <dd class="INCOME">{{ week.income | money: base() }}</dd>
+                  </div>
+                  <div>
+                    <dt>Egresos</dt>
+                    <dd class="EXPENSE">{{ week.expense | money: base() }}</dd>
+                  </div>
+                  <div>
+                    <dt>Neto</dt>
+                    <dd [class.EXPENSE]="week.net < 0">{{ week.net | money: base() }}</dd>
+                  </div>
+                </dl>
+              </li>
+            }
+          </ul>
+          <p class="hint">
+            Las semanas salen completas: la primera y la última pueden incluir días de otro mes.
+          </p>
+        </section>
+      }
+    } @else if (data.hasValue()) {
+      <div class="week">
+        <app-figures [items]="figures()" />
+        <div class="days">
+          @for (day of days(); track day.date) {
+            <section [attr.aria-labelledby]="'day-' + day.date">
+              <h2
+                [id]="'day-' + day.date"
+                [attr.aria-current]="day.date === today() ? 'date' : null"
+              >
+                {{ day.name }}
+                @if (day.date === today()) {
+                  <span class="hint">Hoy</span>
+                }
+              </h2>
+              @if (day.rows.length === 0) {
+                <p class="hint none">Sin movimientos</p>
+              } @else {
+                <ul>
+                  @for (row of day.rows; track row.transaction.id) {
+                    <li>
+                      @if (active.canEdit()) {
+                        <button
+                          type="button"
+                          class="entry"
+                          (click)="transactions.open({ original: row.transaction })"
+                        >
+                          <span class="unseen">Editar </span>
+                          <ng-container [ngTemplateOutlet]="entry" />
+                        </button>
+                      } @else {
+                        <div class="entry"><ng-container [ngTemplateOutlet]="entry" /></div>
+                      }
+                      <ng-template #entry>
+                        <span class="title">{{ row.title }}</span>
+                        <strong [class]="row.transaction.type">{{ row.amount }}</strong>
+                        <span class="hint">{{ row.detail }}</span>
+                        @for (tag of row.tags; track tag) {
+                          <span class="tag">{{ tag }}</span>
+                        }
+                      </ng-template>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+        </div>
+        @if (notes().length > 0) {
+          <ul class="notes hint">
+            @for (note of notes(); track note.label) {
+              <li>
+                <strong>{{ note.label }}:</strong> {{ note.note }}
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
   `,
+  styleUrl: './week-page.scss',
 })
-export class WeekPage {}
+export class WeekPage {
+  private readonly api = inject(Api);
+  protected readonly active = inject(ActiveWorkspace);
+  protected readonly transactions = inject(Transactions);
+  /** De la dirección: `?date=2026-12-07&view=month`. */
+  readonly date = input<string>();
+  readonly view = input<string>();
+
+  protected readonly weekName = formatWeek;
+  protected readonly byMonth = computed(() => this.view() === 'month');
+  protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
+  protected readonly today = computed(() => todayIn(this.active.workspace()?.timezone ?? 'UTC'));
+  protected readonly day = computed(() => {
+    const wanted = this.date();
+    return isDate(wanted) ? wanted : this.today();
+  });
+  private readonly month = computed(() => this.day().slice(0, 7));
+  private readonly start = computed(() =>
+    startOfWeek(this.day(), this.active.workspace()?.weekStartsOn ?? 'MONDAY'),
+  );
+
+  protected readonly heading = computed(() =>
+    this.byMonth() ? formatDate(this.month(), 'month') : `Semana ${formatWeek(this.start())}`,
+  );
+  protected readonly subtitle = computed(() =>
+    [this.byMonth() ? 'Por semanas' : this.start().slice(0, 4), this.active.workspace()?.name]
+      .filter(Boolean)
+      .join(' · '),
+  );
+
+  protected readonly data = resource({
+    params: () => {
+      const id = this.active.id();
+      return id ? { id, month: this.month() } : undefined;
+    },
+    loader: async ({ params: { month } }) => {
+      const [catalog, report, projects] = await Promise.all([
+        loadNames(this.api, this.active),
+        firstValueFrom(this.api.invoke(weeklyReport, { month })),
+        this.active.hasModule('PROJECTS') ? firstValueFrom(this.api.invoke(listProjects)) : [],
+      ]);
+      return { catalog, report, projects };
+    },
+  });
+
+  private readonly week = computed(() =>
+    this.data.hasValue() ? weekOf(this.data.value().report, this.start()) : null,
+  );
+  protected readonly days = computed(() => {
+    const week = this.week();
+    if (!week || !this.data.hasValue()) {
+      return [];
+    }
+    const { catalog, projects } = this.data.value();
+    const mode = this.active.workspace()?.cardAccountingMode ?? 'ON_PAYMENT';
+    return week.days.map(({ date, transactions }) => ({
+      date,
+      name: formatDate(date, 'weekday'),
+      rows: transactions.map((transaction) => {
+        const mark = markOf(transaction, catalog.accounts, mode);
+        const project = projects.find(({ id }) => id === transaction.projectId)?.name;
+        return {
+          ...describe(transaction, catalog, this.base()),
+          mark,
+          tags: [mark && MARKS[mark].label, project].filter((tag) => tag !== undefined),
+        };
+      }),
+    }));
+  });
+  /** Solo se explican las marcas que salen esta semana. */
+  protected readonly notes = computed(() => {
+    const used = new Set(this.days().flatMap(({ rows }) => rows.map(({ mark }) => mark)));
+    return (['planned', 'card', 'payment'] as const)
+      .filter((mark) => used.has(mark))
+      .map((mark) => MARKS[mark]);
+  });
+  protected readonly figures = computed((): Figure[] => {
+    const { income = 0, expense = 0, net = 0 } = this.week()?.totals ?? {};
+    const money = (amount: number) => formatMoney(amount, this.base());
+    return [
+      { label: 'Ingresos', value: money(income), tone: 'income' },
+      { label: 'Egresos', value: money(expense), tone: 'expense' },
+      { label: 'Neto de la semana', value: money(net), tone: net < 0 ? 'expense' : undefined },
+      { label: 'Gasto diario promedio', value: money(expense / 7) },
+    ];
+  });
+
+  constructor() {
+    this.transactions.onChange(() => this.data.reload());
+  }
+
+  protected go(steps: 1 | -1): { date: string; view?: string } {
+    return this.byMonth()
+      ? { date: `${addMonths(this.month(), steps)}-01`, view: 'month' }
+      : { date: addDays(this.start(), steps * 7) };
+  }
+}

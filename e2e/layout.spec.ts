@@ -4,6 +4,7 @@ import { expectSound, signedIn } from './support';
 const PAGES = [
   '/summary',
   '/week',
+  '/week?view=month',
   '/accounts',
   '/installments',
   '/goals',

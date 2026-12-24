@@ -54,6 +54,7 @@ import {
   currencies,
   effectiveRate,
   looksSame,
+  shortMessage,
   shortOf,
   suggestedRate,
   toInput,
@@ -63,22 +64,25 @@ import { TransactionStart, Transactions } from './transactions';
 /** En la lista de categorías: crear una. */
 const NEW_CATEGORY = 'NEW';
 
-/** `help` se ve al pasar el puntero, y lo lee el lector de pantalla. */
-const TYPES: readonly { value: TxType; label: string; help: string }[] = [
+/** Para qué es cada tipo: sale debajo al elegirlo, y también al pasar el puntero. */
+const TYPES: readonly { value: TxType; label: string; lead: string; help: string }[] = [
   {
     value: 'EXPENSE',
     label: 'Egreso',
-    help: 'Dinero que sale: una compra, un recibo o un pago a alguien.',
+    lead: 'Dinero que sale:',
+    help: 'una compra, un recibo o un pago a alguien.',
   },
   {
     value: 'INCOME',
     label: 'Ingreso',
-    help: 'Dinero que entra: tu sueldo, una venta o alguien que te paga.',
+    lead: 'Dinero que entra:',
+    help: 'tu sueldo, una venta o alguien que te paga.',
   },
   {
     value: 'TRANSFER',
     label: 'Transferir',
-    help: 'Mueve dinero entre tus cuentas. No es gasto ni ingreso.',
+    lead: 'Mueve dinero entre tus cuentas:',
+    help: 'no cuenta como gasto ni como ingreso. Si pagas a alguien, usa Egreso; si te pagan, Ingreso.',
   },
 ];
 
@@ -96,18 +100,19 @@ const TYPES: readonly { value: TxType; label: string; help: string }[] = [
               <input
                 type="radio"
                 [value]="type.value"
-                [title]="type.help"
+                [title]="type.lead + ' ' + type.help"
                 [formField]="form.fields.type"
               />
               <span>{{ type.label }}</span>
             </label>
           }
         </fieldset>
-        @if (transfer()) {
-          <p class="notice flush">
-            <strong>Mueve dinero entre tus cuentas:</strong> no cuenta como gasto ni como ingreso.
-            Si pagas a alguien, usa Egreso; si te pagan, Ingreso.
-          </p>
+        @for (type of types; track type.value) {
+          @if (type.value === form.model().type) {
+            <p class="notice flush">
+              <strong>{{ type.lead }}</strong> {{ type.help }}
+            </p>
+          }
         }
       }
       <div class="pair">
@@ -833,9 +838,11 @@ export class TransactionForm implements OnInit {
 
   private short(available: number): string {
     const { accountId } = this.form.model();
-    const name = this.catalog().names.get(accountId) ?? '';
-    const amount = formatMoney(available, this.money().from ?? this.base());
-    return `En «${name}» tienes ${amount}: no alcanza. Anota antes un ingreso, o corrige su saldo inicial en Cuentas.`;
+    return shortMessage(
+      this.catalog().names.get(accountId) ?? '',
+      available,
+      this.money().from ?? this.base(),
+    );
   }
 
   protected remove(): void {

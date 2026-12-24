@@ -1,4 +1,13 @@
-import { formatDate, todayIn } from './dates';
+import {
+  addDays,
+  addMonths,
+  formatDate,
+  formatWeek,
+  isDate,
+  monthRange,
+  startOfWeek,
+  todayIn,
+} from './dates';
 import { MoneyPipe, formatMoney } from './money';
 
 /** `Intl` separa el símbolo con un espacio que no se parte. */
@@ -46,5 +55,35 @@ describe('Fechas de negocio', () => {
     const instant = new Date('2026-12-24T03:30:00Z');
     expect(todayIn('America/Lima', instant)).toBe('2026-12-23');
     expect(todayIn('Europe/Madrid', instant)).toBe('2026-12-24');
+  });
+});
+
+describe('Semanas y meses', () => {
+  it('suma días y meses, también al cambiar de año', () => {
+    expect(addDays('2026-12-28', 7)).toBe('2027-01-04');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+    expect(addMonths('2026-12', 1)).toBe('2027-01');
+    expect(monthRange('2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+  });
+
+  it('la semana empieza el lunes o el domingo, según el espacio', () => {
+    expect(startOfWeek('2026-12-13', 'MONDAY')).toBe('2026-12-07');
+    expect(startOfWeek('2026-12-07', 'MONDAY')).toBe('2026-12-07');
+    expect(startOfWeek('2026-12-12', 'SUNDAY')).toBe('2026-12-06');
+    expect(startOfWeek('2026-12-13', 'SUNDAY')).toBe('2026-12-13');
+  });
+
+  it('nombra la semana sin repetir el mes', () => {
+    expect(formatWeek('2026-12-07')).toBe('7 – 13 dic');
+    expect(formatWeek('2026-12-28')).toBe('28 dic – 3 ene');
+  });
+
+  it('no acepta fechas que no existen', () => {
+    expect(isDate('2026-12-07')).toBe(true);
+    expect(
+      ['2026-02-30', '2026-13-01', '2026-12', 'ayer', '', undefined].some((d) => isDate(d)),
+    ).toBe(false);
+    expect(isDate('2026-12', 'month')).toBe(true);
+    expect(isDate('2026-13', 'month')).toBe(false);
   });
 });

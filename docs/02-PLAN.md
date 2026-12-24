@@ -11,8 +11,8 @@
 | F2 | Espacios y ajustes | **Hecho** (`03-ARQUITECTURA.md`, sección 8, ADR 0005) |
 | F3 | Cuentas y categorías | **Hecho** (`03-ARQUITECTURA.md`, sección 9, ADR 0006 y 0007) |
 | F4A | Registrar y editar movimientos | **Hecho** (`03-ARQUITECTURA.md`, sección 10, ADR 0008 y 0009) |
-| F4B | Semana y Resumen | **Siguiente** |
-| F5 | Recurrentes y cuotas | Pendiente |
+| F4B | Semana y Resumen | **Hecho** (`03-ARQUITECTURA.md`, sección 11, ADR 0010) |
+| F5 | Recurrentes y cuotas | **Siguiente** |
 | F6 | Proyectos | Pendiente |
 | F7 | Metas de ahorro | Pendiente |
 | F8 | Reportes | Pendiente |
@@ -47,12 +47,9 @@ Sin diseño previo: Elige tus categorías, tras configurar la cuenta o crear otr
 
 Nuevo movimiento (web), Registro rápido (móvil), Editar movimiento, y «Pagar» y «+ Compra» en cada tarjeta. El Resumen ya muestra los últimos movimientos y los pendientes, para poder verlos y editarlos. Diferencias con las pantallas: al editar también se cambian la fecha, el tipo y el tipo de cambio; la categoría se puede crear ahí mismo («+ Crear categoría…»), y eliminar pide confirmación. Del proyecto solo se elige cuál: el trabajo y «Pago 3 de 4» llegan en F6. La cola sin conexión queda diseñada en el ADR 0008 y se hace en F10.
 
-### F4B · Semana y Resumen
+### F4B · Semana y Resumen (hecho)
 
-- **Pantallas:** Semana (web y agenda) y Resumen (web y móvil).
-- **Resumen:** totales del mes, gastos por categoría y saldos. «Marcar como pagado» en los pendientes (`confirm`).
-- **Reutiliza** `TransactionList`, `NewTransactionButton` y `Transactions` (`core/transactions`).
-- **Cuidado:** con el criterio «al pagar», una compra con tarjeta se ve en su día pero no suma en la semana; los pendientes tampoco. Hay que decirlo.
+Resumen de un mes (totales, gastos por categoría, saldos, últimos movimientos y pendientes, con «Marcar como pagado») y Semana día por día o por mes. Diferencias con las pantallas: la cuarta cifra del Resumen es «Te queda en total», y «Ahorrado» se añadirá con las metas (F7); y las barras no llevan fondo gris, que parecía lo que queda; los montos llevan céntimos; la web también cambia de mes; hay un botón «Hoy»; en la tablet la Semana es una agenda, porque no caben siete columnas.
 
 ### F5 · Recurrentes y cuotas
 

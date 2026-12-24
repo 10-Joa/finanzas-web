@@ -18,6 +18,10 @@
   --color-expense: #b93c0b;
   --color-danger: #b93c0b;
   --color-track: #e1e6e3;
+  // Cuánto se ha gastado: poco, la mitad, casi todo
+  --color-level-low: #4cc29a;
+  --color-level-medium: #e0992b;
+  --color-level-high: #b93c0b;
 
   --font: 'Inter Variable', system-ui, sans-serif;
   --text-sm: 0.75rem; // 12 px

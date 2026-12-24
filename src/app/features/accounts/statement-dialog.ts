@@ -8,7 +8,7 @@ import { Account } from '../../shared/api/models';
 import { formatDate, todayIn } from '../../shared/format/dates';
 import { DialogFrame } from '../../shared/ui/dialog-frame';
 import { LoadState } from '../../shared/ui/load-state';
-import { addMonths } from './card-dates';
+import { addMonths } from '../../shared/format/dates';
 import { StatementForm } from './statement-form';
 
 /** Fechas y montos reales de una tarjeta, mes a mes. */
