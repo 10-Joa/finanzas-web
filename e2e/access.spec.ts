@@ -1,0 +1,201 @@
+import { Page, expect, test } from '@playwright/test';
+import { PERSON, TOKENS, api, expectSound, ok, problem, signedIn } from './support';
+
+const title = (page: Page, name: string) => page.getByRole('heading', { name });
+const savedToken = (page: Page) =>
+  page.evaluate(() => localStorage.getItem('finanzas.refresh-token'));
+
+for (const [path, heading] of [
+  ['/login', 'Finanzas'],
+  ['/register', 'Crear cuenta'],
+  ['/forgot-password', 'Recuperar contraseña'],
+  ['/reset-password#token=abc', 'Nueva contraseña'],
+  ['/reset-password', 'Este enlace ya no sirve'],
+  ['/unavailable', 'No pudimos conectar'],
+]) {
+  test(`${path}: accesible y a la medida, también con errores`, async ({ page }) => {
+    await api(page);
+    await page.goto(path);
+    await expect(title(page, heading)).toBeVisible();
+    await expectSound(page);
+    const submit = page.locator('button[type=submit]');
+    if ((await submit.count()) > 0) {
+      await submit.click();
+      await expect(page.locator('input').first()).toBeFocused();
+      await expect(page.locator('[aria-invalid=true]').first()).toBeVisible();
+      await expectSound(page);
+    }
+  });
+}
+
+test('sin sesión lleva a Entrar y, al entrar, a donde se iba', async ({ page }) => {
+  await api(page, { 'POST /auth/login': ok(TOKENS) });
+  await page.goto('/projects');
+  await expect(page).toHaveURL('/login?returnUrl=%2Fprojects');
+  await page.getByLabel('Correo').fill(' ana@correo.com ');
+  await page.getByLabel('Contraseña').fill('MiClave2026');
+  const request = page.waitForRequest('**/auth/login');
+  await page.keyboard.press('Enter');
+  expect((await request).postDataJSON()).toEqual({
+    email: 'ana@correo.com',
+    password: 'MiClave2026',
+  });
+  await expect(page).toHaveURL('/projects');
+
+  await page.reload();
+  await expect(title(page, 'Proyectos')).toBeVisible();
+});
+
+test('una contraseña incorrecta lo dice; demasiados intentos, cuánto esperar', async ({ page }) => {
+  await api(page, {
+    'POST /auth/login': problem(401, 'AUTH_INVALID_CREDENTIALS', 'Correo o contraseña incorrectos'),
+  });
+  await page.goto('/login');
+  await page.getByLabel('Correo').fill('ana@correo.com');
+  await page.getByLabel('Contraseña').fill('otra');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Correo o contraseña incorrectos');
+
+  await page.unrouteAll();
+  await api(page, {
+    'POST /auth/login': problem(429, 'AUTH_TOO_MANY_ATTEMPTS', 'Demasiados intentos', {
+      'retry-after': '125',
+    }),
+  });
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Demasiados intentos');
+  await expect(page.getByRole('button', { name: /^Espera 2:0/ })).toBeVisible();
+  await expectSound(page);
+});
+
+test('crear cuenta entra directamente y manda la zona horaria', async ({ page }) => {
+  await api(page, { 'POST /auth/register': ok(TOKENS, 201) });
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Crear cuenta' }).click();
+  await page.getByLabel('Nombre').fill('Ana');
+  await page.getByLabel('Correo').fill('ana@correo.com');
+  await page.getByLabel('Contraseña (mínimo 8 caracteres)').fill('MiClave2026');
+  await page.getByLabel('Repetir contraseña').fill('MiClave2026');
+  const request = page.waitForRequest('**/auth/register');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  const body = (await request).postDataJSON() as Record<string, string>;
+  expect(Object.keys(body).sort()).toEqual(['email', 'name', 'password', 'timezone']);
+  expect(body['timezone']).toBeTruthy();
+  await expect(page).toHaveURL('/summary');
+});
+
+test('recuperar la contraseña y pedir otro enlace', async ({ page }) => {
+  await api(page, { 'POST /auth/forgot-password': (route) => route.fulfill({ status: 202 }) });
+  await page.goto('/forgot-password');
+  await page.getByLabel('Correo').fill('ana@correo.com');
+  await page.getByRole('button', { name: 'Enviar enlace' }).click();
+  await expect(title(page, 'Revisa tu correo')).toBeVisible();
+  await expect(page.getByText('Caduca en 15 minutos')).toBeVisible();
+  await expectSound(page);
+  const again = page.waitForRequest('**/auth/forgot-password');
+  await page.getByRole('button', { name: 'Reenviar enlace' }).click();
+  expect((await again).postDataJSON()).toEqual({ email: 'ana@correo.com' });
+  await expect(page.getByText('Pedimos otro enlace')).toBeVisible();
+});
+
+test('la contraseña nueva: el token no se queda en la dirección', async ({ page }) => {
+  await api(page, { 'POST /auth/reset-password': ok() });
+  await page.goto('/reset-password#token=secreto');
+  await expect(page).toHaveURL('/reset-password');
+  await page.getByLabel('Nueva contraseña').fill('OtraClave2026');
+  await page.getByLabel('Repetir contraseña').fill('OtraClave2026');
+  const request = page.waitForRequest('**/auth/reset-password');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  expect((await request).postDataJSON()).toEqual({
+    token: 'secreto',
+    newPassword: 'OtraClave2026',
+  });
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByText('Contraseña guardada')).toBeVisible();
+});
+
+test('un enlace vencido ofrece pedir otro', async ({ page }) => {
+  await api(page, {
+    'POST /auth/reset-password': problem(404, 'TOKEN_INVALID_OR_EXPIRED', 'No sirve'),
+  });
+  await page.goto('/reset-password#token=viejo');
+  await page.getByLabel('Nueva contraseña').fill('OtraClave2026');
+  await page.getByLabel('Repetir contraseña').fill('OtraClave2026');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  await page.getByRole('link', { name: 'Pedir otro enlace' }).click();
+  await expect(title(page, 'Recuperar contraseña')).toBeVisible();
+});
+
+test('cambiar la contraseña: el foco no sale del diálogo y la sesión sigue', async ({ page }) => {
+  await signedIn(page, {
+    'POST /auth/change-password': problem(
+      422,
+      'CURRENT_PASSWORD_INCORRECT',
+      'La contraseña actual no coincide',
+    ),
+    'POST /auth/login': ok({ ...TOKENS, refreshToken: 'r2' }),
+  });
+  await page.goto('/settings');
+  await expect(page.getByText(PERSON.email)).toBeVisible();
+  const open = page.getByRole('button', { name: 'Cambiar contraseña' });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: 'Cambiar contraseña' });
+  const current = dialog.getByLabel('Contraseña actual');
+  await expect(current).toBeFocused();
+  await expectSound(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+
+  await open.click();
+  await current.fill('mala');
+  await dialog.getByLabel('Nueva contraseña (mínimo 8)').fill('OtraClave2026');
+  await dialog.getByLabel('Repetir nueva contraseña').fill('OtraClave2026');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog.getByText('La contraseña actual no coincide')).toBeVisible();
+  await expect(current).toBeFocused();
+
+  await page.route('**/auth/change-password', ok());
+  await current.fill('MiClave2026');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Contraseña cambiada.')).toBeVisible();
+  await expect(page).toHaveURL('/settings');
+  expect(await savedToken(page)).toBe('r2');
+});
+
+test('cerrar sesión en una pestaña la cierra en las demás', async ({ context }) => {
+  const [first, second] = [await context.newPage(), await context.newPage()];
+  for (const page of [first, second]) {
+    await signedIn(page, { 'POST /auth/logout': ok() });
+  }
+  await first.goto('/settings');
+  await second.goto('/settings');
+  await second.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await first.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(first).toHaveURL('/login');
+  await expect(second).toHaveURL('/login');
+  await expect(second.getByRole('dialog')).toBeHidden();
+  await expect(second.getByText('Tu sesión terminó')).toBeHidden();
+  expect(await savedToken(second)).toBeNull();
+});
+
+test('si el servidor la cerró, lo explica', async ({ page }) => {
+  await signedIn(page, {
+    'POST /auth/refresh': problem(401, 'AUTH_REFRESH_INVALID', 'No sirve'),
+  });
+  await page.goto('/week');
+  await expect(page).toHaveURL('/login?returnUrl=%2Fweek');
+  await expect(page.getByText('Tu sesión terminó')).toBeVisible();
+  expect(await savedToken(page)).toBeNull();
+});
+
+test('sin conexión conserva la sesión y se puede reintentar', async ({ page }) => {
+  await signedIn(page, { 'POST /auth/refresh': problem(500, 'INTERNAL_ERROR', 'x') });
+  await page.goto('/week');
+  await expect(title(page, 'No pudimos conectar')).toBeVisible();
+  await expect(page).toHaveURL('/week');
+  await page.route('**/auth/refresh', ok(TOKENS));
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(title(page, 'Semana')).toBeVisible();
+});

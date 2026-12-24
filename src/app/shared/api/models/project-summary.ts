@@ -14,7 +14,7 @@ export interface ProjectSummary {
   /**
    * Áreas del proyecto, cada una con su presupuesto, lo pagado y sus trabajos.
    */
-  areas?: Array<ProjectAreaSummary>;
+  areas: Array<ProjectAreaSummary>;
 
   /**
    * Presupuesto: la suma de los presupuestos de los trabajos; si ninguno tiene presupuesto, el total manual. No viene si tampoco hay total manual.
@@ -29,17 +29,17 @@ export interface ProjectSummary {
   /**
    * Monto pagado: suma de los egresos POSTED vinculados, en la moneda base.
    */
-  paid?: number;
+  paid: number;
 
   /**
    * Pagos programados (movimientos PLANNED) del proyecto.
    */
-  plannedPayments?: Array<Transaction>;
+  plannedPayments: Array<Transaction>;
 
   /**
    * Ficha del proyecto (los datos que se editan con `PUT /projects/{projectId}`).
    */
-  project?: Project;
+  project: Project;
 
   /**
    * Lo que falta (negativo si se pagó de más). No viene si no hay presupuesto.
@@ -49,5 +49,5 @@ export interface ProjectSummary {
   /**
    * Trabajos que no están en ninguna área.
    */
-  unassignedItems?: Array<ProjectItemSummary>;
+  unassignedItems: Array<ProjectItemSummary>;
 }

@@ -12,7 +12,7 @@ export interface ProjectAreaSummary {
   /**
    * El área del proyecto.
    */
-  area?: ProjectArea;
+  area: ProjectArea;
 
   /**
    * Presupuesto: la suma de los presupuestos de los trabajos; si no hay trabajos, el presupuesto total manual.
@@ -22,10 +22,10 @@ export interface ProjectAreaSummary {
   /**
    * Trabajos del área, cada uno con lo pagado, lo que falta y su estado.
    */
-  items?: Array<ProjectItemSummary>;
+  items: Array<ProjectItemSummary>;
 
   /**
    * Monto pagado: suma de los movimientos POSTED vinculados.
    */
-  paid?: number;
+  paid: number;
 }

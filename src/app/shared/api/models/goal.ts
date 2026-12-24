@@ -22,7 +22,7 @@ export interface Goal {
   /**
    * Moneda de la meta. Por defecto, la moneda base del espacio.
    */
-  currency?: string;
+  currency: string;
 
   /**
    * Si la fecha objetivo es solo de mes (MONTH, ej. «julio 2027») o de un día exacto (DAY).
@@ -47,7 +47,7 @@ export interface Goal {
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Cuenta (normalmente de tipo SAVINGS) donde se guarda el dinero de la meta.
@@ -62,7 +62,7 @@ export interface Goal {
   /**
    * Nombre de la meta.
    */
-  name?: string;
+  name: string;
 
   /**
    * Notas libres de la meta.
@@ -77,7 +77,7 @@ export interface Goal {
   /**
    * Orden de importancia: menor número, más importante. 0 = sin prioridad, va al final.
    */
-  priority?: number;
+  priority: number;
 
   /**
    * Porcentaje de avance (ahorrado ÷ objetivo × 100). Vacío si no hay monto objetivo.
@@ -92,12 +92,12 @@ export interface Goal {
   /**
    * Total ahorrado: suma de los aportes (los retiros restan).
    */
-  saved?: number;
+  saved: number;
 
   /**
    * Estado de la meta.
    */
-  status?: GoalStatus;
+  status: GoalStatus;
 
   /**
    * Monto que quieres juntar. Si la meta tiene rubros, es la suma de ellos. Sin monto, la meta es solo una idea y no tiene proyección.

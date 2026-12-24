@@ -10,31 +10,31 @@ export interface CommitmentsReport {
   /**
    * Una fila por cada mes futuro consultado.
    */
-  months?: Array<{
+  months: Array<{
 
 /**
  * Mes en formato YYYY-MM.
  */
-'month'?: string;
+'month': string;
 
 /**
  * Suma de las cuotas pendientes que vencen ese mes.
  */
-'installments'?: number;
+'installments': number;
 
 /**
  * Suma de los movimientos PLANNED con fecha en ese mes.
  */
-'plannedPayments'?: number;
+'plannedPayments': number;
 
 /**
  * Suma de las reglas recurrentes activas que aún no generaron su movimiento ese mes.
  */
-'recurring'?: number;
+'recurring': number;
 
 /**
  * Total de compromisos del mes (cuotas + pagos programados + recurrentes).
  */
-'total'?: number;
+'total': number;
 }>;
 }

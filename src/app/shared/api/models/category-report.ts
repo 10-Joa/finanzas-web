@@ -10,7 +10,7 @@ export interface CategoryReport {
   /**
    * Una fila por categoría con gasto en el rango.
    */
-  rows?: Array<{
+  rows: Array<{
 
 /**
  * Categoría del gasto. Falta en la fila «Pago de tarjetas».
@@ -20,12 +20,12 @@ export interface CategoryReport {
 /**
  * Nombre de la categoría.
  */
-'name'?: string;
+'name': string;
 
 /**
  * Gasto de la categoría en el rango consultado.
  */
-'amount'?: number;
+'amount': number;
 
 /**
  * Promedio mensual de esta categoría en los 6 meses anteriores al rango consultado. Solo con `compare=avg6m`.

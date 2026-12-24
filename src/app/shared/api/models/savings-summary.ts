@@ -11,7 +11,7 @@ export interface SavingsSummary {
   /**
    * Cantidad de metas en estado ACTIVE.
    */
-  activeGoals?: number;
+  activeGoals: number;
 
   /**
    * Monedas sin tipo de cambio guardado; las metas en ellas no están sumadas en `totalSaved`. No viene si no falta ninguna.
@@ -21,10 +21,10 @@ export interface SavingsSummary {
   /**
    * Metas incluidas en el resumen.
    */
-  goals?: Array<Goal>;
+  goals: Array<Goal>;
 
   /**
    * Ahorro total sumando todas las metas, en la moneda base del espacio.
    */
-  totalSaved?: number;
+  totalSaved: number;
 }

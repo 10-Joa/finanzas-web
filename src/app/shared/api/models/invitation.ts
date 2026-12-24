@@ -16,7 +16,7 @@ export interface Invitation {
   /**
    * Correo electrónico. Único por usuario, sin distinguir mayúsculas.
    */
-  email?: string;
+  email: string;
 
   /**
    * Si el servidor de correo aceptó el mensaje. En `false` no salió (falló, no se pidió o el correo está desactivado) y hay que compartir el enlace. Solo se devuelve al crearla.
@@ -26,12 +26,12 @@ export interface Invitation {
   /**
    * Vencimiento. Pasada esta fecha el token deja de servir.
    */
-  expiresAt?: string;
+  expiresAt: string;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Enlace de un solo uso para la invitación. Solo se devuelve al crearla. El token va en el fragmento (#token=…), que el navegador no envía al servidor. Sirve para correo, WhatsApp o copiar.
@@ -46,5 +46,5 @@ export interface Invitation {
   /**
    * Rol en el espacio.
    */
-  role?: InviteRole;
+  role: InviteRole;
 }

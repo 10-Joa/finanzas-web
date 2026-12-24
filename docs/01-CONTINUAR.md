@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F0 hecho.
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F1 hecho.
 
 ## 1. Qué es y en qué punto está
 
@@ -9,15 +9,16 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 17). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 18). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
 | Paso | Contenido | Estado |
 |---|---|---|
 | F0 | Fundación: cliente del API, interceptores, diseño, menú, pruebas y CI | **Hecho** |
-| F1 | Acceso: entrar, crear cuenta, contraseñas | **Siguiente** |
-| F2 a F10 | Ver `02-PLAN.md` | Pendiente |
+| F1 | Acceso: entrar, crear cuenta, contraseñas, sesión entre pestañas | **Hecho** |
+| F2 | Espacios y ajustes | **Siguiente** |
+| F3 a F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
 
@@ -40,6 +41,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 - **Criterio:** la persona delega las decisiones de diseño. Se decide, se explica en pocas líneas y se documenta. Lo que cambia el contrato, borra algo o cuesta dinero se pregunta.
 - **El contrato no se cambia sin avisar.** Si hace falta, es un cambio aditivo en `finanzas-backend`.
 - **Pantallas sin diseño:** se proponen al llegar a su paso, con el mismo estilo (`02-PLAN.md`, sección 4).
+- **Commits:** mensajes normales en español, sin `Co-Authored-By` ni otra atribución.
 - **Repositorio público:** nada de claves, correos ni datos reales. Los commits usan el correo privado de GitHub (`git config user.email` ya está puesto en este repositorio).
 
 ## 3. Definición de terminado
@@ -62,20 +64,22 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | `npm start` | Desarrollo |
 | `npm test` · `npm run test:watch` | Pruebas unitarias |
 | `npm run e2e` | Navegador, en tres tamaños (compila para producción) |
-| `npm run test:integration` | Contra el backend real, con base temporal. Se lanza desde **Git Bash** (en PowerShell, `bash` puede ser el de WSL). `SKIP_BUILD=1` usa el `.jar` ya compilado |
+| `npm run test:integration` | Contra el backend real, con base temporal: el cliente (Vitest) y la app con varias pestañas (Playwright). Usa los puertos 3000 y 18080. Se lanza desde **Git Bash** (en PowerShell, `bash` puede ser el de WSL). `SKIP_BUILD=1` usa el `.jar` ya compilado |
 | `npm run lint` · `npm run format` | Revisar · dar formato |
 | `npm run api:update` | Copiar el contrato del backend y regenerar el cliente |
 
 ## 5. Pendientes y decisiones abiertas
 
-1. **Dónde guardar el refresh token (F1).** Propuesta en `02-PLAN.md`, F1. Hoy vive en memoria: al recargar se pierde la sesión.
-2. **Una renovación cuya respuesta se pierde.** Si el servidor renovó y la respuesta no llegó, el siguiente intento usa el token anterior y el backend cierra **todas** las sesiones de la persona. El front no lo repite solo, pero no puede evitarlo del todo. Solución posible en el backend: aceptar el token anterior durante unos segundos.
-3. **El contrato no marca qué campos de las respuestas vienen siempre.** 43 esquemas no tienen `required`, así que el cliente generado los da por opcionales (`id?: string`). Propuesta para antes de F2: añadir `required` en el backend (cambio aditivo, solo documentación).
-4. **`POST /auth/login` y `/auth/refresh` no declaran su 401** en el contrato, aunque lo devuelven. Corregirlo junto con lo anterior.
-5. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
+1. **El enlace de confirmar el correo** (`/verify-email#token=`) aún no tiene página: se construye en F2. Mientras, muestra «Página no encontrada».
+2. **El espacio activo** es siempre el primero de `GET /workspaces`. Elegirlo y recordarlo es de F2.
+3. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
-- La renovación estaba **dentro** de los reintentos: con un fallo de red repetía sola el mismo refresh token (ver el punto 2 anterior). Va fuera; lo cubre una prueba.
+- La renovación estaba **dentro** de los reintentos: con un fallo de red repetía sola el mismo refresh token y podía cerrar todas las sesiones. Va fuera; lo cubre una prueba.
 - `new Date('2026-12-15')` es medianoche en UTC: en Lima muestra el día 14. Usar siempre `shared/format/dates.ts`.
 - Al probar rompiendo una regla, comprobar que se cambió el código y no un comentario con el mismo texto.
+- Con varias rutas `path: ''` hermanas, «/» entra en la primera **aunque ningún hijo coincida**. La guarda de acceso devolvía a «/» y la app se quedaba en un bucle. Por eso la redirección al Resumen es la primera ruta.
+- Una prueba que se queda colgada puede ser un bucle de la app: ejecutar cada archivo con `npx ng test --watch=false --include=…` y un tope de tiempo.
+- Quien tiene el turno de `SessionLock` no puede volver a pedirlo: dentro se usa `TokenRefresher.renew()`, nunca `refresh()`.
+- Al romper reglas en una copia, ejecutar antes la copia **sin tocar** y contar solo pruebas falladas: si no compila, todo parece «detectado». En una copia con `node_modules` enlazado hay que vaciar `styles` en `angular.json` (la fuente Inter no se resuelve).

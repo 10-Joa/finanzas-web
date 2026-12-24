@@ -11,42 +11,42 @@ export interface WeeklyReport {
   /**
    * Movimientos agrupados por día, para dibujar la agenda de la semana.
    */
-  days?: Array<{
+  days: Array<{
 
 /**
  * Día (calendario del espacio).
  */
-'date'?: string;
+'date': string;
 
 /**
  * Movimientos de ese día.
  */
-'transactions'?: Array<Transaction>;
+'transactions': Array<Transaction>;
 }>;
 
   /**
    * Totales por semana.
    */
-  weeks?: Array<{
+  weeks: Array<{
 
 /**
  * Primer día de la semana (según el inicio de semana del espacio).
  */
-'weekStart'?: string;
+'weekStart': string;
 
 /**
  * Ingresos.
  */
-'income'?: number;
+'income': number;
 
 /**
  * Egresos.
  */
-'expense'?: number;
+'expense': number;
 
 /**
  * Ingresos menos egresos.
  */
-'net'?: number;
+'net': number;
 }>;
 }

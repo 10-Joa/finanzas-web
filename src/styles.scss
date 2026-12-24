@@ -66,7 +66,8 @@ h2 {
     background: var(--color-primary-soft);
   }
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled='true'] {
     opacity: 0.55;
     cursor: not-allowed;
   }
@@ -80,6 +81,89 @@ h2 {
   &:hover {
     background: var(--color-primary-strong);
   }
+}
+
+// Controles de formulario (`appControl`)
+.control {
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--touch);
+  padding-inline: 10px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem; // con menos de 16 px, iOS amplía la página al escribir
+
+  &::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+
+  @media (width >= 768px) {
+    font-size: var(--text-base);
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+
+  // La región de errores existe siempre, para el lector de pantalla; vacía no debe dejar un hueco doble
+  > app-error-message:empty {
+    margin-block-end: calc(-1 * var(--space-3));
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.notice {
+  margin-block-end: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch);
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.form + .hint {
+  margin-block-start: var(--space-3);
 }
 
 @media (prefers-reduced-motion: reduce) {

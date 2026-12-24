@@ -10,15 +10,15 @@ export interface TermOption {
   /**
    * Verdadero si el aporte necesario cabe en tu promedio real de aportes.
    */
-  reachable?: boolean;
+  reachable: boolean;
 
   /**
    * Aporte mensual necesario para llegar a la fecha objetivo.
    */
-  requiredMonthly?: number;
+  requiredMonthly: number;
 
   /**
    * Plazo en años.
    */
-  years?: number;
+  years: number;
 }

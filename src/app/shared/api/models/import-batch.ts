@@ -11,35 +11,35 @@ export interface ImportBatch {
   /**
    * Filas que se parecen a un movimiento ya existente (misma fecha, monto y nota); no se importan.
    */
-  duplicateRows?: number;
+  duplicateRows: number;
 
   /**
    * Filas con error (se muestran con su motivo y no se importan).
    */
-  errorRows?: number;
+  errorRows: number;
 
   /**
    * Nombre del archivo importado.
    */
-  fileName?: string;
+  fileName: string;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Filas válidas que se importarán al confirmar.
    */
-  okRows?: number;
+  okRows: number;
 
   /**
    * Estado del lote.
    */
-  status?: ImportStatus;
+  status: ImportStatus;
 
   /**
    * Filas leídas del archivo.
    */
-  totalRows?: number;
+  totalRows: number;
 }

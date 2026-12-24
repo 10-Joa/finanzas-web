@@ -10,17 +10,17 @@ export interface Contribution {
   /**
    * Monto del aporte: positivo suma al ahorro, negativo es un retiro.
    */
-  amount?: number;
+  amount: number;
 
   /**
    * Día del aporte.
    */
-  date?: string;
+  date: string;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Nota libre.

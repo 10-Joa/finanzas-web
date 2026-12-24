@@ -10,7 +10,7 @@ export interface Problem {
   /**
    * Código estable del error de negocio (ver el catálogo en la introducción). Úsalo en el frontend para decidir qué mostrar.
    */
-  code?: string;
+  code: string;
 
   /**
    * Explicación del error, pensada para poder mostrarse al usuario.
@@ -37,12 +37,12 @@ export interface Problem {
   /**
    * Código HTTP de la respuesta (400, 401, 403, 404, 409, 422, 500…).
    */
-  status?: number;
+  status: number;
 
   /**
    * Resumen corto del error.
    */
-  title?: string;
+  title: string;
 
   /**
    * URI que identifica el tipo de problema. `about:blank` si no hay más información.

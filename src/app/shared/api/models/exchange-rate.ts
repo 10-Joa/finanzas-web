@@ -10,30 +10,30 @@ export interface ExchangeRate {
   /**
    * Día al que corresponde el tipo de cambio.
    */
-  date?: string;
+  date: string;
 
   /**
    * Moneda de origen del tipo de cambio.
    */
-  fromCurrency?: string;
+  fromCurrency: string;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Tipo de cambio: unidades de `toCurrency` por 1 unidad de `fromCurrency`.
    */
-  rate?: number;
+  rate: number;
 
   /**
    * Origen del tipo de cambio: MANUAL (lo escribió el usuario) o API (automático, futuro).
    */
-  source?: 'MANUAL' | 'API';
+  source: 'MANUAL' | 'API';
 
   /**
    * Moneda de destino del tipo de cambio.
    */
-  toCurrency?: string;
+  toCurrency: string;
 }

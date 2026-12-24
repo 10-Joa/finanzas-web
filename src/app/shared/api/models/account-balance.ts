@@ -11,12 +11,12 @@ export interface AccountBalance {
   /**
    * Cuenta donde ocurre el movimiento. En un movimiento es la cuenta de origen.
    */
-  accountId?: string;
+  accountId: string;
 
   /**
    * Saldo actual: saldo inicial + ingresos − egresos ± transferencias (solo movimientos POSTED, no borrados). En tarjetas es negativo cuando hay deuda.
    */
-  balance?: number;
+  balance: number;
 
   /**
    * Saldo convertido a la moneda base con el último tipo de cambio guardado entre ambas monedas. Vacío si no hay tipo de cambio.
@@ -26,7 +26,7 @@ export interface AccountBalance {
   /**
    * Moneda (ISO 4217, 3 letras mayúsculas).
    */
-  currency?: string;
+  currency: string;
 
   /**
    * Deuda de la tarjeta (valor positivo). Solo tarjetas.
@@ -36,10 +36,10 @@ export interface AccountBalance {
   /**
    * Nombre de la cuenta.
    */
-  name?: string;
+  name: string;
 
   /**
    * Tipo de cuenta.
    */
-  type?: AccountType;
+  type: AccountType;
 }

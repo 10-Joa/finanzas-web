@@ -15,12 +15,12 @@ export interface GoalPlace {
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Nombre del lugar.
    */
-  name?: string;
+  name: string;
 
   /**
    * Nota libre.
@@ -30,10 +30,10 @@ export interface GoalPlace {
   /**
    * Posición al mostrar la lista (menor = primero).
    */
-  sortOrder?: number;
+  sortOrder: number;
 
   /**
    * Si ya visitaste el lugar.
    */
-  visited?: boolean;
+  visited: boolean;
 }

@@ -1,0 +1,77 @@
+import { DialogRef } from '@angular/cdk/dialog';
+import { Component, effect, inject, input } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
+import { filter } from 'rxjs';
+import { Icon } from './icon';
+
+const TITLE_ID = 'dialog-title';
+
+/** Para abrir un formulario en un diálogo: `dialog.open(MiDialogo, FORM_DIALOG)`. */
+export const FORM_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'input' };
+
+/** Marco de los diálogos: título, cerrar y contenido. `Dialog` del CDK atrapa el foco y lo devuelve al cerrar. */
+@Component({
+  selector: 'app-dialog-frame',
+  imports: [Icon],
+  template: `
+    <header>
+      <h2 [id]="titleId">{{ heading() }}</h2>
+      <button type="button" class="btn" aria-label="Cerrar" (click)="close()">
+        <app-icon name="close" />
+      </button>
+    </header>
+    <ng-content />
+  `,
+  styles: `
+    :host {
+      display: block;
+      inline-size: min(28rem, 100vw - 2 * var(--space-4));
+      max-block-size: calc(100dvh - 2 * var(--space-4));
+      padding: var(--space-6);
+      overflow-y: auto;
+      border-radius: var(--radius-card);
+      background: var(--color-surface);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-block-end: var(--space-4);
+    }
+    h2 {
+      font-size: var(--text-h1);
+    }
+    header button {
+      inline-size: var(--touch);
+      padding: 0;
+    }
+  `,
+})
+export class DialogFrame {
+  readonly heading = input.required<string>();
+  /** Mientras se guarda no se puede cerrar: no se sabría si se guardó. */
+  readonly busy = input(false);
+  private readonly dialog = inject<DialogRef>(DialogRef);
+  protected readonly titleId = TITLE_ID;
+
+  constructor() {
+    effect(() => {
+      this.dialog.disableClose = this.busy();
+    });
+    // Si la sesión termina con el diálogo abierto, no debe quedar encima de la página de entrar
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationStart),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.dialog.close());
+  }
+
+  protected close(): void {
+    if (!this.busy()) {
+      this.dialog.close();
+    }
+  }
+}

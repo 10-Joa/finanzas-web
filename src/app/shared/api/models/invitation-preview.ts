@@ -11,30 +11,30 @@ export interface InvitationPreview {
   /**
    * Correo electrónico. Único por usuario, sin distinguir mayúsculas.
    */
-  email?: string;
+  email: string;
 
   /**
    * Vencimiento. Pasada esta fecha el token deja de servir.
    */
-  expiresAt?: string;
+  expiresAt: string;
 
   /**
    * Si ya existe una cuenta con el correo invitado. Decide si la pantalla muestra «Iniciar sesión» o «Crear cuenta».
    */
-  hasAccount?: boolean;
+  hasAccount: boolean;
 
   /**
    * Nombre de quien hizo la invitación.
    */
-  invitedBy?: string;
+  invitedBy: string;
 
   /**
    * Rol en el espacio.
    */
-  role?: InviteRole;
+  role: InviteRole;
 
   /**
    * Nombre del espacio al que te invitan.
    */
-  workspaceName?: string;
+  workspaceName: string;
 }

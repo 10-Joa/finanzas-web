@@ -12,12 +12,12 @@ export interface Transaction {
   /**
    * Cuenta donde ocurre el movimiento. En un movimiento es la cuenta de origen.
    */
-  accountId?: string;
+  accountId: string;
 
   /**
    * Monto del movimiento en la moneda de su cuenta (siempre positivo; el signo lo da el tipo).
    */
-  amount?: number;
+  amount: number;
 
   /**
    * Equivalente en la moneda base del espacio (`amount × exchangeRate`), guardado como foto del momento: los reportes no cambian después. Vacío si la cuenta ya está en la moneda base.
@@ -32,22 +32,22 @@ export interface Transaction {
   /**
    * Fecha y hora de creación.
    */
-  createdAt?: string;
+  createdAt: string;
 
   /**
    * Usuario que lo creó.
    */
-  createdBy?: string;
+  createdBy: string;
 
   /**
    * Moneda (ISO 4217, 3 letras mayúsculas).
    */
-  currency?: string;
+  currency: string;
 
   /**
    * Día del movimiento (calendario del espacio). Puede ser futuro si el estado es PLANNED.
    */
-  date?: string;
+  date: string;
 
   /**
    * Unidades de moneda base por 1 unidad de la moneda de la cuenta (3.74 = 3.74 PEN por 1 USD). Editable, porque cada banco usa su tasa. Si se omite se usa el último tipo de cambio guardado; si no hay, error EXCHANGE_RATE_REQUIRED.
@@ -57,7 +57,7 @@ export interface Transaction {
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Nota libre.
@@ -77,7 +77,7 @@ export interface Transaction {
   /**
    * POSTED (real) o PLANNED (pendiente).
    */
-  status?: TxStatus;
+  status: TxStatus;
 
   /**
    * Cuenta destino de la transferencia (solo TRANSFER).
@@ -92,10 +92,10 @@ export interface Transaction {
   /**
    * INCOME, EXPENSE o TRANSFER.
    */
-  type?: TxType;
+  type: TxType;
 
   /**
    * Versión del registro (cuenta cuántas veces se modificó; sirve para detectar cambios simultáneos).
    */
-  version?: number;
+  version: number;
 }

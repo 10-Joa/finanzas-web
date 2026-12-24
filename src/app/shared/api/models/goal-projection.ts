@@ -15,7 +15,7 @@ export interface GoalProjection {
   /**
    * Aporte mensual que estás simulando.
    */
-  monthly?: number;
+  monthly: number;
 
   /**
    * Meses necesarios para llegar a la meta con ese aporte.

@@ -11,7 +11,7 @@ export interface TransactionPage {
   /**
    * Movimientos de esta página, del más reciente al más antiguo.
    */
-  items?: Array<Transaction>;
+  items: Array<Transaction>;
 
   /**
    * Cursor opaco para pedir la siguiente página: envíalo tal cual en el parámetro `cursor`. Vacío cuando ya no hay más.

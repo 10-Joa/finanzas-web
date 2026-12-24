@@ -11,22 +11,22 @@ export interface Category {
   /**
    * Si está archivada: no aparece en los selectores, pero conserva su historial.
    */
-  archived?: boolean;
+  archived: boolean;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Si la categoría es de ingresos (INCOME) o de egresos (EXPENSE).
    */
-  kind?: CategoryKind;
+  kind: CategoryKind;
 
   /**
    * Nombre de la categoría.
    */
-  name?: string;
+  name: string;
 
   /**
    * Categoría padre (para subcategorías); debe ser del mismo tipo.

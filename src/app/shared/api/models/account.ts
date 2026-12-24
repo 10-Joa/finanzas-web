@@ -11,7 +11,7 @@ export interface Account {
   /**
    * Si está archivada: no aparece en los selectores, pero conserva su historial.
    */
-  archived?: boolean;
+  archived: boolean;
 
   /**
    * Día del mes del corte de la tarjeta (1 a 31). Solo tarjetas. Es el valor por defecto; cada mes se puede ajustar con el estado de cuenta.
@@ -26,7 +26,7 @@ export interface Account {
   /**
    * Moneda de la cuenta (ISO 4217). Todos sus movimientos están en esta moneda.
    */
-  currency?: string;
+  currency: string;
 
   /**
    * Día del mes de pago de la tarjeta (1 a 31). Solo tarjetas.
@@ -36,17 +36,17 @@ export interface Account {
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Nombre libre de la cuenta; no puede repetirse en el espacio (sin distinguir mayúsculas).
    */
-  name?: string;
+  name: string;
 
   /**
    * Saldo inicial al empezar a registrar la cuenta (por defecto 0).
    */
-  openingBalance?: number;
+  openingBalance: number;
 
   /**
    * Enlace opcional a la web del banco (botón «Abrir banco»).
@@ -56,5 +56,5 @@ export interface Account {
   /**
    * Tipo de cuenta.
    */
-  type?: AccountType;
+  type: AccountType;
 }

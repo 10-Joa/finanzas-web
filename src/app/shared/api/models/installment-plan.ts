@@ -17,50 +17,50 @@ export interface InstallmentPlan {
   /**
    * Tarjeta de crédito sobre la que se hizo la compra.
    */
-  cardAccountId?: string;
+  cardAccountId: string;
 
   /**
    * Qué se compró.
    */
-  description?: string;
+  description: string;
 
   /**
    * Vencimiento de la primera cuota; las demás vencen el mismo día de cada mes siguiente.
    */
-  firstDueDate?: string;
+  firstDueDate: string;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Cronograma de cuotas.
    */
-  installments?: Array<Installment>;
+  installments: Array<Installment>;
 
   /**
    * Número de cuotas del plan.
    */
-  installmentsCount?: number;
+  installmentsCount: number;
 
   /**
    * Si el plan es sin interés (NONE) o con interés (RATE).
    */
-  interestType?: InterestType;
+  interestType: InterestType;
 
   /**
    * Capital que falta pagar de las cuotas pendientes.
    */
-  pendingPrincipal?: number;
+  pendingPrincipal: number;
 
   /**
    * Monto total financiado (capital).
    */
-  principalAmount?: number;
+  principalAmount: number;
 
   /**
    * ACTIVE mientras haya cuotas pendientes; DONE al pagar todas.
    */
-  status?: 'ACTIVE' | 'DONE';
+  status: 'ACTIVE' | 'DONE';
 }
