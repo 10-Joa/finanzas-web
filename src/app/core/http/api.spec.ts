@@ -6,7 +6,9 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Observable, firstValueFrom } from 'rxjs';
-import { Session } from '../auth/session';
+import { aUser, aWorkspace, someTokens } from '../../../testing/samples';
+import { NO_RENEWAL } from '../auth/auth.interceptor';
+import { RESTART_APP, Session } from '../auth/session';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { ApiError } from './api-error';
 import { API_URL } from './api-url';
@@ -18,14 +20,23 @@ import { provideApi } from './provide-api';
 const API = 'http://api.test/api/v1';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+const RENEWED = someTokens({ accessToken: 'acceso-2', refreshToken: 'renovar-2' });
+
 describe('Cliente del API', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let session: Session;
+  const restart = vi.fn();
 
   beforeEach(() => {
+    restart.mockClear();
     TestBed.configureTestingModule({
-      providers: [provideApi(), provideHttpClientTesting(), { provide: API_URL, useValue: API }],
+      providers: [
+        provideApi(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: API },
+        { provide: RESTART_APP, useValue: restart },
+      ],
     });
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
@@ -38,7 +49,7 @@ describe('Cliente del API', () => {
   });
 
   const openSession = (access = 'acceso-1', refresh = 'renovar-1') =>
-    session.open({ accessToken: access, refreshToken: refresh, expiresIn: 900 });
+    session.open(someTokens({ accessToken: access, refreshToken: refresh }));
   const bearer = (request: TestRequest) => request.request.headers.get('Authorization');
   const refreshCalls = () => backend.match(`${API}/auth/refresh`);
   /** Deja terminar la traducción del error, que es asíncrona. */
@@ -62,7 +73,7 @@ describe('Cliente del API', () => {
   describe('cabeceras', () => {
     it('manda el token, el espacio y un X-Request-Id distinto en cada petición', () => {
       openSession();
-      TestBed.inject(ActiveWorkspace).select({ id: 'espacio-1' });
+      TestBed.inject(ActiveWorkspace).select(aWorkspace({ id: 'espacio-1' }));
       track(http.get(`${API}/accounts`));
       track(http.get(`${API}/accounts`));
 
@@ -77,7 +88,7 @@ describe('Cliente del API', () => {
 
     it('no manda el token a las rutas públicas ni el espacio a las que no lo piden', () => {
       openSession();
-      TestBed.inject(ActiveWorkspace).select({ id: 'espacio-1' });
+      TestBed.inject(ActiveWorkspace).select(aWorkspace({ id: 'espacio-1' }));
       track(http.post(`${API}/auth/login`, {}));
       track(http.get(`${API}/me`));
 
@@ -91,7 +102,7 @@ describe('Cliente del API', () => {
       'nunca manda datos de la sesión fuera del API: %s',
       (url) => {
         openSession();
-        TestBed.inject(ActiveWorkspace).select({ id: 'espacio-1' });
+        TestBed.inject(ActiveWorkspace).select(aWorkspace({ id: 'espacio-1' }));
         track(http.get(url));
         expect(backend.expectOne(url).request.headers.keys()).toEqual([]);
       },
@@ -120,7 +131,8 @@ describe('Cliente del API', () => {
       expect(calls).toHaveLength(1);
       expect(calls[0].request.body).toEqual({ refreshToken: 'renovar-1' });
       expect(bearer(calls[0])).toBeNull();
-      calls[0].flush({ accessToken: 'acceso-2', refreshToken: 'renovar-2', expiresIn: 900 });
+      calls[0].flush(RENEWED);
+      await settle();
 
       for (const path of ['/me', '/accounts', '/categories']) {
         const repeated = backend.expectOne(API + path);
@@ -140,11 +152,8 @@ describe('Cliente del API', () => {
       track(http.get(`${API}/me`));
       track(http.get(`${API}/accounts`));
       await expire(backend.expectOne(`${API}/me`));
-      refreshCalls()[0].flush({
-        accessToken: 'acceso-2',
-        refreshToken: 'renovar-2',
-        expiresIn: 900,
-      });
+      refreshCalls()[0].flush(RENEWED);
+      await settle();
       backend.expectOne(`${API}/me`).flush({});
 
       await expire(backend.expectOne(`${API}/accounts`));
@@ -158,11 +167,8 @@ describe('Cliente del API', () => {
       openSession();
       const result = track(http.get(`${API}/me`));
       await expire(backend.expectOne(`${API}/me`));
-      refreshCalls()[0].flush({
-        accessToken: 'acceso-2',
-        refreshToken: 'renovar-2',
-        expiresIn: 900,
-      });
+      refreshCalls()[0].flush(RENEWED);
+      await settle();
       await expire(backend.expectOne(`${API}/me`));
       await settle();
 
@@ -176,11 +182,8 @@ describe('Cliente del API', () => {
         http.post(`${API}/transactions`, { amount: 20 }, { headers: { 'Idempotency-Key': 'k1' } }),
       );
       await expire(backend.expectOne(`${API}/transactions`));
-      refreshCalls()[0].flush({
-        accessToken: 'acceso-2',
-        refreshToken: 'renovar-2',
-        expiresIn: 900,
-      });
+      refreshCalls()[0].flush(RENEWED);
+      await settle();
 
       const repeated = backend.expectOne(`${API}/transactions`);
       expect(repeated.request.body).toEqual({ amount: 20 });
@@ -206,35 +209,74 @@ describe('Cliente del API', () => {
       expect(session.refreshToken()).toBeNull();
     });
 
-    it('si la renovación falla por la red, conserva la sesión y se puede volver a intentar', async () => {
+    it('si la respuesta de la renovación se pierde, la repite dos veces con el mismo token', async () => {
+      vi.useFakeTimers();
       openSession();
       const result = track(http.get(`${API}/me`));
-      await expire(backend.expectOne(`${API}/me`));
-      refreshCalls()[0].error(new ProgressEvent('error'));
-      await settle();
+      backend
+        .expectOne(`${API}/me`)
+        .flush({ code: 'AUTH_TOKEN_INVALID' }, { status: 401, statusText: 'x' });
+      await vi.advanceTimersByTimeAsync(0);
+      for (const wait of [1000, 3000]) {
+        const [call] = refreshCalls();
+        expect(call.request.body).toEqual({ refreshToken: 'renovar-1' });
+        call.error(new ProgressEvent('error'));
+        await vi.advanceTimersByTimeAsync(wait - 1);
+        expect(refreshCalls()).toHaveLength(0);
+        await vi.advanceTimersByTimeAsync(1);
+      }
+      refreshCalls()[0].flush(RENEWED);
+      await vi.advanceTimersByTimeAsync(0);
+      backend.expectOne(`${API}/me`).flush({ name: 'Ana' });
+      expect(result.value).toEqual({ name: 'Ana' });
+    });
+
+    it('nunca la repite fuera de los 60 segundos que acepta el servidor, y conserva la sesión', async () => {
+      vi.useFakeTimers();
+      openSession();
+      const result = track(http.get(`${API}/me`));
+      backend
+        .expectOne(`${API}/me`)
+        .flush({ code: 'AUTH_TOKEN_INVALID' }, { status: 401, statusText: 'x' });
+      await vi.advanceTimersByTimeAsync(0);
+      const started = Date.now();
+      let last = started;
+      let calls = 0;
+      // El servidor no contesta nunca
+      for (let step = 0; step < 700 && result.error === undefined; step++) {
+        if (refreshCalls().length > 0) {
+          calls++;
+          last = Date.now();
+        }
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      expect(calls).toBe(3);
+      expect(last - started).toBeLessThan(40_000);
       expect(result.error).toMatchObject({ code: 'NETWORK_ERROR' });
       expect(session.refreshToken()).toBe('renovar-1');
-      // Nada se repite solo: el servidor pudo haber recibido ya ese refresh token
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      expect(refreshCalls()).toHaveLength(0);
-      backend.expectNone(`${API}/me`);
-      expect(result.error).toMatchObject({ code: 'NETWORK_ERROR' });
+      expect(session.active()).toBe(true);
+    });
 
-      track(http.get(`${API}/me`));
-      await expire(backend.expectOne(`${API}/me`));
-      expect(refreshCalls()).toHaveLength(1);
+    it('si la sesión guardada resulta ser de otra persona, no repite la petición y reinicia la app', async () => {
+      openSession();
+      const result = track(http.post(`${API}/transactions`, { amount: 20 }));
+      await expire(backend.expectOne(`${API}/transactions`));
+      refreshCalls()[0].flush(someTokens({ accessToken: 'de-eva', user: aUser({ id: '2' }) }));
+      await settle();
+
+      backend.expectNone(`${API}/transactions`);
+      expect(result.error).toMatchObject({ code: 'AUTH_REFRESH_INVALID' });
+      expect(restart).toHaveBeenCalledOnce();
+      expect(session.active()).toBe(false);
     });
 
     it('si la persona cierra sesión mientras se renueva, la respuesta no la vuelve a abrir', async () => {
       openSession();
       const result = track(http.get(`${API}/me`));
       await expire(backend.expectOne(`${API}/me`));
-      session.close();
-      refreshCalls()[0].flush({
-        accessToken: 'acceso-2',
-        refreshToken: 'renovar-2',
-        expiresIn: 900,
-      });
+      session.close('person');
+      refreshCalls()[0].flush(RENEWED);
+      await settle();
       await settle();
 
       expect(session.active()).toBe(false);
@@ -249,13 +291,18 @@ describe('Cliente del API', () => {
       subscription.unsubscribe();
 
       expect(call.cancelled).toBe(false);
-      call.flush({ accessToken: 'acceso-2', refreshToken: 'renovar-2', expiresIn: 900 });
+      call.flush(RENEWED);
+      await settle();
       expect(session.accessToken()).toBe('acceso-2');
     });
 
-    it.each(['/auth/logout', '/auth/login'])('no renueva por un 401 de %s', async (path) => {
+    it.each([
+      ['/auth/login', false],
+      ['/auth/logout', true],
+    ])('no renueva por un 401 de %s', async (path, noRenewal) => {
       openSession();
-      const result = track(http.post(API + path, {}));
+      const context = new HttpContext().set(NO_RENEWAL, noRenewal);
+      const result = track(http.post(API + path, {}, { context }));
       await expire(backend.expectOne(API + path));
       await settle();
       expect(refreshCalls()).toHaveLength(0);

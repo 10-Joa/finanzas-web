@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { ModuleName } from '../../shared/api/models';
+import { aWorkspace } from '../../../testing/samples';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { Navigation } from './navigation';
 
 describe('Menú', () => {
   const menuWith = (...enabledModules: ModuleName[]) => {
-    TestBed.inject(ActiveWorkspace).select({ id: '1', role: 'OWNER', enabledModules });
+    TestBed.inject(ActiveWorkspace).select(aWorkspace({ enabledModules }));
     const navigation = TestBed.inject(Navigation);
     const labels = (items: { label: string }[]) => items.map((item) => item.label);
     return {

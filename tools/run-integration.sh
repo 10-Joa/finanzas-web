@@ -24,4 +24,10 @@ API_PID=$!
 for _ in $(seq 120); do curl -fsS "http://localhost:$API_PORT/actuator/health" >/dev/null 2>&1 && break; kill -0 "$API_PID" 2>/dev/null || break; sleep 0.5; done
 curl -fsS "http://localhost:$API_PORT/actuator/health" >/dev/null || { tail -40 "$TMP/api.log"; exit 1; }
 
-npx ng test --watch=false --configuration integration
+# A la vez: el cliente HTTP (Vitest) y la app en el navegador, con dos pestañas (Playwright)
+FAILED=0
+npx ng test --watch=false --configuration integration > "$TMP/cliente.log" 2>&1 & CLIENT=$!
+API_LOG="$TMP/api.log" npx playwright test --config playwright.integration.config.ts || FAILED=1
+wait "$CLIENT" || FAILED=1
+cat "$TMP/cliente.log"
+exit $FAILED

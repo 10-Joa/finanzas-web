@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { expectSound, signedIn } from './support';
 
 const PAGES = [
   '/summary',
@@ -14,6 +14,8 @@ const PAGES = [
   '/transactions/new',
   '/no-existe',
 ];
+
+test.beforeEach(({ page }) => signedIn(page));
 
 test('la navegación corresponde al tamaño de la pantalla', async ({ page }, { project }) => {
   await page.goto('/');
@@ -62,20 +64,7 @@ for (const path of PAGES) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' ')}`)).toEqual([]);
-
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
-
-    for (const control of await page.locator('a:visible, button:visible').all()) {
-      const box = await control.boundingBox();
-      expect(box?.height, await control.innerText()).toBeGreaterThanOrEqual(44);
-    }
+    await expectSound(page);
     expect(problems).toEqual([]);
   });
 }

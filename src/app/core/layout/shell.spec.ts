@@ -1,11 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appConfig } from '../../app.config';
+import { aWorkspace, someTokens } from '../../../testing/samples';
+import { Session } from '../auth/session';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 
 describe('Marco de la app', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: appConfig.providers });
+    TestBed.inject(Session).open(someTokens());
+    TestBed.inject(ActiveWorkspace).select(aWorkspace());
   });
 
   const open = async (url: string) => {
@@ -34,7 +38,7 @@ describe('Marco de la app', () => {
     const { harness, root } = await open('/summary');
     const actions = () => root.querySelectorAll('a[href="/transactions/new"]').length;
     expect(actions()).toBe(2);
-    TestBed.inject(ActiveWorkspace).select({ id: '1', role: 'VIEWER' });
+    TestBed.inject(ActiveWorkspace).select(aWorkspace({ role: 'VIEWER' }));
     await harness.fixture.whenStable();
     expect(actions()).toBe(0);
   });

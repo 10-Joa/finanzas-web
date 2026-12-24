@@ -5,6 +5,7 @@ const PORT = 4300;
 /** La app compilada para producción, en los tres tamaños del diseño. El API se simula en cada prueba. */
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'integration/**',
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,

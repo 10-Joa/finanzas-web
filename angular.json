@@ -78,6 +78,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "buildTarget": "finanzas-web:build:development",
+            "setupFiles": ["src/testing/setup.ts"],
             "exclude": ["**/*.integration.spec.ts"]
           },
           "configurations": {
