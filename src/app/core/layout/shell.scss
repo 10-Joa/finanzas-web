@@ -1,0 +1,172 @@
+// Móvil primero; `env(safe-area-inset-*)` respeta la muesca y la barra de gestos.
+:host {
+  display: block;
+  min-block-size: 100dvh;
+}
+
+main {
+  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4)
+    calc(var(--bottom-nav) + var(--space-6) + env(safe-area-inset-bottom));
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 30;
+
+  &:not(:focus) {
+    transform: translateY(-200%);
+  }
+}
+
+.loading-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  block-size: 3px;
+  background: var(--color-primary);
+  transform-origin: left;
+  animation: loading 1.2s ease-in-out infinite;
+}
+
+@keyframes loading {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+nav a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+
+  &.active {
+    color: var(--color-primary-strong);
+    font-weight: 700;
+  }
+}
+
+.side {
+  display: none;
+}
+
+.bottom {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-block-end: env(safe-area-inset-bottom);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+
+  a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--bottom-nav);
+  }
+
+  .add {
+    flex: none;
+    inline-size: 52px;
+    min-block-size: 52px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+@media (width >= 768px) {
+  :host {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+  }
+
+  main {
+    padding: var(--space-6) var(--space-7);
+  }
+
+  .bottom {
+    display: none;
+  }
+
+  .side {
+    position: sticky;
+    inset-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    block-size: 100dvh;
+    padding: var(--space-3) var(--space-1);
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--color-border);
+    background: var(--color-surface);
+
+    a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-block-size: 56px;
+      padding: var(--space-1);
+      border-radius: var(--radius-control);
+      font-size: 0.6875rem;
+      text-align: center;
+
+      &:hover,
+      &.active {
+        background: var(--color-primary-soft);
+        color: var(--color-primary-strong);
+      }
+    }
+  }
+
+  .brand {
+    padding-block: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+@media (width >= 1024px) {
+  :host {
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  }
+
+  .side {
+    padding: var(--space-3);
+
+    a {
+      flex-direction: row;
+      justify-content: flex-start;
+      min-block-size: var(--touch);
+      padding-inline: 10px;
+      font-size: var(--text-base);
+      text-align: start;
+    }
+
+    // Como en el diseño: en escritorio el menú es solo texto
+    app-icon {
+      display: none;
+    }
+  }
+
+  .brand {
+    padding: var(--space-2) 10px var(--space-3);
+    font-size: 1rem;
+    text-align: start;
+  }
+}
