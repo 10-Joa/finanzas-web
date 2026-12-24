@@ -1,5 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { SpaceSwitcher } from '../../core/workspace/space-switcher';
 import { Workspaces } from '../../core/workspace/workspaces';
@@ -19,6 +20,7 @@ import { SpaceCard } from './space-card';
     MembersCard,
     ModulesCard,
     PageHeader,
+    RouterLink,
     SessionsCard,
     SpaceCard,
     SpaceSwitcher,
@@ -35,6 +37,11 @@ import { SpaceCard } from './space-card';
         <app-space-card class="card" [workspace]="workspace" />
         <app-members-card class="card" [workspace]="workspace" />
         <app-modules-card class="card wide" [workspace]="workspace" />
+        <section class="card wide" aria-labelledby="categories">
+          <h2 id="categories">Categorías</h2>
+          <p class="hint">En qué gastas y de dónde viene tu dinero en este espacio.</p>
+          <a class="link" routerLink="/settings/categories">Ver categorías</a>
+        </section>
       }
       <app-account-card class="card" />
       <app-sessions-card class="card" />

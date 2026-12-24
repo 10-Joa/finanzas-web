@@ -137,6 +137,12 @@ export const routes: Routes = [
           import('./features/settings/settings-page').then((m) => m.SettingsPage),
       },
       {
+        path: 'settings/categories',
+        title: 'Categorías',
+        loadComponent: () =>
+          import('./features/categories/categories-page').then((m) => m.CategoriesPage),
+      },
+      {
         path: 'more',
         title: 'Más',
         loadComponent: () => import('./features/more/more-page').then((m) => m.MorePage),
