@@ -6,6 +6,7 @@ import {
   TxType,
 } from '../../shared/api/models';
 import { parseAmount, parseRate } from '../../shared/format/amounts';
+import { formatMoney } from '../../shared/format/money';
 
 /** Lo que se escribe en el formulario. Los nombres son los del contrato: así cada error del servidor vuelve a su campo. */
 export interface Entry {
@@ -129,8 +130,8 @@ function projectOf(
  * pendiente aún no se paga. Al editar no cuenta lo que ya había salido, y se deja guardar lo que no empeora el saldo.
  */
 export function shortOf(
-  entry: Entry,
-  { accounts, original }: EntryContext,
+  entry: Pick<Entry, 'type' | 'amount' | 'accountId' | 'pending'>,
+  { accounts, original }: Pick<EntryContext, 'accounts' | 'original'>,
   balances: ReadonlyMap<string, number>,
 ): number | undefined {
   const { accountId } = entry;
@@ -152,6 +153,10 @@ export function shortOf(
   // Sin redondear, 0.3 − 0.1 no alcanzaría para 0.2
   const left = Number((available - amount).toFixed(4));
   return left < 0 && left < balance ? available : undefined;
+}
+
+export function shortMessage(account: string, available: number, currency: string): string {
+  return `En «${account}» tienes ${formatMoney(available, currency)}: no alcanza. Anota antes un ingreso, o corrige su saldo inicial en Cuentas.`;
 }
 
 type Known = Pick<Transaction, 'type' | 'amount' | 'date' | 'accountId'>;
