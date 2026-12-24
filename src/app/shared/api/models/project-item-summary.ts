@@ -12,12 +12,12 @@ export interface ProjectItemSummary {
   /**
    * El trabajo.
    */
-  item?: ProjectItem;
+  item: ProjectItem;
 
   /**
    * Monto pagado: suma de los movimientos POSTED vinculados.
    */
-  paid?: number;
+  paid: number;
 
   /**
    * Lo que falta.
@@ -27,5 +27,5 @@ export interface ProjectItemSummary {
   /**
    * Estado calculado del trabajo según lo pagado: PENDING (nada), PARTIAL (adelanto), PAID (completo) u OVER_BUDGET (se pagó más).
    */
-  status?: ItemStatus;
+  status: ItemStatus;
 }

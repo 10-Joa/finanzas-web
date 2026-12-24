@@ -10,5 +10,5 @@ export interface EmailSent {
   /**
    * Si el servidor de correo aceptó el mensaje.
    */
-  emailSent?: boolean;
+  emailSent: boolean;
 }

@@ -26,5 +26,5 @@ export interface TokenResponse {
   /**
    * Datos de la persona autenticada.
    */
-  user?: User;
+  user: User;
 }

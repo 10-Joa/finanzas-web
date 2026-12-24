@@ -30,7 +30,7 @@ export interface CardStatement {
   /**
    * Mes del estado de cuenta (YYYY-MM).
    */
-  period?: string;
+  period: string;
 
   /**
    * Monto del estado de cuenta (opcional).

@@ -10,15 +10,15 @@ export interface ProjectArea {
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Nombre del área.
    */
-  name?: string;
+  name: string;
 
   /**
    * Posición al mostrar la lista (menor = primero).
    */
-  sortOrder?: number;
+  sortOrder: number;
 }

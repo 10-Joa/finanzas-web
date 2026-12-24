@@ -21,7 +21,7 @@ export interface Project {
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Lugar o dirección del proyecto (opcional).
@@ -31,7 +31,7 @@ export interface Project {
   /**
    * Nombre del proyecto.
    */
-  name?: string;
+  name: string;
 
   /**
    * Nota libre.
@@ -51,5 +51,5 @@ export interface Project {
   /**
    * Estado del proyecto.
    */
-  status?: ProjectStatus;
+  status: ProjectStatus;
 }

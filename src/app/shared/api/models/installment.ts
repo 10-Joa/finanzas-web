@@ -16,17 +16,17 @@ export interface Installment {
   /**
    * Fecha de vencimiento de la cuota.
    */
-  dueDate?: string;
+  dueDate: string;
 
   /**
    * Monto estimado de la cuota. Puede variar por interés o desgravamen; la última cuota absorbe el resto del redondeo.
    */
-  estimatedAmount?: number;
+  estimatedAmount: number;
 
   /**
    * Número de la cuota dentro del plan (1 a n).
    */
-  number?: number;
+  number: number;
 
   /**
    * Movimiento que registró el pago.
@@ -36,5 +36,5 @@ export interface Installment {
   /**
    * Estado de la cuota.
    */
-  status?: InstallmentStatus;
+  status: InstallmentStatus;
 }

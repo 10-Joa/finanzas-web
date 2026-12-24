@@ -10,22 +10,22 @@ export interface NetSavingsReport {
   /**
    * Ahorro neto promedio por mes en el periodo.
    */
-  average?: number;
+  average: number;
 
   /**
    * Una fila por mes, del más antiguo al más reciente.
    */
-  months?: Array<{
+  months: Array<{
 
 /**
  * Mes en formato YYYY-MM.
  */
-'month'?: string;
+'month': string;
 
 /**
  * Ingresos menos egresos.
  */
-'net'?: number;
+'net': number;
 }>;
 
   /**

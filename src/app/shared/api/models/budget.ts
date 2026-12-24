@@ -10,20 +10,20 @@ export interface Budget {
   /**
    * Categoría del movimiento. Obligatoria en ingresos y egresos, y debe ser del mismo tipo; no se usa en transferencias.
    */
-  categoryId?: string;
+  categoryId: string;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Límite de gasto mensual para la categoría.
    */
-  limitAmount?: number;
+  limitAmount: number;
 
   /**
    * Mes en formato YYYY-MM.
    */
-  month?: string;
+  month: string;
 }

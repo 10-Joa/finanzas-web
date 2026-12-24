@@ -19,6 +19,6 @@ export class ActiveWorkspace {
   /** Sin espacio todavía (F0, o mientras carga) no se oculta nada. */
   hasModule(module: ModuleName): boolean {
     const workspace = this.current();
-    return !workspace || (workspace.enabledModules ?? []).includes(module);
+    return !workspace || workspace.enabledModules.includes(module);
   }
 }

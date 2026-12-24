@@ -11,22 +11,22 @@ export interface ImportPreview {
   /**
    * Lote de importación al que pertenece.
    */
-  batch?: ImportBatch;
+  batch: ImportBatch;
 
   /**
    * Filas del archivo con su estado.
    */
-  rows?: Array<{
+  rows: Array<{
 
 /**
  * Número de fila del archivo (empieza en 1).
  */
-'index'?: number;
+'index': number;
 
 /**
  * Estado de la fila: OK, DUPLICATE o ERROR.
  */
-'status'?: string;
+'status': string;
 
 /**
  * Motivo del error de esa fila.
@@ -36,7 +36,7 @@ export interface ImportPreview {
 /**
  * Datos de la fila tal como se leyeron del archivo.
  */
-'data'?: {
+'data': {
 [key: string]: any;
 };
 }>;

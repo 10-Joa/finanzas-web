@@ -10,37 +10,37 @@ export interface MonthlyReport {
   /**
    * Egreso promedio por mes en el rango.
    */
-  averageExpense?: number;
+  averageExpense: number;
 
   /**
    * Ingreso promedio por mes en el rango.
    */
-  averageIncome?: number;
+  averageIncome: number;
 
   /**
    * Una fila por mes del rango consultado.
    */
-  months?: Array<{
+  months: Array<{
 
 /**
  * Mes en formato YYYY-MM.
  */
-'month'?: string;
+'month': string;
 
 /**
  * Ingresos.
  */
-'income'?: number;
+'income': number;
 
 /**
  * Egresos.
  */
-'expense'?: number;
+'expense': number;
 
 /**
  * Ingresos menos egresos.
  */
-'net'?: number;
+'net': number;
 
 /**
  * Tasa de ahorro = ahorro neto ÷ ingresos (0.136 = 13.6 %).

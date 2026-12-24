@@ -10,25 +10,25 @@ export interface User {
   /**
    * Correo electrónico. Único por usuario, sin distinguir mayúsculas.
    */
-  email?: string;
+  email: string;
 
   /**
    * Si confirmó su correo. En `false` no puede invitar, ver sus invitaciones ni aceptarlas.
    */
-  emailVerified?: boolean;
+  emailVerified: boolean;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Idioma y región de la interfaz (BCP 47).
    */
-  locale?: string;
+  locale: string;
 
   /**
    * Nombre de la persona.
    */
-  name?: string;
+  name: string;
 }

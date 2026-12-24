@@ -11,7 +11,7 @@ export interface TermOptions {
   /**
    * Promedio mensual de aportes de los últimos 6 meses (los meses sin aportes cuentan como cero).
    */
-  averageMonthly?: number;
+  averageMonthly: number;
 
   /**
    * Opción calculada para el plazo libre pedido en `years`. Vacío si no enviaste `years`.
@@ -21,10 +21,10 @@ export interface TermOptions {
   /**
    * Opciones por plazo (1, 2, 3, 5, 7, 10 y 15 años), de menor a mayor.
    */
-  options?: Array<TermOption>;
+  options: Array<TermOption>;
 
   /**
    * Lo que falta.
    */
-  remaining?: number;
+  remaining: number;
 }

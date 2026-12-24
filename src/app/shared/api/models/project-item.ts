@@ -25,17 +25,17 @@ export interface ProjectItem {
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Nombre del trabajo.
    */
-  name?: string;
+  name: string;
 
   /**
    * Posición al mostrar la lista (menor = primero).
    */
-  sortOrder?: number;
+  sortOrder: number;
 
   /**
    * Fecha de inicio (YYYY-MM-DD).

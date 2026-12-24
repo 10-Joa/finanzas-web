@@ -10,27 +10,27 @@ export interface RecurringRule {
   /**
    * Cuenta donde ocurre el movimiento. En un movimiento es la cuenta de origen.
    */
-  accountId?: string;
+  accountId: string;
 
   /**
    * Si la regla está activa. Una regla inactiva no genera movimientos.
    */
-  active?: boolean;
+  active: boolean;
 
   /**
    * Monto de cada ocurrencia. Si `isEstimated`, es una aproximación.
    */
-  amount?: number;
+  amount: number;
 
   /**
    * Categoría del movimiento. Obligatoria en ingresos y egresos, y debe ser del mismo tipo; no se usa en transferencias.
    */
-  categoryId?: string;
+  categoryId: string;
 
   /**
    * Día del mes en que ocurre (1 a 31). Si el mes es más corto, se usa su último día.
    */
-  dayOfMonth?: number;
+  dayOfMonth: number;
 
   /**
    * Fecha de fin (YYYY-MM-DD). No puede ser anterior a la de inicio.
@@ -40,17 +40,17 @@ export interface RecurringRule {
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Si el monto es aproximado (luz, agua). Los movimientos generados nacen PLANNED y se confirman con el monto real.
    */
-  isEstimated?: boolean;
+  isEstimated: boolean;
 
   /**
    * Nombre de la regla.
    */
-  name?: string;
+  name: string;
 
   /**
    * Próxima fecha en que el job generará un movimiento. No viene si la regla está en pausa o ya terminó.
@@ -60,10 +60,10 @@ export interface RecurringRule {
   /**
    * Fecha de inicio (YYYY-MM-DD).
    */
-  startDate?: string;
+  startDate: string;
 
   /**
    * INCOME (ingreso) o EXPENSE (egreso) de cada ocurrencia.
    */
-  type?: 'INCOME' | 'EXPENSE';
+  type: 'INCOME' | 'EXPENSE';
 }

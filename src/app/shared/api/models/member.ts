@@ -11,20 +11,20 @@ export interface Member {
   /**
    * Correo electrónico. Único por usuario, sin distinguir mayúsculas.
    */
-  email?: string;
+  email: string;
 
   /**
    * Nombre del miembro.
    */
-  name?: string;
+  name: string;
 
   /**
    * Rol en el espacio.
    */
-  role?: Role;
+  role: Role;
 
   /**
    * Identificador del usuario.
    */
-  userId?: string;
+  userId: string;
 }

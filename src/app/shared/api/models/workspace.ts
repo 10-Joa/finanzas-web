@@ -14,40 +14,40 @@ export interface Workspace {
   /**
    * Moneda base del espacio (ISO 4217). Los totales y reportes se expresan en ella.
    */
-  baseCurrency?: string;
+  baseCurrency: string;
 
   /**
    * Cuándo cuenta una compra con tarjeta en el balance: ON_PAYMENT (al pagar la tarjeta, por defecto) u ON_PURCHASE (al comprar). Solo cambia los reportes; los datos son los mismos.
    */
-  cardAccountingMode?: CardAccountingMode;
+  cardAccountingMode: CardAccountingMode;
 
   /**
    * Módulos activos del espacio; el menú solo muestra estos. Resumen, Semana y Cuentas siempre están.
    */
-  enabledModules?: Array<ModuleName>;
+  enabledModules: Array<ModuleName>;
 
   /**
    * Identificador único (UUID) generado por el servidor.
    */
-  id?: string;
+  id: string;
 
   /**
    * Nombre del espacio.
    */
-  name?: string;
+  name: string;
 
   /**
    * Rol en el espacio.
    */
-  role?: Role;
+  role: Role;
 
   /**
    * Zona horaria IANA (ej. America/Lima). Define «hoy» y los límites de día, semana y mes del espacio.
    */
-  timezone?: string;
+  timezone: string;
 
   /**
    * Día en que empieza la semana (MONDAY o SUNDAY).
    */
-  weekStartsOn?: WeekStart;
+  weekStartsOn: WeekStart;
 }

@@ -10,12 +10,12 @@ export interface AuditEntry {
   /**
    * Qué ocurrió: CREATE, UPDATE, DELETE, CONFIRM, RESTORE, PAY o UNDO.
    */
-  action?: string;
+  action: string;
 
   /**
    * Fecha y hora del cambio.
    */
-  at?: string;
+  at: string;
 
   /**
    * Qué cambió (valores antes y después), sin datos sensibles.
@@ -27,7 +27,7 @@ export interface AuditEntry {
   /**
    * Tipo de lo que cambió (account, transaction, project, goal, …).
    */
-  entity?: string;
+  entity: string;
 
   /**
    * Identificador de lo que cambió.
@@ -37,7 +37,7 @@ export interface AuditEntry {
   /**
    * Número de la entrada; crece con cada cambio.
    */
-  id?: number;
+  id: number;
 
   /**
    * `X-Request-Id` de la petición que hizo el cambio: con él se buscan los logs.

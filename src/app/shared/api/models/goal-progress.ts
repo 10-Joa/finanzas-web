@@ -10,7 +10,7 @@ export interface GoalProgress {
   /**
    * Promedio mensual de aportes de los últimos 6 meses (los meses sin aportes cuentan como cero).
    */
-  averageMonthly?: number;
+  averageMonthly: number;
 
   /**
    * Fecha estimada de logro (mes y año, día 1).
@@ -45,5 +45,5 @@ export interface GoalProgress {
   /**
    * Total ahorrado: suma de los aportes (los retiros restan).
    */
-  saved?: number;
+  saved: number;
 }
