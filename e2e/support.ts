@@ -52,6 +52,9 @@ export async function api(page: Page, answers: Record<string, Answer> = {}): Pro
     'GET /me/sessions': ok([SESSION]),
     'GET /workspaces/w-1/members': ok([{ ...MEMBER, role: 'OWNER' }]),
     'GET /workspaces/w-1/invitations': ok([]),
+    'GET /accounts': ok([]),
+    'GET /accounts/balances': ok([]),
+    'GET /categories': ok([]),
     ...answers,
   };
   await page.route('**/api/v1/**', (route) => {
@@ -87,9 +90,9 @@ export async function expectSound(page: Page): Promise<void> {
   );
   expect(overflow).toBe(0);
 
-  // En una casilla lo que se toca es su etiqueta entera
+  // En una casilla o una opción lo que se toca es su etiqueta entera
   const controls =
-    'a:visible, button:visible, select:visible, input:not([type=checkbox]):visible, label:has([type=checkbox]):visible';
+    'a:visible, button:visible, select:visible, input:not([type=checkbox], [type=radio]):visible, label:has([type=checkbox], [type=radio]):visible';
   for (const control of await page.locator(controls).all()) {
     const box = await control.boundingBox();
     expect(box?.height, await control.innerText()).toBeGreaterThanOrEqual(44);
