@@ -109,6 +109,8 @@ export type { RestoreTransaction$Params as RestoreTransaction$Params } from './f
 export { restoreTransaction as restoreTransaction } from './fn/transactions/restore-transaction';
 export type { ListRates$Params as ListRates$Params } from './fn/exchange-rates/list-rates';
 export { listRates as listRates } from './fn/exchange-rates/list-rates';
+export type { SetRate$Params as SetRate$Params } from './fn/exchange-rates/set-rate';
+export { setRate as setRate } from './fn/exchange-rates/set-rate';
 export type { CreateRate$Params as CreateRate$Params } from './fn/exchange-rates/create-rate';
 export { createRate as createRate } from './fn/exchange-rates/create-rate';
 export type { ListRules$Params as ListRules$Params } from './fn/recurring/list-rules';

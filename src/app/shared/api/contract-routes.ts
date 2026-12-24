@@ -41,6 +41,7 @@ export const WORKSPACE_ROUTES: readonly string[] = [
   'POST /transactions/{transactionId}/restore',
   'GET /exchange-rates',
   'POST /exchange-rates',
+  'PUT /exchange-rates',
   'GET /recurring-rules',
   'POST /recurring-rules',
   'PUT /recurring-rules/{ruleId}',
