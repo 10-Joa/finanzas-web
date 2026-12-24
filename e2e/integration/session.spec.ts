@@ -1,20 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { Page, expect, test } from '@playwright/test';
-
-const PASSWORD = 'MiClave2026';
-
-const newEmail = () => `web-${crypto.randomUUID()}@example.com`;
-
-async function register(page: Page, email = newEmail()): Promise<string> {
-  await page.goto('/register');
-  await page.getByLabel('Nombre').fill('Ana');
-  await page.getByLabel('Correo').fill(email);
-  await page.getByLabel('Contraseña (mínimo 8 caracteres)').fill(PASSWORD);
-  await page.getByLabel('Repetir contraseña').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page).toHaveURL('/summary');
-  return email;
-}
+import { PASSWORD, linkFor, login, register } from './support';
 
 async function changePassword(page: Page, from: string, to: string): Promise<void> {
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
@@ -27,18 +12,13 @@ async function changePassword(page: Page, from: string, to: string): Promise<voi
   await expect(page.getByText('Contraseña cambiada.')).toBeVisible();
 }
 
-async function login(page: Page, email: string, password: string): Promise<void> {
-  await page.getByLabel('Correo').fill(email);
-  await page.getByLabel('Contraseña').fill(password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-}
-
 test('tres pestañas que renuevan a la vez no se expulsan entre sí', async ({ context, page }) => {
   const email = await register(page);
   const tabs = [page, await context.newPage(), await context.newPage()];
   for (let round = 0; round < 4; round++) {
     await Promise.all(tabs.map((tab) => tab.goto('/settings')));
-    for (const tab of tabs) await expect(tab.getByText(email)).toBeVisible();
+    for (const tab of tabs)
+      await expect(tab.getByRole('region', { name: 'Tu cuenta' })).toContainText(email);
   }
   // Cada una usa el access token que le pasó la última en renovar, también tras cerrarse todas las sesiones
   await changePassword(tabs[0], PASSWORD, 'Segunda2026');
@@ -72,7 +52,7 @@ test('si se pierde la respuesta al renovar, la sesión sigue', async ({ page }) 
     return route.continue();
   });
   await page.goto('/settings');
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tu cuenta' })).toContainText(email);
   expect(lost).toBe(1);
 });
 
@@ -84,14 +64,7 @@ test('recuperar la contraseña con el enlace del correo', async ({ browser, page
   await other.getByRole('button', { name: 'Enviar enlace' }).click();
   await expect(other.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
 
-  // Sin servidor de correo, el backend de pruebas escribe el mensaje en su log
-  const link = () => {
-    const log = readFileSync(process.env['API_LOG'] ?? '', 'utf8');
-    const mail = log.slice(Math.max(0, log.lastIndexOf(`para=${email}`)));
-    return /\/reset-password#token=[\w-]+/.exec(mail)?.[0] ?? '';
-  };
-  await expect.poll(link).toContain('token=');
-  const wanted = link();
+  const wanted = await linkFor(email, 'reset-password');
   await other.goto(wanted);
   await other.getByLabel('Nueva contraseña').fill('Recuperada2026');
   await other.getByLabel('Repetir contraseña').fill('Recuperada2026');

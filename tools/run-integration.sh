@@ -16,7 +16,7 @@ docker run -d --name "$NAME" -e POSTGRES_DB=finanzas -e POSTGRES_USER=finanzas -
 for _ in $(seq 60); do docker exec "$NAME" pg_isready -q -h 127.0.0.1 -U finanzas && break; sleep 0.5; done
 
 # FRONTEND_URL: el origen con el que se presenta jsdom. LOCAL_ENV_FILE: no lee el .env del backend, así que no envía correos
-LOCAL_ENV_FILE=ninguno EMAIL_VERIFICATION=false MAIL_ENABLED=false DB_PORT=$PG_PORT SERVER_PORT=$API_PORT \
+LOCAL_ENV_FILE=ninguno MAIL_ENABLED=false DB_PORT=$PG_PORT SERVER_PORT=$API_PORT \
   FRONTEND_URL=http://localhost:3000 RATE_LIMIT_MAX_REQUESTS=1000 RATE_LIMIT_MAX_REGISTRATIONS=1000 \
   JWT_PRIVATE_KEY_LOCATION="$TMP/private.pem" JWT_PUBLIC_KEY_LOCATION="$TMP/public.pem" \
   java -jar "$BACKEND_DIR"/build/libs/finanzas-api-*.jar > "$TMP/api.log" 2>&1 &

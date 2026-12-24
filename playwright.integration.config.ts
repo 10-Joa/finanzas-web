@@ -5,8 +5,9 @@ export default defineConfig({
   testDir: 'e2e/integration',
   fullyParallel: true,
   workers: 3,
+  timeout: 60_000, // un recorrido entero, con varias personas
   reporter: 'list',
-  use: { baseURL: 'http://localhost:3000', locale: 'es-PE' },
+  use: { baseURL: 'http://localhost:3000', locale: 'es-PE', actionTimeout: 8000 },
   webServer: {
     command:
       'npx ng serve --configuration production --port 3000 --proxy-config tools/proxy.integration.json',

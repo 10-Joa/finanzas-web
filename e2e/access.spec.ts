@@ -79,9 +79,15 @@ test('crear cuenta entra directamente y manda la zona horaria', async ({ page })
   const request = page.waitForRequest('**/auth/register');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   const body = (await request).postDataJSON() as Record<string, string>;
-  expect(Object.keys(body).sort()).toEqual(['email', 'name', 'password', 'timezone']);
+  expect(Object.keys(body).sort()).toEqual([
+    'baseCurrency',
+    'email',
+    'name',
+    'password',
+    'timezone',
+  ]);
   expect(body['timezone']).toBeTruthy();
-  await expect(page).toHaveURL('/summary');
+  await expect(page).toHaveURL('/welcome');
 });
 
 test('recuperar la contraseña y pedir otro enlace', async ({ page }) => {
@@ -136,7 +142,7 @@ test('cambiar la contraseña: el foco no sale del diálogo y la sesión sigue', 
     'POST /auth/login': ok({ ...TOKENS, refreshToken: 'r2' }),
   });
   await page.goto('/settings');
-  await expect(page.getByText(PERSON.email)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tu cuenta' })).toContainText(PERSON.email);
   const open = page.getByRole('button', { name: 'Cambiar contraseña' });
   await open.click();
   const dialog = page.getByRole('dialog', { name: 'Cambiar contraseña' });
