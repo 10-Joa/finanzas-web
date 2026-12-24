@@ -39,17 +39,21 @@ export class ApiError extends Error {
   }
 }
 
+export function networkError(): ApiError {
+  return new ApiError(
+    'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+    0,
+    NETWORK_ERROR,
+  );
+}
+
 /** Traduce la respuesta fallida. Es asíncrona porque una descarga (`blob`) trae el error dentro del archivo. */
 export async function toApiError(
   response: HttpErrorResponse,
   sentRequestId: string | null,
 ): Promise<ApiError> {
   if (response.status === 0) {
-    return new ApiError(
-      'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
-      0,
-      NETWORK_ERROR,
-    );
+    return networkError();
   }
   const problem = await readProblem(response.error);
   const requestId =

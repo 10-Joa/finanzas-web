@@ -1,4 +1,4 @@
-import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpContextToken, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { ApiError } from '../http/api-error';
@@ -8,10 +8,11 @@ import { Session } from './session';
 import { TokenRefresher } from './token-refresher';
 
 /**
- * No se renueva sola: el cuerpo lleva el refresh token y, tras renovar, ya sería el anterior. El servidor respondería
- * 204 y la sesión nueva quedaría abierta. Quien cierre sesión renueva antes si hace falta (F1).
+ * Para lo que cambia la sesión con el turno tomado (`Account`): cerrar sesión y cambiar la contraseña. El cuerpo de cerrar
+ * sesión lleva el refresh token y, tras renovar, ya sería el anterior: el servidor respondería 204 y la sesión nueva
+ * quedaría abierta.
  */
-const LOGOUT = '/auth/logout';
+export const NO_RENEWAL = new HttpContextToken<boolean>(() => false);
 
 /** Pone el token y, si el servidor dice que ya no sirve, renueva la sesión y repite la petición una vez. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -25,7 +26,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(withToken(req, sentToken)).pipe(
     catchError((error: unknown) => {
-      if (!isExpiredToken(error) || path === LOGOUT || !session.refreshToken()) {
+      if (!isExpiredToken(error) || req.context.get(NO_RENEWAL)) {
         return throwError(() => error);
       }
       const current = session.accessToken();
