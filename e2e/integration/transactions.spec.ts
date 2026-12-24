@@ -50,7 +50,7 @@ test('movimientos contra el servidor real', async ({ page }) => {
   await add(page);
   await amount(page).fill('900.01');
   await page.getByLabel('Cuenta', { exact: true }).selectOption('Banco');
-  await page.getByLabel('Categoría').selectOption({ index: 1 });
+  await page.getByLabel('Categoría', { exact: true }).selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('En «Banco» tienes S/ 900.00: no alcanza.')).toBeVisible();
   await page.getByRole('button', { name: 'Cancelar' }).click();
@@ -59,7 +59,7 @@ test('movimientos contra el servidor real', async ({ page }) => {
   await add(page);
   await amount(page).fill('10');
   await page.getByLabel('Cuenta', { exact: true }).selectOption('Dólares (USD)');
-  await page.getByLabel('Categoría').selectOption({ index: 1 });
+  await page.getByLabel('Categoría', { exact: true }).selectOption({ index: 1 });
   await page.getByLabel('Nota (opcional)').fill('Netflix');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('Escribe el tipo de cambio, como 3.74.')).toBeVisible();
@@ -72,7 +72,7 @@ test('movimientos contra el servidor real', async ({ page }) => {
   await amount(page).fill('10');
   await page.getByLabel('Cuenta', { exact: true }).selectOption('Dólares (USD)');
   await expect(page.getByLabel(/Tipo de cambio/)).toHaveValue('3.74');
-  await page.getByLabel('Categoría').selectOption({ index: 1 });
+  await page.getByLabel('Categoría', { exact: true }).selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText(/^Ya anotaste un egreso/)).toBeVisible();
   await page.getByRole('button', { name: 'Cancelar' }).click();
@@ -82,7 +82,7 @@ test('movimientos contra el servidor real', async ({ page }) => {
   await amount(page).fill('1');
   await page.getByLabel('Cuenta', { exact: true }).selectOption('Dólares (USD)');
   await page.getByLabel(/Tipo de cambio/).fill('3.80');
-  await page.getByLabel('Categoría').selectOption({ index: 1 });
+  await page.getByLabel('Categoría', { exact: true }).selectOption({ index: 1 });
   await save(page);
   await add(page);
   await page.getByLabel('Cuenta', { exact: true }).selectOption('Dólares (USD)');
@@ -93,7 +93,7 @@ test('movimientos contra el servidor real', async ({ page }) => {
   await add(page);
   await amount(page).fill('55');
   await page.getByLabel('Cuenta', { exact: true }).selectOption('Banco');
-  await page.getByLabel('Categoría').selectOption({ index: 1 });
+  await page.getByLabel('Categoría', { exact: true }).selectOption({ index: 1 });
   await page.getByLabel('Nota (opcional)').fill('Una sola vez');
   await page.route(
     '**/api/v1/transactions',
@@ -122,7 +122,7 @@ test('movimientos contra el servidor real', async ({ page }) => {
   await add(page);
   await amount(page).fill('41.30');
   await page.getByLabel('Cuenta', { exact: true }).selectOption('Banco');
-  await page.getByLabel('Categoría').selectOption('+ Crear categoría…');
+  await page.getByLabel('Categoría', { exact: true }).selectOption('+ Crear categoría…');
   await page.getByLabel('Nombre de la nueva categoría').fill('Recibos de casa');
   await page.getByLabel('Nota (opcional)').fill('Agua');
   await page.getByRole('checkbox', { name: /Pendiente/ }).check();
@@ -130,9 +130,8 @@ test('movimientos contra el servidor real', async ({ page }) => {
   const pending = page.getByRole('region', { name: 'Pendientes' });
   await expect(pending).toContainText('Agua');
   await expect(pending).toContainText('Recibos de casa');
-  await pending.getByRole('button', { name: /^Editar Agua/ }).click();
-  await page.getByRole('checkbox', { name: /Pendiente/ }).uncheck();
-  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await pending.getByRole('button', { name: /^Marcar como pagado: Agua/ }).click();
+  await expect(page.getByText('Marcado como pagado.')).toBeVisible();
   await expect(latest.filter({ hasText: 'Agua' })).toHaveCount(1);
   await expect(pending).toHaveCount(0);
 
@@ -146,6 +145,20 @@ test('movimientos contra el servidor real', async ({ page }) => {
   await expect(latest.filter({ hasText: 'Netflix' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Deshacer' }).click();
   await expect(latest.filter({ hasText: 'Netflix' })).toHaveCount(1);
+
+  // Egresos: pago de la tarjeta 100 + Banco 55 y 41.30 + dólares 37.40 y 3.80. Las transferencias propias no cuentan
+  await page.goto('/summary');
+  await expect(page.getByText('Egresos', { exact: true }).locator('..')).toContainText('237.50');
+  const bars = page.getByRole('region', { name: 'Gastos por categoría' });
+  await expect(bars.getByRole('listitem').filter({ hasText: 'Pago de tarjetas' })).toContainText(
+    '100.00',
+  );
+  await page.getByRole('link', { name: 'Ver por semanas' }).click();
+  await expect(page.getByText('Egresos', { exact: true }).locator('..')).toContainText('237.50');
+  await expect(page.getByRole('button', { name: /^Editar Una sola vez/ })).toBeVisible();
+  await expect(page.getByText('Pago de tarjeta', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Mes', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Semanas del mes' })).toContainText('237.50');
 
   // 900 − 55 + 76 − 41.30, y 100 − 10 − 1 − 20
   await page.goto('/accounts');

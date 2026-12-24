@@ -143,6 +143,9 @@ test('no deja gastar ni transferir lo que la cuenta no tiene', async ({ page }) 
     ['Transferir', /^Mueve dinero entre tus cuentas/],
   ] as const) {
     await expect(page.getByRole('radio', { name })).toHaveAttribute('title', help);
+    // Y al tocarlo, que en el celular no hay puntero
+    await page.getByRole('radio', { name }).check();
+    await expect(page.locator('.notice', { hasText: help })).toBeVisible();
   }
   await expectSound(page);
   await page.getByRole('radio', { name: 'Egreso' }).check();

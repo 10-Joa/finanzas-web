@@ -33,7 +33,7 @@ describe('Marco de la app', () => {
 
   it('abre el Resumen y pone el título de la página', async () => {
     const { root } = await open('/');
-    expect(root.querySelector('h1')?.textContent).toBe('Resumen');
+    expect(root.querySelector('main h1, h1')?.textContent).toMatch(/^[A-Z][a-z]+ \d{4}$/);
     expect(document.title).toBe('Resumen · Finanzas');
   });
 
