@@ -1,4 +1,5 @@
 import { Account, AccountBalance } from '../../shared/api/models';
+import { accountLabels } from '../../shared/format/account-names';
 import { amountText, parseAmount } from '../../shared/format/amounts';
 import { addMonths, usualDates } from './card-dates';
 import { overview } from './overview';
@@ -6,7 +7,7 @@ import { overview } from './overview';
 const account = (id: string, more: Partial<Account> = {}): Account => ({
   id,
   name: id,
-  type: 'BANK',
+  type: 'SAVINGS',
   currency: 'PEN',
   openingBalance: 0,
   archived: false,
@@ -15,7 +16,7 @@ const account = (id: string, more: Partial<Account> = {}): Account => ({
 const balance = (accountId: string, more: Partial<AccountBalance> = {}): AccountBalance => ({
   accountId,
   name: accountId,
-  type: 'BANK',
+  type: 'SAVINGS',
   currency: 'PEN',
   balance: 0,
   ...more,
@@ -80,4 +81,22 @@ it('un monto se puede volver a editar sin que cambie', () => {
   expect(amountText(1500.5, 'PEN')).toBe('1,500.50');
   expect(parseAmount(amountText(1234567.89, 'USD'))).toBe(1234567.89);
   expect(amountText(undefined, 'PEN')).toBe('');
+});
+
+it('nombra con su tipo y moneda solo a las que se llaman igual', () => {
+  const labels = accountLabels(
+    [
+      account('a', { name: 'Interbank' }),
+      account('b', { name: 'INTERBANK', type: 'CREDIT_CARD' }),
+      account('c', { name: 'Interbank', type: 'CUSTOM', customTypeId: 't', currency: 'USD' }),
+      account('d', { name: 'Billetera', type: 'CASH' }),
+    ],
+    [{ id: 't', name: 'Inversión' }],
+  );
+  expect([...labels.values()]).toEqual([
+    'Interbank (Cuenta de ahorro PEN)',
+    'INTERBANK (Tarjeta de crédito PEN)',
+    'Interbank (Inversión USD)',
+    'Billetera',
+  ]);
 });

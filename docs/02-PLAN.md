@@ -9,7 +9,7 @@
 | F0 | Fundación | **Hecho** (`03-ARQUITECTURA.md`, ADR 0001 a 0003) |
 | F1 | Acceso | **Hecho** (`03-ARQUITECTURA.md`, secciones 6 y 7, ADR 0004) |
 | F2 | Espacios y ajustes | **Hecho** (`03-ARQUITECTURA.md`, sección 8, ADR 0005) |
-| F3 | Cuentas y categorías | **Hecho** (`03-ARQUITECTURA.md`, sección 9, ADR 0006) |
+| F3 | Cuentas y categorías | **Hecho** (`03-ARQUITECTURA.md`, sección 9, ADR 0006 y 0007) |
 | F4 | Movimientos, Semana y Resumen | **Siguiente** |
 | F5 | Recurrentes y cuotas | Pendiente |
 | F6 | Proyectos | Pendiente |
@@ -38,6 +38,8 @@ Configura tu espacio, Tus espacios, Ajustes (espacio, miembros, módulos, cuenta
 
 Cuentas, Nueva cuenta y Estado de cuenta de tarjeta. Sin diseño previo: editar, archivar, reactivar o borrar una cuenta con sus movimientos, y Categorías (dentro de Ajustes). Diferencias con las pantallas: «Pagar» y «+ Compra» llegan en F4; en una tarjeta el saldo inicial se llama «Deuda actual» y se escribe en positivo; cada tarjeta tiene su botón «Estado de cuenta».
 
+**F3B (hecho):** los tipos son Efectivo, Cuenta de ahorro y Tarjeta de crédito, sin «Banco»; cada quien crea los suyos desde el formulario de la cuenta. El mismo nombre vale con otro tipo u otra moneda.
+
 ### F4 · Movimientos, Semana y Resumen
 
 - **Pantallas:** Nuevo movimiento (web), Registro rápido (móvil), Editar movimiento, Semana (web y agenda), Resumen (web y móvil).
@@ -45,6 +47,7 @@ Cuentas, Nueva cuenta y Estado de cuenta de tarjeta. Sin diseño previo: editar,
 - **Cuidado:** una `Idempotency-Key` por intento de guardado; tipo de cambio editable; aviso de posible duplicado; deshacer al borrar (`restore`). La cola sin conexión se diseña aquí y se completa con la PWA en F10.
 - **Sustituye** la página provisional `/transactions/new`.
 - **Añade** «Pagar» y «+ Compra» en cada tarjeta de Cuentas.
+- **Al elegir una cuenta**, usa `accountLabels()`: puede haber dos con el mismo nombre.
 
 ### F5 · Recurrentes y cuotas
 

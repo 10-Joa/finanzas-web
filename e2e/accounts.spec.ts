@@ -1,7 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 import { WORKSPACE, expectSound, ok, problem, signedIn } from './support';
 
-const BASE = { type: 'BANK', currency: 'PEN', openingBalance: 0, archived: false };
+const BASE = { type: 'SAVINGS', currency: 'PEN', openingBalance: 0, archived: false };
 const ACCOUNTS = [
   { ...BASE, id: 'a-1', name: 'Efectivo', type: 'CASH', openingBalance: 200 },
   { ...BASE, id: 'a-2', name: 'Interbank' },
@@ -96,8 +96,8 @@ test('crear una tarjeta: la deuda se escribe en positivo', async ({ page }) => {
   await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
   await expect(page.getByLabel('Saldo inicial')).toBeVisible();
   await expect(page.getByLabel(/Límite/)).toHaveCount(0);
-  await page.getByLabel('Nombre').fill(' Amex ');
-  await page.getByLabel('Tipo').selectOption('CREDIT_CARD');
+  await page.getByLabel('Nombre', { exact: true }).fill(' Amex ');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('CREDIT_CARD');
   await page.getByLabel('Deuda actual').fill('1,250.40');
   await page.getByLabel(/Límite/).fill('5000');
   await page.getByLabel(/Día de corte/).fill('40');
@@ -126,7 +126,7 @@ test('editar sin tocar el saldo no lo envía', async ({ page }) => {
   await page.goto('/accounts');
   await page.getByRole('button', { name: 'Editar Visa BCP' }).click();
   await expect(page.getByLabel('Deuda inicial')).toHaveValue('850.00');
-  await page.getByLabel('Nombre').fill('Visa');
+  await page.getByLabel('Nombre', { exact: true }).fill('Visa');
   const request = sent(page, 'PUT', '/accounts/c-1');
   await page.getByRole('button', { name: 'Guardar' }).click();
   expect((await request).postDataJSON()).toEqual({
@@ -145,9 +145,12 @@ test.describe('el nombre es de una cuenta archivada', () => {
     await signedIn(page, { ...DATA, 'POST /accounts': TAKEN, ...more });
     await page.goto('/accounts');
     await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
-    await page.getByLabel('Nombre').fill('bcp VIEJO');
+    await page.getByLabel('Nombre', { exact: true }).fill('bcp VIEJO');
+    await page.getByLabel('Tipo', { exact: true }).selectOption('SAVINGS');
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await expect(page.getByText('Ya tienes «BCP viejo», pero está archivada')).toBeVisible();
+    await expect(
+      page.getByText('Ya tienes «BCP viejo» de ese tipo y moneda, pero está archivada'),
+    ).toBeVisible();
   };
 
   test('se puede reactivar', async ({ page }) => {
@@ -161,11 +164,17 @@ test.describe('el nombre es de una cuenta archivada', () => {
 
   test('se puede usar otro nombre', async ({ page }) => {
     await tryName(page);
-    await page.getByLabel('Nombre').fill('BCP 2');
+    await page.getByLabel('Nombre', { exact: true }).fill('BCP 2');
     await expect(page.getByRole('button', { name: 'Reactivarla' })).toHaveCount(0);
     await page.route('**/api/v1/accounts', ok({}, 201));
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
     await expect(page.getByText('«BCP 2» está lista.')).toBeVisible();
+  });
+
+  test('cambiar el tipo también vale: el aviso desaparece', async ({ page }) => {
+    await tryName(page);
+    await page.getByLabel('Tipo', { exact: true }).selectOption('CREDIT_CARD');
+    await expect(page.getByRole('button', { name: 'Reactivarla' })).toHaveCount(0);
   });
 
   test('se puede borrar la vieja con todo y seguir creando', async ({ page }) => {
@@ -181,7 +190,7 @@ test.describe('el nombre es de una cuenta archivada', () => {
     await page.getByRole('button', { name: 'Borrar la cuenta y 12 movimientos' }).click();
     expect((await request).url()).toContain('withTransactions=true');
     await expect(page.getByRole('dialog')).toHaveCount(1);
-    await expect(page.getByLabel('Nombre')).toHaveValue('bcp VIEJO');
+    await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('bcp VIEJO');
     await page.route('**/api/v1/accounts', ok({}, 201));
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
     await expect(page.getByText('«bcp VIEJO» está lista.')).toBeVisible();
@@ -296,4 +305,112 @@ test('estado de cuenta: propone las fechas de siempre y guarda el mes', async ({
     statementAmount: 850,
   });
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test.describe('tipos de cuenta propios', () => {
+  const BOX = { id: 't-1', name: 'Caja' };
+  const TYPED = {
+    'GET /accounts': ok([
+      { ...BASE, id: 'a-1', name: 'Interbank' },
+      { ...BASE, id: 'a-2', name: 'Interbank', type: 'CUSTOM', customTypeId: 't-1' },
+    ]),
+    'GET /accounts/balances': ok([
+      { accountId: 'a-1', balance: 10, balanceBase: 10 },
+      { accountId: 'a-2', balance: 20, balanceBase: 20 },
+    ]),
+    'GET /account-types': ok([BOX]),
+  };
+
+  test('se crea al crear la cuenta y, si la cuenta falla, no se repite', async ({ page }) => {
+    let created = 0;
+    await signedIn(page, {
+      ...DATA,
+      'POST /account-types': (route: Parameters<ReturnType<typeof ok>>[0]) => {
+        created++;
+        return ok({ id: 't-9', name: 'Inversión' }, 201)(route);
+      },
+      'POST /accounts': TAKEN,
+    });
+    await page.goto('/accounts');
+    await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
+    await page.getByLabel('Nombre', { exact: true }).fill('Fondo');
+    await page.getByLabel('Tipo', { exact: true }).selectOption('+ Crear tipo…');
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await expect(page.getByText('Escribe el nombre del tipo.')).toBeVisible();
+    await expectSound(page);
+    await page.getByLabel('Nombre del nuevo tipo').fill(' Inversión ');
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await expect(page.getByText('Ya existe una cuenta con ese nombre')).toBeVisible();
+    await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('t-9');
+    await page.getByLabel('Nombre', { exact: true }).fill('Fondo 2');
+    await page.route('**/api/v1/accounts', ok({}, 201));
+    const request = sent(page, 'POST', '/accounts');
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    expect((await request).postDataJSON()).toEqual({
+      name: 'Fondo 2',
+      type: 'CUSTOM',
+      customTypeId: 't-9',
+      currency: 'PEN',
+      openingBalance: 0,
+    });
+    expect(created).toBe(1);
+  });
+
+  test('si el nombre del tipo ya existe, lo dice en su campo', async ({ page }) => {
+    await signedIn(page, {
+      ...TYPED,
+      'POST /account-types': problem(422, 'ACCOUNT_TYPE_NAME_TAKEN', 'Ya existe un tipo así'),
+    });
+    await page.goto('/accounts');
+    await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
+    await page.getByLabel('Nombre', { exact: true }).fill('Fondo');
+    await page.getByLabel('Tipo', { exact: true }).selectOption('+ Crear tipo…');
+    await page.getByLabel('Nombre del nuevo tipo').fill('caja');
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await expect(page.getByLabel('Nombre del nuevo tipo')).toHaveAccessibleDescription(
+      'Ya existe un tipo así',
+    );
+  });
+
+  test('dos cuentas con el mismo nombre se distinguen al editar y al eliminar', async ({
+    page,
+  }) => {
+    await signedIn(page, {
+      ...TYPED,
+      'GET /accounts/a-2/deletion-preview': ok({
+        transactions: 1,
+        affectedAccounts: [{ accountId: 'a-1', name: 'Interbank', currency: 'PEN', change: 5 }],
+      }),
+    });
+    await page.goto('/accounts');
+    await page.getByRole('button', { name: 'Editar Interbank, Caja' }).click();
+    await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('t-1');
+    await page.getByRole('button', { name: 'Eliminar' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Eliminar «Interbank (Caja PEN)»' }),
+    ).toBeVisible();
+    await page.getByRole('radio', { name: /Borrarla con sus movimientos/ }).check();
+    await expect(dialog(page)).toContainText('Interbank (Cuenta de ahorro PEN): +S/ 5.00');
+  });
+
+  test('se renombran, y no se borran si están en uso', async ({ page }) => {
+    await signedIn(page, {
+      ...TYPED,
+      'PUT /account-types/t-1': ok({ ...BOX, name: 'Cofre' }),
+      'DELETE /account-types/t-1': problem(409, 'ACCOUNT_TYPE_IN_USE', 'Hay cuentas de este tipo'),
+    });
+    await page.goto('/accounts');
+    await page.getByText('Tipos de cuenta que creaste (1)').click();
+    await expect(page.getByText('1 cuenta', { exact: true })).toBeVisible();
+    await expectSound(page);
+    await page.getByRole('button', { name: 'Cambiar nombre del tipo Caja' }).click();
+    await page.getByLabel('Nombre', { exact: true }).fill('Cofre');
+    const request = sent(page, 'PUT', '/account-types/t-1');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    expect((await request).postDataJSON()).toEqual({ name: 'Cofre' });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Borrar el tipo Caja' }).click();
+    await dialog(page).getByRole('button', { name: 'Borrar', exact: true }).click();
+    await expect(dialog(page).getByText('Hay cuentas de este tipo')).toBeVisible();
+  });
 });

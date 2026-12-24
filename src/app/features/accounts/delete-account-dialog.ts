@@ -12,6 +12,12 @@ import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
 import { LoadState } from '../../shared/ui/load-state';
 import { Toaster } from '../../shared/ui/toast';
 
+export interface DeleteAccountData {
+  account: Account;
+  /** Cómo nombrar cada cuenta: con su tipo y moneda si otra se llama igual. */
+  labels: ReadonlyMap<string, string>;
+}
+
 /**
  * Archivar una cuenta o borrarla con todos sus movimientos. Lo segundo no se deshace y es solo del dueño, así que antes se
  * ve qué cambia. Se cierra con `'purged'` si su nombre quedó libre.
@@ -21,7 +27,7 @@ import { Toaster } from '../../shared/ui/toast';
   imports: [DialogFrame, ErrorMessage, LoadState, MoneyPipe],
   template: `
     <app-dialog-frame
-      [heading]="(account.archived ? 'Borrar «' : 'Eliminar «') + account.name + '»'"
+      [heading]="(account.archived ? 'Borrar «' : 'Eliminar «') + label + '»'"
       [busy]="busy()"
     >
       <div class="form">
@@ -78,7 +84,7 @@ import { Toaster } from '../../shared/ui/toast';
                 <ul>
                   @for (other of preview.value().affectedAccounts; track other.accountId) {
                     <li>
-                      {{ other.name }}:
+                      {{ labels.get(other.accountId) ?? other.name }}:
                       <strong>{{ other.change | money: other.currency : { signed: true } }}</strong>
                     </li>
                   }
@@ -167,7 +173,10 @@ export class DeleteAccountDialog {
   private readonly dialog = inject<DialogRef<'purged' | 'archived'>>(DialogRef);
   private readonly toaster = inject(Toaster);
   protected readonly active = inject(ActiveWorkspace);
-  protected readonly account = inject<Account>(DIALOG_DATA);
+  private readonly data = inject<DeleteAccountData>(DIALOG_DATA);
+  protected readonly account = this.data.account;
+  protected readonly labels = this.data.labels;
+  protected readonly label = this.labels.get(this.account.id) ?? this.account.name;
   protected readonly everything = signal(this.account.archived);
   protected readonly busy = signal(false);
   protected readonly error = signal<DisplayableError | null>(null);
@@ -207,7 +216,7 @@ export class DeleteAccountDialog {
         return;
       }
       const purged = await this.send();
-      const name = `«${this.account.name}»`;
+      const name = `«${this.label}»`;
       this.toaster.show(purged ? `Borraste ${name}.` : `${name} está archivada.`);
       this.dialog.close(purged ? 'purged' : 'archived');
     } catch (error) {

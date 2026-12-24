@@ -114,4 +114,6 @@ Ejemplo completo: `features/access/login-page.ts`.
 - **Saldo inicial sin tocar:** no se envía, y el servidor conserva el suyo.
 - **Montos en formularios:** `optionalAmount` valida y `amountText` vuelve a mostrar el monto guardado.
 - **Eliminar:** `delete-account-dialog.ts` ofrece archivar o borrar con los movimientos, y vuelve a contarlos justo antes (ADR 0006).
+- **Tipos de cuenta:** en la lista del formulario, los de la app van por su código y los propios por su id. «+ Crear tipo…» lo crea al guardar y lo deja elegido: si la cuenta falla, no se crea dos veces.
+- **Mismo nombre:** dos cuentas pueden llamarse igual. Donde solo se ve el nombre se usa `accountLabels()`, que añade tipo y moneda a las repetidas (ADR 0007).
 - **Categorías:** un solo nivel. `categoryTree()` pone en el primero a la que perdió a su categoría, para que no desaparezca de la lista.

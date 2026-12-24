@@ -8,7 +8,7 @@ import { AccountType } from './account-type';
  */
 export const ACCOUNT_TYPE: AccountType[] = [
   'CASH',
-  'BANK',
   'SAVINGS',
-  'CREDIT_CARD'
+  'CREDIT_CARD',
+  'CUSTOM'
 ];

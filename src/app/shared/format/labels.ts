@@ -13,9 +13,8 @@ export const MODULE_LABELS: Record<ModuleName, string> = {
   REPORTS: 'Reportes',
 };
 
-export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+export const ACCOUNT_TYPE_LABELS: Record<Exclude<AccountType, 'CUSTOM'>, string> = {
   CASH: 'Efectivo',
-  BANK: 'Banco',
-  SAVINGS: 'Ahorro',
+  SAVINGS: 'Cuenta de ahorro',
   CREDIT_CARD: 'Tarjeta de crédito',
 };

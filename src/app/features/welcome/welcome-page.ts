@@ -10,7 +10,7 @@ import { SpaceData, SpaceFields, spaceData, spaceRules } from '../../core/worksp
 import { Workspaces } from '../../core/workspace/workspaces';
 import { Api } from '../../shared/api/api';
 import { createAccount } from '../../shared/api/functions';
-import { AccountInput, AccountType } from '../../shared/api/models';
+import { AccountInput } from '../../shared/api/models';
 import { parseAmount } from '../../shared/format/amounts';
 import { ACCOUNT_TYPE_LABELS } from '../../shared/format/labels';
 import { ErrorMessage } from '../../shared/ui/error-message';
@@ -18,9 +18,12 @@ import { Control, Field } from '../../shared/ui/field';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SubmitButton } from '../../shared/ui/submit-button';
 
+/** Las tarjetas y los tipos propios se crean en Cuentas. */
+type FirstType = 'CASH' | 'SAVINGS';
+
 interface FirstSteps extends SpaceData {
   accountName: string;
-  accountType: AccountType;
+  accountType: FirstType;
   openingBalance: string;
 }
 
@@ -84,7 +87,7 @@ export class WelcomePage {
   readonly returnUrl = input<string>();
 
   /** Las tarjetas piden más datos: se crean en Cuentas. */
-  protected readonly accountTypes: readonly AccountType[] = ['CASH', 'BANK', 'SAVINGS'];
+  protected readonly accountTypes: readonly FirstType[] = ['CASH', 'SAVINGS'];
   protected readonly typeLabels = ACCOUNT_TYPE_LABELS;
   protected readonly initial = spaceData(this.workspace ?? undefined);
 

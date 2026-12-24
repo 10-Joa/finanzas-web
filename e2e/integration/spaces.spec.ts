@@ -18,13 +18,13 @@ test('de cuenta nueva a compartir un espacio, y salir de él', async ({
   await page.getByLabel('Moneda base').selectOption('USD');
   await page.getByRole('radio', { name: 'Al comprar' }).check();
   await page.getByLabel(/^Tu primera cuenta/).fill('Mi banco');
-  await page.getByLabel('Tipo de cuenta').selectOption('BANK');
+  await page.getByLabel('Tipo de cuenta').selectOption('SAVINGS');
   await page.getByLabel('Saldo inicial (USD)').fill('1,500.50');
   const created = page.waitForResponse('**/api/v1/accounts');
   await page.getByRole('button', { name: 'Empezar' }).click();
   expect(await (await created).json()).toMatchObject({
     name: 'Mi banco',
-    type: 'BANK',
+    type: 'SAVINGS',
     currency: 'USD',
     openingBalance: 1500.5,
   });

@@ -7,7 +7,7 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
 
   const create = async (name: string, amount: string) => {
     await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
-    await page.getByLabel('Nombre').fill(name);
+    await page.getByLabel('Nombre', { exact: true }).fill(name);
     await page.getByLabel('Saldo inicial').fill(amount);
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
   };
@@ -18,8 +18,8 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
 
   // Una tarjeta con su deuda y el estado de cuenta de este mes
   await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
-  await page.getByLabel('Nombre').fill('Visa');
-  await page.getByLabel('Tipo').selectOption('CREDIT_CARD');
+  await page.getByLabel('Nombre', { exact: true }).fill('Visa');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('CREDIT_CARD');
   await page.getByLabel('Deuda actual').fill('850');
   await page.getByLabel(/Límite/).fill('1000');
   await page.getByLabel(/Día de corte/).fill('20');
@@ -74,6 +74,24 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
   await expect(money.getByRole('listitem').filter({ hasText: 'Total' })).toContainText('550.25');
   await expect(page.getByText(/^Archivadas/)).toHaveCount(0);
 
+  // El mismo nombre con un tipo propio, y sin él ya no se puede repetir
+  await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Interbank');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('+ Crear tipo…');
+  await page.getByLabel('Nombre del nuevo tipo').fill('Inversión');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page.getByRole('button', { name: 'Editar Interbank, Inversión' })).toBeVisible();
+  await create('INTERBANK', '1');
+  await expect(page.getByText('Ya existe una cuenta con ese nombre, tipo y moneda')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: 'Editar Interbank, Inversión' }).click();
+  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Borrar', exact: true }).click();
+  await page.getByText('Tipos de cuenta que creaste (1)').click();
+  await page.getByRole('button', { name: 'Borrar el tipo Inversión' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Borrar', exact: true }).click();
+  await expect(page.getByText(/Tipos de cuenta que creaste/)).toHaveCount(0);
+
   // Categorías
   await page.goto('/settings/categories');
   for (const [name, parent] of [
@@ -81,7 +99,7 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
     ['Veterinario', 'Mascotas'],
   ]) {
     await page.getByRole('button', { name: '+ Nueva categoría' }).click();
-    await page.getByLabel('Nombre').fill(name);
+    await page.getByLabel('Nombre', { exact: true }).fill(name);
     if (parent) await page.getByLabel('Dentro de').selectOption(parent);
     await page.getByRole('button', { name: 'Crear categoría' }).click();
     await expect(page.getByRole('button', { name: `Editar ${name}` })).toBeVisible();
