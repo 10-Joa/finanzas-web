@@ -54,6 +54,7 @@ export async function api(page: Page, answers: Record<string, Answer> = {}): Pro
     'GET /workspaces/w-1/invitations': ok([]),
     'GET /accounts': ok([]),
     'GET /accounts/balances': ok([]),
+    'GET /account-types': ok([]),
     'GET /categories': ok([]),
     ...answers,
   };
