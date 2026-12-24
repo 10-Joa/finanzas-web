@@ -10,6 +10,9 @@ const TITLE_ID = 'dialog-title';
 /** Para abrir un formulario en un diálogo: `dialog.open(MiDialogo, FORM_DIALOG)`. */
 export const FORM_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'input' };
 
+/** Para un diálogo que no empieza por un campo. */
+export const PLAIN_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'first-tabbable' };
+
 /** Marco de los diálogos: título, cerrar y contenido. `Dialog` del CDK atrapa el foco y lo devuelve al cerrar. */
 @Component({
   selector: 'app-dialog-frame',
@@ -41,7 +44,9 @@ export const FORM_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'input' };
       margin-block-end: var(--space-4);
     }
     h2 {
+      min-inline-size: 0;
       font-size: var(--text-h1);
+      overflow-wrap: anywhere;
     }
     header button {
       inline-size: var(--touch);

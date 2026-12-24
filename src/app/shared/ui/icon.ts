@@ -15,6 +15,7 @@ const PATHS = {
   alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
   chevron: 'M9 6l6 6-6 6',
   close: 'M7 7l10 10M17 7L7 17',
+  switch: 'M8 10l4-4 4 4M8 14l4 4 4-4',
 } as const;
 
 export type IconName = keyof typeof PATHS;
