@@ -1,16 +1,63 @@
 import { Routes } from '@angular/router';
+import { guestGuard, sessionGuard } from './core/auth/guards';
+import { AccessLayout } from './core/layout/access-layout';
 import { Shell } from './core/layout/shell';
 
 /**
  * Rutas en inglés, como las que ya usan los correos (`/verify-email`, `/reset-password`, `/invitations`).
- * Las de acceso (F1 y F2) van fuera de `Shell`, que es el marco con menú.
+ * Las de acceso van fuera de `Shell`, que es el marco con menú.
  */
 export const routes: Routes = [
+  // La primera: si no, «/» entraría en la rama de acceso, que también tiene la ruta vacía, y su guarda volvería aquí
+  { path: '', pathMatch: 'full', redirectTo: 'summary' },
+  {
+    path: '',
+    component: AccessLayout,
+    canActivate: [guestGuard],
+    data: { guestsOnly: true },
+    children: [
+      {
+        path: 'login',
+        title: 'Entrar',
+        loadComponent: () => import('./features/access/login-page').then((m) => m.LoginPage),
+      },
+      {
+        path: 'register',
+        title: 'Crear cuenta',
+        loadComponent: () => import('./features/access/register-page').then((m) => m.RegisterPage),
+      },
+      {
+        path: 'forgot-password',
+        title: 'Recuperar contraseña',
+        loadComponent: () =>
+          import('./features/access/forgot-password-page').then((m) => m.ForgotPasswordPage),
+      },
+    ],
+  },
+  {
+    // Con sesión o sin ella: el enlace llega por correo
+    path: '',
+    component: AccessLayout,
+    children: [
+      {
+        path: 'reset-password',
+        title: 'Nueva contraseña',
+        loadComponent: () =>
+          import('./features/access/reset-password-page').then((m) => m.ResetPasswordPage),
+      },
+      {
+        path: 'unavailable',
+        title: 'Sin conexión',
+        loadComponent: () =>
+          import('./features/unavailable/unavailable-page').then((m) => m.UnavailablePage),
+      },
+    ],
+  },
   {
     path: '',
     component: Shell,
+    canActivate: [sessionGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'summary' },
       {
         path: 'summary',
         title: 'Resumen',

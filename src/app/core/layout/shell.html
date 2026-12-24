@@ -1,9 +1,5 @@
 <button type="button" class="skip-link btn" (click)="focusContent()">Saltar al contenido</button>
 
-@if (loading.active()) {
-  <div class="loading-bar" role="progressbar" aria-label="Cargando"></div>
-}
-
 <nav class="side" aria-label="Secciones">
   <span class="brand">Finanzas</span>
   @for (item of navigation.items(); track item.path) {

@@ -1,9 +1,10 @@
-import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, skip } from 'rxjs';
 import { Icon } from '../../shared/ui/icon';
-import { LoadingTracker } from '../http/loading-tracker';
+import { loginUrl } from '../auth/guards';
+import { Session } from '../auth/session';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { Navigation } from './navigation';
 
@@ -18,7 +19,7 @@ export class Shell {
   private readonly router = inject(Router);
   protected readonly navigation = inject(Navigation);
   protected readonly workspace = inject(ActiveWorkspace);
-  protected readonly loading = inject(LoadingTracker);
+  private readonly session = inject(Session);
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
 
   private readonly path$ = this.router.events.pipe(
@@ -37,6 +38,13 @@ export class Shell {
   );
 
   constructor() {
+    // La sesión terminó, aquí o en otra pestaña. Si la cerró la persona no se guarda dónde estaba
+    effect(() => {
+      if (!this.session.active()) {
+        const from = this.session.closedBy() === 'server' ? this.router.url : null;
+        void this.router.navigateByUrl(loginUrl(this.router, from));
+      }
+    });
     // Al cambiar de página el foco va al contenido: con teclado o lector de pantalla no se repite el menú
     this.path$
       .pipe(skip(this.router.navigated ? 0 : 1), takeUntilDestroyed())

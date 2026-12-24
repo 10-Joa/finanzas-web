@@ -24,25 +24,6 @@ main {
   }
 }
 
-.loading-bar {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 20;
-  block-size: 3px;
-  background: var(--color-primary);
-  transform-origin: left;
-  animation: loading 1.2s ease-in-out infinite;
-}
-
-@keyframes loading {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 nav a {
   color: var(--color-text-muted);
   text-decoration: none;
