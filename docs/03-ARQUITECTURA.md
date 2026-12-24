@@ -22,6 +22,9 @@ src/app
 | Dinero | `{{ monto \| money: moneda }}`. La moneda siempre es explícita: la de la cuenta o la base del espacio |
 | Fechas | `{{ fecha \| businessDate }}` y `todayIn(zona)`. Nunca `new Date('YYYY-MM-DD')` |
 | Dato que el API omite | «—», nunca 0 |
+| Formularios | `apiForm()` y `<app-field>` (sección 7). Nunca un `<input>` suelto |
+| Diálogos | `Dialog` del CDK con `FORM_DIALOG` y `<app-dialog-frame>` |
+| Avisos | `Toaster` si salió bien. Un fallo se queda junto a lo que falló |
 | Colores y medidas | Solo variables de `styles/_tokens.scss` |
 | Botones y tarjetas | Clases `.btn`, `.btn-primary` y `.card` sobre elementos nativos |
 | Accesibilidad | Un `h1` por página, controles de 44 px o más, y nada que se distinga solo por el color |
@@ -34,7 +37,7 @@ Los interceptores solo actúan sobre `API_URL`: **el token nunca sale hacia otro
 | Orden | Interceptor | Qué hace |
 |---|---|---|
 | 1 | `loading` | Barra de carga. `SILENT` la evita |
-| 2 | `auth` | Pone el token. Ante `AUTH_TOKEN_INVALID` renueva una vez y repite la petición |
+| 2 | `auth` | Pone el token. Ante `AUTH_TOKEN_INVALID` renueva una vez y repite la petición. `NO_RENEWAL` lo evita |
 | 3 | `retry` | Repite solo lecturas, hasta dos veces, ante un fallo de red o 502, 503 y 504 |
 | 4 | `requestId` | Un UUID por intento |
 | 5 | `workspace` | `X-Workspace-Id`, solo en las operaciones que lo piden |
@@ -44,9 +47,10 @@ Qué rutas son públicas y cuáles piden espacio **sale del contrato** (`contrac
 
 **Renovación (`TokenRefresher`).** El backend toma un refresh token usado dos veces por un robo y cierra todas las sesiones. Por eso:
 
+- Las pestañas renuevan por turnos y la que renueva pasa el token a las demás (sección 6).
 - Todas las peticiones en espera comparten una sola renovación, que termina aunque la pantalla que la pidió se cierre.
 - Una petición que llega tarde usa el token ya renovado.
-- Nunca se repite sola si falla. Sin red, la sesión se conserva; si el servidor la rechaza, se cierra.
+- Si no hay respuesta se repite dos veces, siempre dentro de los 60 s que acepta el backend. Sin red, la sesión se conserva; si el servidor la rechaza, se cierra.
 - Si la persona cierra sesión mientras tanto, la respuesta se descarta.
 
 ## 4. Cliente generado
@@ -57,4 +61,29 @@ Qué rutas son públicas y cuáles piden espacio **sale del contrato** (`contrac
 
 `core/layout/navigation.ts` define las secciones y su módulo. La barra lateral y el riel son el mismo elemento con otro CSS. En el celular van Resumen, Semana, Metas y «Más»; si el espacio no usa Metas, Cuentas toma su lugar.
 
-Mientras no hay espacio activo se muestra todo. Desde F2 siempre lo habrá dentro del marco.
+Sin espacio activo (quien salió de todos) se muestra todo.
+
+## 6. Sesión
+
+| Pieza (`core/auth`) | Qué hace |
+|---|---|
+| `Session` | Quién está y su access token. Avisa a las demás pestañas |
+| `RefreshTokenStore` | `localStorage`; en memoria si el navegador lo bloquea |
+| `SessionLock` | Turno entre pestañas para lo que cambia el refresh token |
+| `SessionStarter` | Al abrir la app: renueva, pide los espacios y elige uno |
+| `Account` | Entrar, crear cuenta, cambiar la contraseña y cerrar sesión |
+| `guards.ts` | `sessionGuard` y `guestGuard` |
+
+- **Páginas con menú:** dentro de `Shell`, que lleva a Entrar en cuanto la sesión termina. **Páginas sin menú:** dentro de `AccessLayout`.
+- Si no se puede comprobar la sesión (sin red), se muestra «No pudimos conectar» sin cambiar la dirección ni cerrar la sesión.
+- Al cerrarse la sesión se vacían la persona y el espacio. **Un servicio que guarde datos en memoria debe vaciarse también.**
+
+## 7. Formularios
+
+`apiForm({ initial, rules, send, fieldOfCode })` (`core/forms`) usa los formularios con signals de Angular y añade lo común:
+
+- Los errores del servidor vuelven a su campo (`errors[].field`, o `fieldOfCode` para un código del catálogo). Lo demás va a `form.error()`.
+- El error de un campo aparece al salir de él si se escribió algo, o al intentar enviar; entonces el foco va al primero.
+- Un 429 bloquea el envío y el botón cuenta lo que falta.
+
+Ejemplo completo: `features/access/login-page.ts`.

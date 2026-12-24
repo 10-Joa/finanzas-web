@@ -7,8 +7,8 @@
 | Paso | Contenido | Estado |
 |---|---|---|
 | F0 | Fundación | **Hecho** (`03-ARQUITECTURA.md`, ADR 0001 a 0003) |
-| F1 | Acceso | **Siguiente** |
-| F2 | Espacios y ajustes | Pendiente |
+| F1 | Acceso | **Hecho** (`03-ARQUITECTURA.md`, secciones 6 y 7, ADR 0004) |
+| F2 | Espacios y ajustes | **Siguiente** |
 | F3 | Cuentas y categorías | Pendiente |
 | F4 | Movimientos, Semana y Resumen | Pendiente |
 | F5 | Recurrentes y cuotas | Pendiente |
@@ -24,30 +24,16 @@ F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar
 
 ### F0 · Fundación (hecho)
 
-Cliente generado desde el contrato, interceptores (sesión, espacio, trazabilidad, errores, reintentos, barra de carga), dinero y fechas, tokens de diseño, menú en tres tamaños, pruebas y CI. Las secciones son páginas provisionales y **no hay sesión todavía**: el menú se ve entero.
+Cliente generado desde el contrato, interceptores (sesión, espacio, trazabilidad, errores, reintentos, barra de carga), dinero y fechas, tokens de diseño, menú en tres tamaños, pruebas y CI. Las secciones son páginas provisionales y no había sesión todavía.
 
-### F1 · Acceso
+### F1 · Acceso (hecho)
 
-- **Pantallas:** Login, Crear cuenta, Recuperar contraseña, Revisa tu correo, Nueva contraseña (`/reset-password#token=`), Cambiar contraseña (diálogo).
-- **Piezas:** marco sin menú; guardas (con sesión y sin sesión, recordando a dónde se iba); campo de formulario con etiqueta, ayuda y error (`ApiError.messageFor`); primer diálogo, con `@angular/cdk` (instalarlo aquí); aviso breve de «guardado».
-- **Al abrir la app** con un token guardado: `GET /me` y `GET /workspaces`, y elegir el espacio.
-- **Decisión: dónde guardar el refresh token.** Propuesta: `localStorage`, con un bloqueo entre pestañas (`navigator.locks`) al renovar y releyendo el token después de obtenerlo.
-  - `sessionStorage` no sirve: duplicar una pestaña copia el token y dos usos cierran todas las sesiones.
-  - `IndexedDB` está igual de expuesto a un script malicioso y complica el código.
-  - La cookie `HttpOnly` es lo más seguro, pero cambia el contrato y exige mismo dominio y protección CSRF.
-- **Cuidado:**
-  - `POST /auth/logout` no se renueva solo (ver `auth.interceptor.ts`): si el access token venció, renovar **antes** y enviar el refresh token nuevo.
-  - Si entra alguien con otra sesión abierta, cerrar primero la anterior.
-  - Cerrar sesión en una pestaña debe cerrar las demás (evento `storage`), y limpiar el espacio activo y lo que haya en memoria.
-  - Leer `#token=` y limpiar la URL con `history.replaceState` antes de cualquier petición.
-  - 429: mostrar cuánto falta (`ApiError.retryAfter`).
-- **Pruebas extra:** dos pestañas renovando a la vez, contra el backend real.
+Entrar, Crear cuenta, Recuperar contraseña, Revisa tu correo y Nueva contraseña, sin menú. Cambiar contraseña (diálogo) y Cerrar sesión, desde Ajustes. Guardas que recuerdan a dónde se iba, sesión compartida entre pestañas, y las piezas que usarán todos los formularios. Dos diferencias con las pantallas: el enlace caduca a los 15 minutos (el diseño decía 1 hora) y, tras cambiar la contraseña, la app vuelve a entrar sola porque el servidor cierra también esa sesión.
 
 ### F2 · Espacios y ajustes
 
 - **Pantallas:** Configuración inicial, Cambiar de espacio, Ajustes, Invitar miembro, Aceptar invitación, Invitación sin cuenta. **Por diseñar:** Confirmar correo (`/verify-email#token=`) y su aviso, Sesiones, Salir de un espacio.
-- **Piezas:** `ActiveWorkspace` con datos reales y recordado entre visitas; guarda por módulo apagado y por rol.
-- **Antes:** proponer el `required` del contrato (`01-CONTINUAR.md`, sección 5).
+- **Piezas:** elegir el espacio y recordarlo entre visitas (hoy `SessionStarter` toma el primero); guarda por módulo apagado y por rol.
 - **Cuidado:** al cambiar de espacio, descartar los datos del anterior; guardar el token de la invitación mientras se crea y confirma la cuenta; si `emailSent` es `false`, mostrar el enlace.
 
 ### F3 · Cuentas y categorías
