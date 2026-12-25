@@ -6,6 +6,7 @@ const PATHS = {
   week: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   accounts: 'M3 7h18v12H3zM3 7l12-4v4M16 13h2',
   installments: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  repeat: 'M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5',
   goals: 'M5 21V4M5 4h13l-3 4 3 4H5',
   projects: 'M4 20V9l8-5 8 5v11zM10 20v-6h4v6',
   reports: 'M4 20h16M7 20v-7M12 20V5M17 20v-10',

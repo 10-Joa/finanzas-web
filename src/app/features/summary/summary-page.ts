@@ -2,19 +2,31 @@ import { Component, computed, inject, input, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { missingRates, overview } from '../../core/accounts/overview';
+import { reloadWhileArriving, upcoming } from '../../core/recurring/upcoming';
+import { dueUntil } from '../../core/installments/due';
 import { loadNames } from '../../core/transactions/catalog';
 import { NewTransactionButton } from '../../core/transactions/new-transaction-button';
 import { TransactionList } from '../../core/transactions/transaction-list';
+import { SettleTitle } from '../../core/transactions/settle-title';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
 import {
   accountBalances,
   byCategoryReport,
+  listPlans,
+  listRules,
   listTransactions,
   monthlyReport,
 } from '../../shared/api/functions';
-import { addMonths, formatDate, isDate, monthRange, todayIn } from '../../shared/format/dates';
+import {
+  BusinessDatePipe,
+  addMonths,
+  formatDate,
+  isDate,
+  monthRange,
+  todayIn,
+} from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Figure, Figures } from '../../shared/ui/figures';
@@ -30,6 +42,7 @@ const LATEST = 10;
 @Component({
   selector: 'app-summary-page',
   imports: [
+    BusinessDatePipe,
     EmptyState,
     Figures,
     LoadState,
@@ -37,6 +50,7 @@ const LATEST = 10;
     NewTransactionButton,
     PageHeader,
     PeriodNav,
+    SettleTitle,
     RouterLink,
     TransactionList,
   ],
@@ -62,7 +76,7 @@ const LATEST = 10;
         </p>
       }
       <div class="columns">
-        @if (accounts().money.length + pending().length > 0) {
+        @if (accounts().money.length + pending().length + fixed().length + due().length > 0) {
           <div class="side">
             @if (accounts().money.length > 0) {
               <section class="card" aria-labelledby="balances">
@@ -96,7 +110,60 @@ const LATEST = 10;
               <section class="card" aria-labelledby="pending">
                 <h2 id="pending">Pendientes</h2>
                 <p class="hint">Aún no cambian tus saldos.</p>
-                <app-transaction-list [items]="pending()" [catalog]="all.catalog" [settle]="true" />
+                <app-transaction-list [items]="pending()" [catalog]="all.catalog" />
+              </section>
+            }
+            @if (fixed().length > 0) {
+              <section class="card" aria-labelledby="fixed">
+                <h2 id="fixed">Fijos que vienen</h2>
+                <p class="hint">Aún no cambian tus saldos.</p>
+                <ul class="rows">
+                  @for (row of fixed(); track row.transaction.id) {
+                    <li>
+                      <div>
+                        @if (row.next && !row.arriving) {
+                          <app-settle-title [row]="row" />
+                        } @else {
+                          <p>{{ row.title }}</p>
+                        }
+                        <p class="hint">{{ row.day }} · {{ row.detail }}</p>
+                        @if (row.arriving) {
+                          <span class="tag">Se anota en un minuto</span>
+                        }
+                      </div>
+                      <strong [class]="row.transaction.type">{{ row.amount }}</strong>
+                    </li>
+                  }
+                </ul>
+                <a class="link" routerLink="/recurring">Ver todos los fijos</a>
+              </section>
+            }
+            @if (due().length > 0) {
+              <section class="card" aria-labelledby="due">
+                <h2 id="due">Cuotas por pagar</h2>
+                <ul class="rows">
+                  @for (one of due(); track one.plan.id + one.installment.number) {
+                    <li>
+                      <div>
+                        <a
+                          class="link"
+                          routerLink="/installments"
+                          [queryParams]="{ plan: one.plan.id }"
+                          >{{ one.plan.description }}</a
+                        >
+                        <p class="hint">
+                          Cuota {{ one.installment.number }} de {{ one.plan.installmentsCount }} ·
+                          {{ one.overdue ? 'venció el' : 'vence el' }}
+                          {{ one.installment.dueDate | businessDate }}
+                        </p>
+                      </div>
+                      <strong>{{
+                        one.installment.estimatedAmount
+                          | money: one.currency : { symbol: one.currency !== base() }
+                      }}</strong>
+                    </li>
+                  }
+                </ul>
               </section>
             }
           </div>
@@ -212,6 +279,12 @@ const LATEST = 10;
     strong {
       font-variant-numeric: tabular-nums;
     }
+    .INCOME {
+      color: var(--color-income);
+    }
+    .EXPENSE {
+      color: var(--color-expense);
+    }
     .total {
       color: var(--color-income);
     }
@@ -251,23 +324,26 @@ export class SummaryPage {
     },
     loader: async ({ params: { month, current } }) => {
       const range = monthRange(month);
-      const [catalog, balances, totals, categories, latest, pending] = await Promise.all([
-        loadNames(this.api, this.active),
-        firstValueFrom(this.api.invoke(accountBalances)),
-        firstValueFrom(this.api.invoke(monthlyReport, range)),
-        firstValueFrom(this.api.invoke(byCategoryReport, range)),
-        firstValueFrom(
-          this.api.invoke(listTransactions, { ...range, status: 'POSTED', limit: LATEST }),
-        ),
-        // En el mes en curso salen todos: también lo atrasado y lo que vence después
-        firstValueFrom(
-          this.api.invoke(listTransactions, {
-            ...(current ? {} : range),
-            status: 'PLANNED',
-            limit: 200,
-          }),
-        ),
-      ]);
+      const [catalog, balances, totals, categories, latest, pending, rules, plans] =
+        await Promise.all([
+          loadNames(this.api, this.active),
+          firstValueFrom(this.api.invoke(accountBalances)),
+          firstValueFrom(this.api.invoke(monthlyReport, range)),
+          firstValueFrom(this.api.invoke(byCategoryReport, range)),
+          firstValueFrom(
+            this.api.invoke(listTransactions, { ...range, status: 'POSTED', limit: LATEST }),
+          ),
+          // En el mes en curso salen todos: también lo atrasado y lo que vence después
+          firstValueFrom(
+            this.api.invoke(listTransactions, {
+              ...(current ? {} : range),
+              status: 'PLANNED',
+              limit: 200,
+            }),
+          ),
+          firstValueFrom(this.api.invoke(listRules)),
+          this.active.hasModule('INSTALLMENTS') ? firstValueFrom(this.api.invoke(listPlans)) : [],
+        ]);
       return {
         catalog,
         balances,
@@ -275,6 +351,8 @@ export class SummaryPage {
         categories: categories.rows,
         latest: latest.items,
         pending: pending.items,
+        rules,
+        plans,
       };
     },
   });
@@ -284,6 +362,31 @@ export class SummaryPage {
       ? this.data.value().pending.toSorted((a, b) => a.date.localeCompare(b.date))
       : [],
   );
+  /** Los fijos de ese mes que el servidor aún no anotó. */
+  protected readonly fixed = computed(() => {
+    if (!this.data.hasValue()) {
+      return [];
+    }
+    const { rules, catalog } = this.data.value();
+    const { from, to } = monthRange(this.shown());
+    const today = todayIn(this.active.workspace()?.timezone ?? 'UTC');
+    const range = { from: this.isCurrent() ? undefined : from, to, today };
+    return upcoming(rules, range, catalog, this.base());
+  });
+  /** Las que vencen ese mes; en el mes en curso, también las atrasadas. */
+  protected readonly due = computed(() => {
+    if (!this.data.hasValue()) {
+      return [];
+    }
+    const { plans, catalog } = this.data.value();
+    const { from, to } = monthRange(this.shown());
+    const today = todayIn(this.active.workspace()?.timezone ?? 'UTC');
+    return dueUntil(plans, { from: this.isCurrent() ? undefined : from, to, today }).map((due) => ({
+      ...due,
+      currency:
+        catalog.accounts.find(({ id }) => id === due.plan.cardAccountId)?.currency ?? this.base(),
+    }));
+  });
   protected readonly accounts = computed(() =>
     this.data.hasValue()
       ? overview(this.data.value().catalog.accounts, this.data.value().balances)
@@ -346,5 +449,6 @@ export class SummaryPage {
 
   constructor() {
     inject(Transactions).onChange(() => this.data.reload());
+    reloadWhileArriving(this.fixed, () => this.data.reload());
   }
 }

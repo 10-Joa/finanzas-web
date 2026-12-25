@@ -96,8 +96,17 @@ h2 {
   .hint {
     flex-basis: 100%;
   }
+
+  .tag {
+    margin-block-start: var(--space-1);
+  }
 }
 
+a.entry {
+  text-decoration: none;
+}
+
+a.entry,
 button.entry {
   cursor: pointer;
 
