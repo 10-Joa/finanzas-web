@@ -12,8 +12,8 @@
 | F3 | Cuentas y categorías | **Hecho** (`03-ARQUITECTURA.md`, sección 9, ADR 0006 y 0007) |
 | F4A | Registrar y editar movimientos | **Hecho** (`03-ARQUITECTURA.md`, sección 10, ADR 0008 y 0009) |
 | F4B | Semana y Resumen | **Hecho** (`03-ARQUITECTURA.md`, sección 11, ADR 0010) |
-| F5 | Recurrentes y cuotas | **Siguiente** |
-| F6 | Proyectos | Pendiente |
+| F5 | Recurrentes y cuotas | **Hecho** (`03-ARQUITECTURA.md`, sección 12, ADR 0011) |
+| F6 | Proyectos | **Siguiente** |
 | F7 | Metas de ahorro | Pendiente |
 | F8 | Reportes | Pendiente |
 | F9 | Presupuestos, importación e historial | Pendiente |
@@ -51,9 +51,9 @@ Nuevo movimiento (web), Registro rápido (móvil), Editar movimiento, y «Pagar�
 
 Resumen de un mes (totales, gastos por categoría, saldos, últimos movimientos y pendientes, con «Marcar como pagado») y Semana día por día o por mes. Diferencias con las pantallas: la cuarta cifra del Resumen es «Te queda en total», y «Ahorrado» se añadirá con las metas (F7); y las barras no llevan fondo gris, que parecía lo que queda; los montos llevan céntimos; la web también cambia de mes; hay un botón «Hoy»; en la tablet la Semana es una agenda, porque no caben siete columnas.
 
-### F5 · Recurrentes y cuotas
+### F5 · Recurrentes y cuotas (hecho)
 
-- **Pantallas:** Cuotas (web y móvil), Nueva compra en cuotas, pendientes del Resumen. **Por diseñar:** Reglas recurrentes.
+Cuotas, Nueva compra en cuotas, Pagar cuota, y «Cuotas por pagar» en el Resumen. Sin diseño previo: Gastos e ingresos fijos (las reglas recurrentes). Diferencias con las pantallas: el estimado y el real van en la misma fila, y cada cuota tiene su botón; «Consumo del ciclo» se llama «Fuera de cuotas»; con interés se puede escribir la cuota que dijo el banco; y «Cómo se registra» depende del ajuste de tarjetas del espacio. «Marcar como pagado» pasa a ser un cuadro que se abre al tocar la fila, con el día y el monto, también en Semana y para adelantar un fijo.
 
 ### F6 · Proyectos
 
@@ -86,6 +86,5 @@ Espacio (no «workspace»), Proyectos (no «obras»), Dueño, Editor y Visualiza
 
 | Pantalla | Paso |
 |---|---|
-| Reglas recurrentes | F5 |
 | Presupuestos, Importación, Historial | F9 |
 | Modo oscuro | F10 |

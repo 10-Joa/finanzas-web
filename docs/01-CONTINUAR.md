@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F4B hecho (Semana y Resumen).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F5 hecho (cuotas y fijos).
 
 ## 1. Qué es y en qué punto está
 
@@ -21,8 +21,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F3 | Cuentas, tarjetas, tipos de cuenta propios, estado de cuenta y categorías | **Hecho** |
 | F4A | Registrar y editar movimientos; «Pagar» y «+ Compra» en las tarjetas | **Hecho** |
 | F4B | Semana y Resumen | **Hecho** |
-| F5 | Recurrentes y cuotas | **Siguiente** |
-| F6 a F10 | Ver `02-PLAN.md` | Pendiente |
+| F5 | Recurrentes («Fijos») y cuotas | **Hecho** |
+| F6 | Proyectos | **Siguiente** |
+| F7 a F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
 
@@ -82,6 +83,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
+- Un diálogo con un campo de fecha y los datos ya listos se abre con `openForm()`: si no, a veces deja un error `NG0950` en la consola.
+- Antes de escribir qué cuenta como gasto, mirar `cardAccountingMode`: con «al pagar», el pago de la tarjeta sí suma.
+- Los importes llevan un espacio especial: en las pruebas, buscarlos con texto, no con una expresión regular.
 - La renovación estaba **dentro** de los reintentos: con un fallo de red repetía sola el mismo refresh token y podía cerrar todas las sesiones. Va fuera; lo cubre una prueba.
 - `new Date('2026-12-15')` es medianoche en UTC: en Lima muestra el día 14. Usar siempre `shared/format/dates.ts`.
 - Al probar rompiendo una regla, comprobar que se cambió el código y no un comentario con el mismo texto.
@@ -97,4 +101,4 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 - Los diálogos comparten el `id` del título: uno encima de otro se anuncia con el título del de abajo. El de encima lleva `ariaLabel`, como en `askToConfirm()`.
 - Una prueba unitaria que abre una página con datos llama al backend de desarrollo si está encendido. Usar un `HttpBackend` simulado (`shell.spec.ts`).
 - Un `effect` que escribe en el mismo modelo que lee se repite sin fin si no comprueba antes que el valor cambia. La página se congela y las pruebas solo dicen «no encontrado».
-- Al romper reglas en una copia, ejecutar antes la copia **sin tocar** y contar solo pruebas falladas: si no compila, todo parece «detectado». En una copia con `node_modules` enlazado hay que vaciar `styles` en `angular.json` (la fuente Inter no se resuelve).
+- Al romper reglas en una copia, ejecutar antes la copia **sin tocar** y contar solo pruebas falladas: si no compila, todo parece «detectado». En una copia con `node_modules` enlazado la fuente Inter no se resuelve: quitar su línea de `styles.scss`.

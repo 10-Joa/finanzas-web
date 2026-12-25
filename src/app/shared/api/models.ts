@@ -76,6 +76,7 @@ export type { ProjectSummary } from './models/project-summary';
 export type { RecurringRule } from './models/recurring-rule';
 export type { RecurringRuleInput } from './models/recurring-rule-input';
 export type { RefreshRequest } from './models/refresh-request';
+export type { RegisterOccurrenceRequest } from './models/register-occurrence-request';
 export type { RegisterRequest } from './models/register-request';
 export type { ResetPasswordRequest } from './models/reset-password-request';
 export type { Role } from './models/role';

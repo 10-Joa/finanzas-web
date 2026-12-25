@@ -129,7 +129,8 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 | `TransactionEditor` | Pide cuentas, categorías, proyectos y tipos de cambio, y muestra el formulario |
 | `TransactionForm` | Registrar y editar. Un campo se llama como en el contrato, para que los errores del servidor vuelvan a él |
 | `entry.ts` | Las reglas, sin pantalla: qué se pregunta según las monedas, si alcanza el dinero, qué se envía y la clave de cada intento |
-| `TransactionList` | Filas que se tocan para editar. Con `settle`, también «Marcar como pagado» |
+| `TransactionList` | Filas que se tocan para editar. Si está pendiente, se confirma |
+| `SettleTitle`, `Settle`, `SettleDialog` | Confirmar un pendiente o adelantar un fijo, con su día y su monto. Lo usan Semana, Resumen y Fijos |
 | `describe()` | Un movimiento en palabras: título, día, cuenta y monto. Igual en todas las pantallas |
 
 - **Editar reemplaza el movimiento entero:** lo que no se ve (el trabajo de un proyecto, un módulo apagado) se vuelve a enviar.
@@ -144,3 +145,22 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 - **`markOf()`** marca lo que se ve en su día pero no suma como parece: pendientes, compras con tarjeta y pagos de tarjeta. Repite el criterio de `R2dbcReportQuery` del backend; si cambia allí, cambia aquí.
 - **`overview()`** (`core/accounts`) junta cuentas y saldos para Cuentas y Resumen.
 - **`Figures`** son las cifras grandes; sirven también para Reportes (F8).
+
+## 12. Cuotas y fijos
+
+| Pieza | Qué hace |
+|---|---|
+| `estimate()` | La cuota aproximada antes de crear el plan. Repite `ScheduleGenerator` del backend |
+| `dueUntil()` | Cuotas sin pagar hasta un día. La usan Cuotas y el Resumen |
+| `upcoming()`, `reloadWhileArriving()` | Los fijos que aún no son movimientos, para verlos en su día, y esperar a que el servidor anote el de hoy |
+| `totals()` | Suma por moneda: la del espacio y, aparte, las demás |
+| `Once` | Crear sin `Idempotency-Key`: tras un fallo de red mira si ya llegó |
+| `CategoryField`, `categories.ts` | Elegir una categoría o crearla. Lo usan los planes y los fijos |
+| `rememberRate()` | Guarda el tipo de cambio escrito, para proponerlo después |
+| `openForm()` | Abre un formulario que ya tiene sus datos |
+
+- **El plan elegido va en la dirección:** `/installments?plan=…`.
+- **Tipo de cambio al pagar:** se pregunta como se dice (soles por un dólar) y se envía como pide el contrato: moneda de la cuenta por 1 de la tarjeta.
+- **Editar un fijo lo reemplaza entero:** pausar también envía lo demás, o perdería su fecha de fin.
+- **Adelantar un fijo:** se envía la fecha que se ve (`dueDate`). Repetirlo no anota el mes siguiente: da 409 `OCCURRENCE_NOT_PENDING`.
+- **Un fijo que toca hoy** lo anota el servidor en menos de un minuto, no al guardar. En las pruebas de integración, cada 3 segundos (`RECURRING_JOB_INTERVAL`).

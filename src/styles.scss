@@ -218,6 +218,33 @@ h2 {
   }
 }
 
+// Dos campos por fila, si caben
+.pair {
+  display: grid;
+  align-items: start;
+  gap: var(--space-3);
+
+  @media (width >= 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Una casilla con su texto
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch);
+
+  input {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    accent-color: var(--color-primary);
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

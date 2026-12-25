@@ -2,13 +2,15 @@ import { Component, computed, inject, input, resource } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { reloadWhileArriving, upcoming } from '../../core/recurring/upcoming';
 import { loadNames } from '../../core/transactions/catalog';
 import { describe } from '../../core/transactions/describe';
 import { NewTransactionButton } from '../../core/transactions/new-transaction-button';
+import { Settle, settleHint } from '../../core/transactions/settle';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
-import { listProjects, weeklyReport } from '../../shared/api/functions';
+import { listProjects, listRules, weeklyReport } from '../../shared/api/functions';
 import {
   addDays,
   addMonths,
@@ -120,7 +122,20 @@ import { MARKS, markOf, weekOf } from './week';
                 <ul>
                   @for (row of day.rows; track row.transaction.id) {
                     <li>
-                      @if (active.canEdit()) {
+                      @if (row.hint) {
+                        <button
+                          type="button"
+                          class="entry"
+                          [attr.aria-disabled]="settle.opening() || null"
+                          (click)="settle.open(row)"
+                        >
+                          <ng-container [ngTemplateOutlet]="entry" />
+                        </button>
+                      } @else if (row.mark === 'fixed') {
+                        <a class="entry" routerLink="/recurring">
+                          <ng-container [ngTemplateOutlet]="entry" />
+                        </a>
+                      } @else if (active.canEdit()) {
                         <button
                           type="button"
                           class="entry"
@@ -138,6 +153,9 @@ import { MARKS, markOf, weekOf } from './week';
                         <span class="hint">{{ row.detail }}</span>
                         @for (tag of row.tags; track tag) {
                           <span class="tag">{{ tag }}</span>
+                        }
+                        @if (row.hint) {
+                          <span class="tag">{{ row.hint }}</span>
                         }
                       </ng-template>
                     </li>
@@ -165,6 +183,7 @@ export class WeekPage {
   private readonly api = inject(Api);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly transactions = inject(Transactions);
+  protected readonly settle = inject(Settle);
   /** De la dirección: `?date=2026-12-07&view=month`. */
   readonly date = input<string>();
   readonly view = input<string>();
@@ -197,43 +216,65 @@ export class WeekPage {
       return id ? { id, month: this.month() } : undefined;
     },
     loader: async ({ params: { month } }) => {
-      const [catalog, report, projects] = await Promise.all([
+      const [catalog, report, rules, projects] = await Promise.all([
         loadNames(this.api, this.active),
         firstValueFrom(this.api.invoke(weeklyReport, { month })),
+        firstValueFrom(this.api.invoke(listRules)),
         this.active.hasModule('PROJECTS') ? firstValueFrom(this.api.invoke(listProjects)) : [],
       ]);
-      return { catalog, report, projects };
+      return { catalog, report, rules, projects };
     },
   });
 
   private readonly week = computed(() =>
     this.data.hasValue() ? weekOf(this.data.value().report, this.start()) : null,
   );
+  /** Los fijos de esta semana que aún no son movimientos. */
+  private readonly fixed = computed(() => {
+    if (!this.data.hasValue()) {
+      return [];
+    }
+    const { rules, catalog } = this.data.value();
+    const range = { from: this.start(), to: addDays(this.start(), 6), today: this.today() };
+    return upcoming(rules, range, catalog, this.base());
+  });
   protected readonly days = computed(() => {
     const week = this.week();
     if (!week || !this.data.hasValue()) {
       return [];
     }
     const { catalog, projects } = this.data.value();
+    const canEdit = this.active.canEdit();
     const mode = this.active.workspace()?.cardAccountingMode ?? 'ON_PAYMENT';
     return week.days.map(({ date, transactions }) => ({
       date,
       name: formatDate(date, 'weekday'),
-      rows: transactions.map((transaction) => {
-        const mark = markOf(transaction, catalog.accounts, mode);
-        const project = projects.find(({ id }) => id === transaction.projectId)?.name;
-        return {
-          ...describe(transaction, catalog, this.base()),
-          mark,
-          tags: [mark && MARKS[mark].label, project].filter((tag) => tag !== undefined),
-        };
-      }),
+      rows: [
+        ...transactions.map((transaction) => {
+          const mark = markOf(transaction, catalog.accounts, mode);
+          const project = projects.find(({ id }) => id === transaction.projectId)?.name;
+          return {
+            ...describe(transaction, catalog, this.base()),
+            mark,
+            hint: canEdit && mark === 'planned' ? settleHint({ transaction }) : '',
+            tags: [mark && MARKS[mark].label, project].filter((tag) => tag !== undefined),
+          };
+        }),
+        ...this.fixed()
+          .filter(({ transaction }) => transaction.date === date)
+          .map(({ arriving, next, ...row }) => ({
+            ...row,
+            hint: canEdit && next && !arriving ? settleHint(row) : '',
+            mark: 'fixed' as const,
+            tags: [MARKS.fixed.label, ...(arriving ? ['Se anota en un minuto'] : [])],
+          })),
+      ],
     }));
   });
   /** Solo se explican las marcas que salen esta semana. */
   protected readonly notes = computed(() => {
     const used = new Set(this.days().flatMap(({ rows }) => rows.map(({ mark }) => mark)));
-    return (['planned', 'card', 'payment'] as const)
+    return (['fixed', 'planned', 'card', 'payment'] as const)
       .filter((mark) => used.has(mark))
       .map((mark) => MARKS[mark]);
   });
@@ -250,6 +291,7 @@ export class WeekPage {
 
   constructor() {
     this.transactions.onChange(() => this.data.reload());
+    reloadWhileArriving(this.fixed, () => this.data.reload());
   }
 
   protected go(steps: 1 | -1): { date: string; view?: string } {

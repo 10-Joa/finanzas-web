@@ -46,6 +46,7 @@ export const WORKSPACE_ROUTES: readonly string[] = [
   'POST /recurring-rules',
   'PUT /recurring-rules/{ruleId}',
   'DELETE /recurring-rules/{ruleId}',
+  'POST /recurring-rules/{ruleId}/register',
   'GET /installment-plans',
   'POST /installment-plans',
   'GET /installment-plans/{planId}',

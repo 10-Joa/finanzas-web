@@ -18,6 +18,7 @@ const ITEMS: readonly NavItem[] = [
   { path: '/week', label: 'Semana', icon: 'week' },
   { path: '/accounts', label: 'Cuentas', icon: 'accounts' },
   { path: '/installments', label: 'Cuotas', icon: 'installments', module: 'INSTALLMENTS' },
+  { path: '/recurring', label: 'Fijos', icon: 'repeat' },
   {
     path: '/goals',
     label: 'Metas de ahorro',

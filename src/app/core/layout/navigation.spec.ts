@@ -23,19 +23,20 @@ describe('Menú', () => {
       'Semana',
       'Cuentas',
       'Cuotas',
+      'Fijos',
       'Metas de ahorro',
       'Proyectos',
       'Reportes',
       'Ajustes',
     ]);
     expect(bottom).toEqual(['Resumen', 'Semana', 'Metas de ahorro']);
-    expect(more).toEqual(['Cuentas', 'Cuotas', 'Proyectos', 'Reportes', 'Ajustes']);
+    expect(more).toEqual(['Cuentas', 'Cuotas', 'Fijos', 'Proyectos', 'Reportes', 'Ajustes']);
   });
 
   it('oculta los módulos apagados; sin Metas, Cuentas pasa a la barra inferior', () => {
     const { items, bottom, more } = menuWith('REPORTS');
-    expect(items).toEqual(['Resumen', 'Semana', 'Cuentas', 'Reportes', 'Ajustes']);
+    expect(items).toEqual(['Resumen', 'Semana', 'Cuentas', 'Fijos', 'Reportes', 'Ajustes']);
     expect(bottom).toEqual(['Resumen', 'Semana', 'Cuentas']);
-    expect(more).toEqual(['Reportes', 'Ajustes']);
+    expect(more).toEqual(['Fijos', 'Reportes', 'Ajustes']);
   });
 });

@@ -185,47 +185,98 @@ test.describe('Resumen', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Diciembre 2026' })).toBeVisible();
   });
 
-  test('marcar un pendiente como pagado, si alcanza', async ({ page }) => {
-    let cash = 11;
+  test('marcar un pendiente como pagado, con su día y si alcanza', async ({ page }) => {
     let paid = false;
+    const sent: unknown[] = [];
     await signedIn(page, {
       ...DATA,
-      'GET /accounts/balances': (route) => ok([balance('cash', cash)])(route),
+      'GET /accounts/balances': ok([balance('cash', 11), balance('usd', 10, { currency: 'USD' })]),
       'GET /transactions': (route) =>
         ok({ items: query(route).get('status') === 'PLANNED' && !paid ? [WATER] : [] })(route),
-      'POST /transactions/n-1/confirm': (route) => {
-        // Con 11 no alcanza para 12: no debía pedirse
-        expect(cash).toBe(12);
+      'PUT /transactions/n-1': (route) => {
         paid = true;
-        return ok({ ...WATER, status: 'POSTED', date: '2026-12-24' })(route);
+        sent.push(route.request().postDataJSON());
+        return ok({ ...WATER, status: 'POSTED' })(route);
       },
     });
     await page.goto('/summary');
-    const pay = page.getByRole('button', { name: 'Marcar como pagado: Agua, 26 dic' });
-    await pay.click();
-    await expect(page.getByText('En «Mi efectivo» tienes S/ 11.00: no alcanza.')).toBeVisible();
+    await page.getByRole('button', { name: /Agua.*Toca para confirmar/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Marcar como pagado' });
+    const save = dialog.getByRole('button', { name: 'Marcar como pagado' });
+    // Vence el 26 y hoy es 24: no se puede pagar en el futuro
+    await expect(dialog.getByLabel('Día en que lo pagaste')).toHaveValue('2026-12-24');
+    await save.click();
+    await expect(dialog.getByText('En «Mi efectivo» tienes S/ 11.00: no alcanza.')).toBeVisible();
     await expectSound(page);
-    cash = 12;
-    await pay.click();
-    await expect(page.getByText('Marcado como pagado con fecha de hoy.')).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await dialog.getByLabel(/^Monto/).fill('10.50');
+    await dialog.getByLabel('Día en que lo pagaste').fill('2026-12-25');
+    await save.click();
+    await expect(dialog.getByText('Ese día aún no llega.')).toBeVisible();
+    await dialog.getByLabel('Día en que lo pagaste').fill('2026-12-22');
+    await save.click();
+    await expect(page.getByText('Marcado como pagado.')).toBeVisible();
     await expect(region(page, 'Pendientes')).toHaveCount(0);
+    expect(sent).toEqual([
+      {
+        ...{ type: 'EXPENSE', note: 'Agua', categoryId: 'food', accountId: 'cash' },
+        ...{ amount: 10.5, date: '2026-12-22', status: 'POSTED' },
+      },
+    ]);
+  });
+
+  test('una transferencia pendiente conserva su destino y también comprueba el saldo', async ({
+    page,
+  }) => {
+    let cash = 11;
+    const sent: unknown[] = [];
+    const move = { ...WATER, type: 'TRANSFER', toAccountId: 'usd', toAmount: 3, exchangeRate: 4 };
+    await signedIn(page, {
+      ...DATA,
+      'GET /accounts/balances': (route) => ok([balance('cash', cash)])(route),
+      'GET /transactions': ok({ items: [move] }),
+      'PUT /transactions/n-1': (route) => {
+        sent.push(route.request().postDataJSON());
+        return ok(move)(route);
+      },
+    });
+    await page.goto('/summary');
+    const open = region(page, 'Pendientes').getByRole('button', { name: /Toca para confirmar/ });
+    const save = page.getByRole('dialog').getByRole('button', { name: 'Marcar como hecho' });
+    await open.click();
+    await save.click();
+    await expect(page.getByText('no alcanza')).toBeVisible();
+    expect(sent).toEqual([]);
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    cash = 12;
+    await open.click();
+    await save.click();
+    await expect(page.getByText('Marcado como hecho.')).toBeVisible();
+    expect(sent[0]).toMatchObject({ toAccountId: 'usd', toAmount: 3, exchangeRate: 4, amount: 12 });
   });
 
   test('si no se puede marcar, dice por qué', async ({ page }) => {
     await signedIn(page, {
       ...DATA,
-      'POST /transactions/n-1/confirm': problem(422, 'TRANSACTION_NOT_PLANNED', 'Ya está pagado'),
+      'PUT /transactions/n-1': problem(409, 'TRANSACTION_IN_USE', 'No se puede cambiar'),
     });
     await page.goto('/summary');
-    await page.getByRole('button', { name: /^Marcar como pagado/ }).click();
-    await expect(region(page, 'Pendientes').getByRole('alert')).toContainText('Ya está pagado');
+    await page.getByRole('button', { name: /Toca para confirmar/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Marcar como pagado' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('No se puede cambiar');
+    // Y desde ahí se llega al formulario completo, para lo demás o para eliminarlo
+    await dialog.getByRole('button', { name: 'Editar o eliminar' }).click();
+    await expect(page.getByLabel('Pendiente (aún no pagado)')).toBeChecked();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
   });
 
   test('quien solo consulta no puede marcar nada', async ({ page }) => {
     await signedIn(page, { ...DATA, 'GET /workspaces': ok([{ ...WORKSPACE, role: 'VIEWER' }]) });
     await page.goto('/summary');
     await expect(region(page, 'Pendientes')).toContainText('Agua');
-    await expect(page.getByRole('button', { name: /Marcar|Editar/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Toca|Editar/ })).toHaveCount(0);
   });
 });
 
@@ -257,6 +308,8 @@ test.describe('Semana', () => {
     const [a, b] = [await first.boundingBox(), await last.boundingBox()];
     expect(a?.y === b?.y).toBe(project.name === 'escritorio');
     await expectSound(page);
+    // Lo pendiente se confirma al tocarlo; lo demás se edita
+    await expect(page.getByRole('button', { name: /Toca para confirmar/ })).toHaveCount(1);
     await page.getByRole('button', { name: /^Editar Zapatos/ }).click();
     await expect(page.getByLabel('Nota (opcional)')).toHaveValue('Zapatos');
   });
@@ -304,7 +357,7 @@ test.describe('Semana', () => {
     await signedIn(page, { ...DATA, 'GET /workspaces': ok([{ ...WORKSPACE, role: 'VIEWER' }]) });
     await page.goto('/week');
     await expect(page.getByText('Zapatos')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Editar/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Editar|Toca/ })).toHaveCount(0);
   });
 
   test('empieza en domingo si el espacio lo dice', async ({ page }) => {

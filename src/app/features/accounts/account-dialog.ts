@@ -196,15 +196,6 @@ function dayOfMonth(path: SchemaPath<string>): void {
     </app-dialog-frame>
   `,
   styles: `
-    .pair {
-      display: grid;
-      align-items: start;
-      gap: var(--space-3);
-
-      @media (width >= 480px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
     .wide {
       grid-column: 1 / -1;
     }

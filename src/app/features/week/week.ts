@@ -10,9 +10,10 @@ export function weekOf(report: WeeklyReport, start: string) {
   };
 }
 
-export type Mark = 'planned' | 'card' | 'payment';
+export type Mark = 'fixed' | 'planned' | 'card' | 'payment';
 
 export const MARKS: Record<Mark, { label: string; note: string }> = {
+  fixed: { label: 'Fijo', note: 'aún no cuenta. Se anota ese día; si se adelanta, tócalo.' },
   planned: { label: 'Pendiente', note: 'aún no suma en los totales.' },
   card: { label: 'Con tarjeta', note: 'no suma en los totales; cuenta cuando pagas la tarjeta.' },
   payment: { label: 'Pago de tarjeta', note: 'suma como egreso.' },

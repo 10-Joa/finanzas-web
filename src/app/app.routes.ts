@@ -120,6 +120,12 @@ export const routes: Routes = [
           import('./features/installments/installments-page').then((m) => m.InstallmentsPage),
       },
       {
+        path: 'recurring',
+        title: 'Gastos e ingresos fijos',
+        loadComponent: () =>
+          import('./features/recurring/recurring-page').then((m) => m.RecurringPage),
+      },
+      {
         path: 'goals',
         title: 'Metas de ahorro',
         canActivate: [moduleGuard('SAVINGS')],
