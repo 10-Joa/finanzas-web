@@ -15,8 +15,9 @@ if curl -s -o /dev/null "http://localhost:$API_PORT"; then echo "El puerto $API_
 docker run -d --name "$NAME" -e POSTGRES_DB=finanzas -e POSTGRES_USER=finanzas -e POSTGRES_PASSWORD=finanzas -p "$PG_PORT:5432" postgres:17 >/dev/null
 for _ in $(seq 60); do docker exec "$NAME" pg_isready -q -h 127.0.0.1 -U finanzas && break; sleep 0.5; done
 
-# FRONTEND_URL: el origen con el que se presenta jsdom. LOCAL_ENV_FILE: no lee el .env del backend, así que no envía correos
-LOCAL_ENV_FILE=ninguno MAIL_ENABLED=false DB_PORT=$PG_PORT SERVER_PORT=$API_PORT \
+# FRONTEND_URL: el origen con el que se presenta jsdom. LOCAL_ENV_FILE: no lee el .env del backend, así que no envía correos.
+# RECURRING_JOB_INTERVAL: los fijos se anotan enseguida, sin esperar un minuto
+LOCAL_ENV_FILE=ninguno MAIL_ENABLED=false RECURRING_JOB_INTERVAL=3s DB_PORT=$PG_PORT SERVER_PORT=$API_PORT \
   FRONTEND_URL=http://localhost:3000 RATE_LIMIT_MAX_REQUESTS=1000 RATE_LIMIT_MAX_REGISTRATIONS=1000 \
   JWT_PRIVATE_KEY_LOCATION="$TMP/private.pem" JWT_PUBLIC_KEY_LOCATION="$TMP/public.pem" \
   java -jar "$BACKEND_DIR"/build/libs/finanzas-api-*.jar > "$TMP/api.log" 2>&1 &

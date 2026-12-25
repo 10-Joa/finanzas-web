@@ -7,6 +7,7 @@ const PAGES = [
   '/week?view=month',
   '/accounts',
   '/installments',
+  '/recurring',
   '/goals',
   '/projects',
   '/reports',

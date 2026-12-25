@@ -130,7 +130,8 @@ test('movimientos contra el servidor real', async ({ page }) => {
   const pending = page.getByRole('region', { name: 'Pendientes' });
   await expect(pending).toContainText('Agua');
   await expect(pending).toContainText('Recibos de casa');
-  await pending.getByRole('button', { name: /^Marcar como pagado: Agua/ }).click();
+  await pending.getByRole('button', { name: /^Agua.*Toca para confirmar/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Marcar como pagado' }).click();
   await expect(page.getByText('Marcado como pagado.')).toBeVisible();
   await expect(latest.filter({ hasText: 'Agua' })).toHaveCount(1);
   await expect(pending).toHaveCount(0);
