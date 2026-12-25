@@ -1,4 +1,5 @@
-import { DialogRef } from '@angular/cdk/dialog';
+import { ComponentType } from '@angular/cdk/portal';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Component, effect, inject, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
@@ -82,4 +83,18 @@ export class DialogFrame {
       this.dialog.close();
     }
   }
+}
+
+/**
+ * Abre un formulario que ya tiene sus datos. Se enlaza en el acto: un campo de fecha avisa de su validez al pintarse, y si aún
+ * no tiene su valor Angular deja un error en la consola (NG0950).
+ */
+export function openForm<R>(
+  dialog: Dialog,
+  component: ComponentType<unknown>,
+  data: unknown,
+): DialogRef<R> {
+  const ref = dialog.open<R>(component, { ...FORM_DIALOG, data });
+  ref.componentRef?.changeDetectorRef.detectChanges();
+  return ref;
 }

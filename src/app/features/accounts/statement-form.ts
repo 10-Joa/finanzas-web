@@ -91,15 +91,6 @@ import { usualDates } from './card-dates';
     }
   `,
   styles: `
-    .pair {
-      display: grid;
-      align-items: start;
-      gap: var(--space-3);
-
-      @media (width >= 480px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
     dl {
       margin: 0;
     }

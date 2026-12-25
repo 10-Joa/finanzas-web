@@ -6,16 +6,17 @@ import { APP_LOCALE } from './money';
  * Fechas de negocio: `YYYY-MM-DD` o `YYYY-MM`, en el calendario del espacio. No llevan hora ni zona, así que nunca se
  * convierten con `new Date('2026-12-15')` a secas: en Lima eso muestra el día anterior.
  */
-export type DateStyle = 'day' | 'weekday' | 'full' | 'month';
+export type DateStyle = 'day' | 'weekday' | 'full' | 'month' | 'short';
 
 const STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   day: { day: 'numeric', month: 'short' },
   weekday: { weekday: 'short', day: 'numeric' },
   full: { day: 'numeric', month: 'long', year: 'numeric' },
   month: { month: 'long', year: 'numeric' },
+  short: { day: 'numeric', month: 'short', year: 'numeric' },
 };
 
-/** `15 dic` · `Dom 13` · `15 de diciembre de 2026` · `Diciembre 2026`. */
+/** `15 dic` · `Dom 13` · `15 de diciembre de 2026` · `Diciembre 2026` · `15 dic 2026`. */
 export function formatDate(date: string, style: DateStyle = 'day'): string {
   const [year, month, day = 1] = date.split('-').map(Number);
   const parts = new Intl.DateTimeFormat(APP_LOCALE, { ...STYLES[style], timeZone: 'UTC' })
@@ -30,7 +31,9 @@ export function formatDate(date: string, style: DateStyle = 'day'): string {
       ? ['day', 'month']
       : style === 'weekday'
         ? ['weekday', 'day']
-        : ['month', 'year'];
+        : style === 'short'
+          ? ['day', 'month', 'year']
+          : ['month', 'year'];
   const text = order.map((type) => parts.find((part) => part.type === type)?.value).join(' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -44,6 +47,13 @@ export function addMonths(period: string, months: number): string {
 export function addDays(date: string, days: number): string {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+/** El día de ese mes, o el último si el mes es más corto: el día 31 cae el 28 de febrero. */
+export function dayOf(period: string, day: number): string {
+  const [year, month] = period.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${period}-${String(Math.min(day, last)).padStart(2, '0')}`;
 }
 
 /** Primer y último día de `2026-12`. */

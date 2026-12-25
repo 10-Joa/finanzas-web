@@ -17,14 +17,7 @@ import { FormField, FormRoot, maxLength, required, validate } from '@angular/for
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../shared/api/api';
-import {
-  createCategory,
-  createTransaction,
-  listTransactions,
-  restoreCategory,
-  updateTransaction,
-  setRate,
-} from '../../shared/api/functions';
+import { createTransaction, listTransactions, updateTransaction } from '../../shared/api/functions';
 import {
   Category,
   CategoryKind,
@@ -33,7 +26,6 @@ import {
   TxType,
 } from '../../shared/api/models';
 import { amountText, parseAmount, parseRate, rateText } from '../../shared/format/amounts';
-import { categoryTree } from '../../shared/format/category-tree';
 import { formatDate, todayIn } from '../../shared/format/dates';
 import { TX_TYPE_LABELS } from '../../shared/format/labels';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
@@ -59,10 +51,9 @@ import {
   suggestedRate,
   toInput,
 } from './entry';
+import { NEW_CATEGORY, categoryChoices, categoryNamed } from './categories';
+import { rememberRate } from './remember-rate';
 import { TransactionStart, Transactions } from './transactions';
-
-/** En la lista de categorías: crear una. */
-const NEW_CATEGORY = 'NEW';
 
 /** Para qué es cada tipo: sale debajo al elegirlo, y también al pasar el puntero. */
 const TYPES: readonly { value: TxType; label: string; lead: string; help: string }[] = [
@@ -314,15 +305,6 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
     </form>
   `,
   styles: `
-    .pair {
-      display: grid;
-      align-items: start;
-      gap: var(--space-3);
-
-      @media (width >= 480px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
     .expense :checked + span {
       border-color: var(--color-expense);
       background: var(--color-expense);
@@ -434,20 +416,6 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
       }
       p:empty {
         display: none;
-      }
-    }
-    .check {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      min-block-size: var(--touch);
-
-      input {
-        flex: none;
-        inline-size: 1.25rem;
-        block-size: 1.25rem;
-        margin: 0;
-        accent-color: var(--color-primary);
       }
     }
     .first {
@@ -581,15 +549,7 @@ export class TransactionForm implements OnInit {
     if (type === 'TRANSFER') {
       return [];
     }
-    const { roots, archived } = categoryTree(this.allCategories(), type);
-    const own = archived.filter(({ id }) => id === this.start().original?.categoryId);
-    return [
-      ...roots.flatMap(({ category, children }) => [
-        { id: category.id, label: category.name },
-        ...children.map(({ id, name }) => ({ id, label: `${category.name} · ${name}` })),
-      ]),
-      ...own.map(({ id, name }) => ({ id, label: `${name} (archivada)` })),
-    ];
+    return categoryChoices(this.allCategories(), type, this.start().original?.categoryId);
   });
   /** De este tipo. Se pide el nombre directamente, sin una lista vacía. */
   protected readonly noCategories = computed(
@@ -780,16 +740,7 @@ export class TransactionForm implements OnInit {
   private async createCategory(): Promise<void> {
     const { type, categoryName } = this.form.model();
     const kind: CategoryKind = type === 'INCOME' ? 'INCOME' : 'EXPENSE';
-    const name = categoryName.trim();
-    const known = this.allCategories().find(
-      (one) => one.kind === kind && !one.parentId && one.name.toLowerCase() === name.toLowerCase(),
-    );
-    // Si ya la tiene se usa esa, y si la había archivado vuelve a estar activa
-    const chosen = !known
-      ? await firstValueFrom(this.api.invoke(createCategory, { body: { name, kind } }))
-      : known.archived
-        ? await firstValueFrom(this.api.invoke(restoreCategory, { categoryId: known.id }))
-        : known;
+    const chosen = await categoryNamed(this.api, this.allCategories(), kind, categoryName);
     this.added.update((all) => [...all, chosen]);
     this.form.model.update((value) => ({ ...value, categoryId: chosen.id, categoryName: '' }));
   }
@@ -815,25 +766,13 @@ export class TransactionForm implements OnInit {
     }
   }
 
-  /** El servidor no guarda aparte el tipo de cambio de un movimiento: con esto se propone el último que se escribió. */
   private async rememberRate({ exchangeRate: rate, date }: TransactionInput): Promise<void> {
     const { from } = this.money();
-    const known =
-      !from ||
-      !rate ||
-      date > this.today() ||
-      rate === this.start().original?.exchangeRate ||
-      rate === suggestedRate(this.catalog().rates, from, this.base(), date);
-    if (known) {
+    if (!from || !rate || rate === this.start().original?.exchangeRate) {
       return;
     }
-    try {
-      const body = { fromCurrency: from, toCurrency: this.base(), date, rate };
-      await firstValueFrom(this.api.invoke(setRate, { body }));
-    } catch (error) {
-      // El movimiento ya está guardado: esto solo ayuda al siguiente
-      if (!(error instanceof ApiError)) throw error;
-    }
+    const body = { fromCurrency: from, toCurrency: this.base(), date, rate };
+    await rememberRate(this.api, this.catalog().rates, body, this.today());
   }
 
   private short(available: number): string {
