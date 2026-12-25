@@ -1,0 +1,104 @@
+.plans {
+  display: grid;
+  align-items: start;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+
+.plan {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    border-color: var(--color-primary-border);
+  }
+
+  &[aria-current] {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+
+  .tag {
+    justify-self: start;
+  }
+}
+
+.track {
+  overflow: hidden;
+  block-size: 8px;
+  margin-block-start: var(--space-1);
+  border-radius: 4px;
+  background: var(--color-track);
+
+  span {
+    display: block;
+    block-size: 100%;
+    background: var(--color-primary);
+  }
+}
+
+.schedule {
+  min-inline-size: 0;
+
+  .btn-danger {
+    margin-block-start: var(--space-3);
+  }
+}
+
+h2 + .hint {
+  margin-block-end: var(--space-3);
+}
+
+h2 {
+  margin-block-end: var(--space-2);
+}
+
+.rows {
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .done {
+    color: var(--color-text-muted);
+  }
+
+  // En el celular, fecha, monto y botón en una sola línea
+  li > :first-child {
+    flex-basis: 5.5rem;
+  }
+
+  .btn {
+    padding-inline: var(--space-3);
+
+    @media (width >= 480px) {
+      min-inline-size: 6.5rem;
+    }
+  }
+}
+
+.late {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--color-danger);
+  color: var(--color-danger);
+}
+
+@media (width >= 1024px) {
+  // Las compras a la izquierda y el cronograma de la elegida a la derecha
+  .plans {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: repeat(var(--plans), auto) 1fr;
+  }
+
+  .plan {
+    grid-column: 1;
+  }
+
+  .schedule {
+    grid-row: 1 / -1;
+    grid-column: 2;
+  }
+}
