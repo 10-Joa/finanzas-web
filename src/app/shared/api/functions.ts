@@ -121,6 +121,8 @@ export type { UpdateRule$Params as UpdateRule$Params } from './fn/recurring/upda
 export { updateRule as updateRule } from './fn/recurring/update-rule';
 export type { DeleteRule$Params as DeleteRule$Params } from './fn/recurring/delete-rule';
 export { deleteRule as deleteRule } from './fn/recurring/delete-rule';
+export type { RegisterOccurrence$Params as RegisterOccurrence$Params } from './fn/recurring/register-occurrence';
+export { registerOccurrence as registerOccurrence } from './fn/recurring/register-occurrence';
 export type { ListPlans$Params as ListPlans$Params } from './fn/installments/list-plans';
 export { listPlans as listPlans } from './fn/installments/list-plans';
 export type { CreatePlan$Params as CreatePlan$Params } from './fn/installments/create-plan';
