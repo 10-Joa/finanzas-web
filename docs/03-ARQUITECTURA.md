@@ -110,8 +110,10 @@ Ejemplo completo: `features/access/login-page.ts`.
 ## 9. Cuentas y categorías
 
 - **Saldos:** la ficha (`/accounts`) y el saldo (`/accounts/balances`) vienen por separado y se juntan en `overview()`. El total suma `balanceBase` en céntimos; si a una cuenta le falta el tipo de cambio, no entra y se dice cuál es.
+- **Una cuenta** (`/accounts/:accountId`, `AccountPage`): su saldo, lo pendiente y sus movimientos por mes, de 50 en 50. Al recargar vuelve a pedir las mismas páginas que ya se veían. `TransactionList` recibe `of` y da el signo de una transferencia visto desde esa cuenta, con lo que llegó en su moneda. Al final sale «Saldo inicial y correcciones»: sumado a los movimientos da el saldo.
+- **Mover dinero:** `Transactions.moveMoney()` abre el formulario de siempre fijado en Transferencia, con su explicación (`explains`).
 - **Deuda en positivo:** en una tarjeta la persona escribe 850 y se envía `-850`. Solo `account-dialog.ts` cambia el signo.
-- **Saldo inicial sin tocar:** no se envía, y el servidor conserva el suyo.
+- **Corregir el saldo:** al editar se enseña el saldo de hoy, no el inicial. `openingFor()` calcula el saldo inicial con el que la cuenta queda en lo escrito, con los datos del momento de guardar. Si no se toca, no se envía y el servidor conserva el suyo.
 - **Montos en formularios:** `optionalAmount` valida y `amountText` vuelve a mostrar el monto guardado.
 - **Eliminar:** `delete-account-dialog.ts` ofrece archivar o borrar con los movimientos, y vuelve a contarlos justo antes (ADR 0006).
 - **Tipos de cuenta:** en la lista del formulario, los de la app van por su código y los propios por su id. «+ Crear tipo…» lo crea al guardar y lo deja elegido: si la cuenta falla, no se crea dos veces.
@@ -187,3 +189,25 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 - **`costOf()`** dice cuánto cuesta el proyecto con lo que se sabe hoy: pagado + programado + lo que falta de sus trabajos. De ahí salen lo que queda libre y los avisos, con las mismas cifras de las tarjetas.
 - **Lo pagado sin trabajo** es la resta entre lo pagado del proyecto y lo de sus trabajos.
 - **Sin presupuesto** no es 0: no hay porcentaje, barra ni «Falta pagar».
+
+## 14. Metas de ahorro
+
+| Pieza | Qué hace |
+|---|---|
+| `goal.ts` | Las cuentas, sin pantalla: estado, orden, meses, plazos y cómo queda la meta tras un aporte |
+| `GoalsPage`, `GoalDetail` | La lista y el detalle, con `?goal=…` en la dirección |
+| `GoalContributions`, `ContributionDialog` | Aportes y retiros: por mes, uno por uno, y anotarlos o corregirlos |
+| `GoalSimulator` | «Si aporto tanto, ¿cuándo llego?» y cuánto haría falta en cada plazo |
+| `GoalProfile` | Foto, frase, gastos y lugares |
+| `shrinkPhoto()` | Reduce la foto a 1600 px y la pasa a JPEG antes de subirla |
+| `core/savings/saved.ts` | Lo ahorrado en un mes. Lo usan Metas y el Resumen |
+
+- **`statusOf()`** da el estado que se enseña; `goal.status` es solo el guardado.
+- **`toInput()`** arma el `PUT`, que reemplaza la meta entera. Si el monto sale de los gastos (`targetFromItems`) no lo envía: quedaría fijo.
+- **Un aporte con `transactionId`** es una transferencia: se edita con el formulario de movimientos y se elimina con `deleteTransaction`. No ofrece «Deshacer», porque el servidor no restaura un movimiento que es de una meta.
+- **Un apunte no se puede editar en el servidor:** se crea el nuevo y después se elimina el anterior. La misma `Idempotency-Key` evita duplicarlo si se corta a la mitad.
+- **`hasRhythm()`** dice si ya se puede hablar de «tu promedio»: aportes en 3 meses distintos de los últimos 6. Lo usan el detalle, los aportes y el simulador.
+- **El simulador** espera 300 ms, no muestra la barra de carga (`SILENT`) y conserva el último resultado mientras llega el siguiente.
+- **La foto exige sesión:** `GoalPhoto` la pide con el cliente HTTP y suelta la memoria al cambiarla o salir.
+- **Compartido con Proyectos:** `shared/ui/master-detail.scss` (lista y detalle), `ProgressBar` y `hasWords()` (buscar sin tildes).
+- **`exchanging()`** (`core/transactions`) lleva el tipo de cambio cuando el monto y la cuenta están en monedas distintas. Lo usan «Pagar cuota» y los aportes.

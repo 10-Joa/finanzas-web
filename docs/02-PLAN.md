@@ -14,8 +14,8 @@
 | F4B | Semana y Resumen | **Hecho** (`03-ARQUITECTURA.md`, sección 11, ADR 0010) |
 | F5 | Recurrentes y cuotas | **Hecho** (`03-ARQUITECTURA.md`, sección 12, ADR 0011) |
 | F6 | Proyectos | **Hecho** (`03-ARQUITECTURA.md`, sección 13, ADR 0012) |
-| F7 | Metas de ahorro | **Siguiente** |
-| F8 | Reportes | Pendiente |
+| F7 | Metas de ahorro | **Hecho** (`03-ARQUITECTURA.md`, sección 14, ADR 0013 y 0014) |
+| F8 | Reportes | **Siguiente** |
 | F9 | Presupuestos, importación e historial | Pendiente |
 | F10 | Pulido y publicación | Pendiente |
 
@@ -59,10 +59,11 @@ Cuotas, Nueva compra en cuotas, Pagar cuota, y «Cuotas por pagar» en el Resume
 
 Proyectos (lista y detalle), Registrar pago y Crear proyecto. Sin diseño previo: editar la ficha, agregar y editar trabajos y áreas, y Programar pagos. Diferencias con las pantallas: una sola ruta en vez de dos; los trabajos son filas y no una tabla, y cada uno tiene «Pagar», «Editar» y «Eliminar»; los trabajos reparten el presupuesto del proyecto, no lo reemplazan; el detalle se divide en Trabajos, Por pagar y Pagados; «Duración» dice cómo va el plazo y abre un calendario; «Tipo de pago» (Pago 3, Saldo, Otro) se sustituye por «Poner lo que falta» y por confirmar el pago programado; y «+ Editar ficha» se llama «Editar».
 
-### F7 · Metas de ahorro
+### F7 · Metas de ahorro (hecho)
 
-- **Pantallas:** Metas, Ficha de meta, Agregar aporte, Editar ficha, Crear meta, simulador y opciones por plazo.
-- **Cuidado:** la foto se pide con el cliente HTTP y se reduce antes de subirla; el simulador espera 300 ms y usa `SILENT` para no mostrar la barra de carga.
+Metas (lista y detalle), Crear y editar meta, Agregar aporte, simulador, opciones por plazo, ficha con foto, gastos y lugares, y «Ahorrado este mes» en el Resumen. Sin diseño previo: Retirar, y editar un aporte, un gasto o un lugar. Diferencias con las pantallas: una sola ruta en vez de dos; el detalle se divide en Aportes, Simulador y «Ficha y gastos»; el presupuesto del viaje se llama «¿En qué se irá el dinero?» y reparte el monto de la meta, no lo reemplaza; «Avance» va como barra en «Ahorrado» y en su lugar está el monto de la meta; y «Mover dinero» viene elegido en vez de «Solo seguimiento», que se llama «Solo apuntarlo».
+
+En este paso también se amplió Cuentas (ADR 0014): los movimientos de cada una y «Mover dinero».
 
 ### F8 · Reportes
 
@@ -75,6 +76,10 @@ Proyectos (lista y detalle), Registrar pago y Crear proyecto. Sin diseño previo
 
 ### F10 · Pulido y publicación
 
+- **Pedido por la persona, para cuando esté todo lo demás:**
+  - Iconos en el menú de la computadora. Hoy solo los tienen el celular y la tablet.
+  - Un botón que oculte el menú de la izquierda y lo vuelva a mostrar.
+  - **Copia de seguridad:** descargar todo lo que se tiene y volver a cargarlo para verlo igual. Necesita trabajo en el backend y añadir rutas al contrato: se acuerda antes de empezar.
 - Revisar el nombre «Espacio» con la persona (`01-CONTINUAR.md`, sección 5).
 - Modo oscuro (**por diseñar**; basta con redefinir `src/styles/_tokens.scss`), PWA instalable, cola sin conexión, revisión de accesibilidad con lector de pantalla, rendimiento, cabeceras de seguridad (CSP) y despliegue.
 
