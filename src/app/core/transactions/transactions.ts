@@ -5,6 +5,10 @@ import { Subject, firstValueFrom } from 'rxjs';
 import { Api } from '../../shared/api/api';
 import { deleteTransaction, restoreTransaction } from '../../shared/api/functions';
 import { Transaction, TxType } from '../../shared/api/models';
+import { formatDate } from '../../shared/format/dates';
+import { TX_TYPE_LABELS } from '../../shared/format/labels';
+import { formatMoney } from '../../shared/format/money';
+import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { LOADING_DIALOG } from '../../shared/ui/dialog-frame';
 import { Toaster } from '../../shared/ui/toast';
 import { ApiError } from '../http/api-error';
@@ -45,7 +49,22 @@ export class Transactions {
     this.changes.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(reload);
   }
 
-  async remove({ id }: Transaction): Promise<void> {
+  /** Pregunta antes de eliminar. `done`: después de hacerlo. */
+  askToRemove(transaction: Transaction, done?: () => void): void {
+    const { note, amount, currency, date, type } = transaction;
+    const what = note ? `«${note}»` : TX_TYPE_LABELS[type];
+    askToConfirm(this.dialog, {
+      heading: '¿Eliminar este movimiento?',
+      message: `${what}, ${formatMoney(amount, currency)}, del ${formatDate(date)}. Dejará de contar en tus saldos.`,
+      action: 'Eliminar',
+      run: async () => {
+        await this.remove(transaction);
+        done?.();
+      },
+    });
+  }
+
+  private async remove({ id }: Transaction): Promise<void> {
     await firstValueFrom(this.api.invoke(deleteTransaction, { transactionId: id }));
     this.toaster.show('Movimiento eliminado.', {
       label: 'Deshacer',

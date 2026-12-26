@@ -60,7 +60,8 @@ export class TransactionList {
   protected readonly active = inject(ActiveWorkspace);
   protected readonly transactions = inject(Transactions);
   readonly items = input.required<readonly Transaction[]>();
-  readonly catalog = input.required<Pick<Catalog, 'accounts' | 'names' | 'categories'>>();
+  readonly catalog =
+    input.required<Pick<Catalog, 'accounts' | 'names' | 'categories' | 'projects'>>();
 
   protected readonly rows = computed(() =>
     this.items().map((item) =>

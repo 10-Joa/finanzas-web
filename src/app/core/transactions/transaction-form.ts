@@ -29,7 +29,6 @@ import { amountText, parseAmount, parseRate, rateText } from '../../shared/forma
 import { formatDate, todayIn } from '../../shared/format/dates';
 import { TX_TYPE_LABELS } from '../../shared/format/labels';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
-import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
@@ -789,17 +788,7 @@ export class TransactionForm implements OnInit {
     if (!original || this.busy()) {
       return;
     }
-    const { note, amount, currency, date, type } = original;
-    const what = note ? `«${note}»` : TX_TYPE_LABELS[type];
-    askToConfirm(this.dialog, {
-      heading: '¿Eliminar este movimiento?',
-      message: `${what}, ${formatMoney(amount, currency)}, del ${formatDate(date)}. Dejará de contar en tus saldos.`,
-      action: 'Eliminar',
-      run: async () => {
-        await this.transactions.remove(original);
-        this.done.emit();
-      },
-    });
+    this.transactions.askToRemove(original, () => this.done.emit());
   }
 
   protected cancel(): void {
