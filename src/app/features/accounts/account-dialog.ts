@@ -9,12 +9,14 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
+import { AccountRow, openingFor } from '../../core/accounts/overview';
 import { optionalAmount } from '../../core/forms/amount-rules';
 import { apiForm } from '../../core/forms/api-form';
 import { ApiError } from '../../core/http/api-error';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
 import {
+  accountBalances,
   createAccount,
   createAccountType,
   listAccounts,
@@ -24,6 +26,7 @@ import {
 import { Account, AccountInput, CustomAccountType } from '../../shared/api/models';
 import { amountText, parseAmount } from '../../shared/format/amounts';
 import { ACCOUNT_TYPE_LABELS } from '../../shared/format/labels';
+import { formatMoney } from '../../shared/format/money';
 import { currencyChoices } from '../../shared/format/regional';
 import { DialogFrame, PLAIN_DIALOG } from '../../shared/ui/dialog-frame';
 import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
@@ -39,7 +42,7 @@ const NEW_TYPE = 'NEW';
 
 export interface AccountDialogData {
   /** La que se edita. Sin ella se crea una. */
-  account?: Account;
+  account?: AccountRow;
   types: readonly CustomAccountType[];
   labels: ReadonlyMap<string, string>;
 }
@@ -96,13 +99,13 @@ function dayOfMonth(path: SchemaPath<string>): void {
               }
             </select>
           </app-field>
-          <app-field [label]="openingLabel()">
+          <app-field [label]="balanceLabel()">
             <input
               appControl
               inputmode="decimal"
               autocomplete="off"
               placeholder="0.00"
-              [formField]="form.fields.opening"
+              [formField]="form.fields.balance"
             />
           </app-field>
           @if (isCard()) {
@@ -150,8 +153,12 @@ function dayOfMonth(path: SchemaPath<string>): void {
             Corte y pago son los de siempre; puedes ajustarlos mes a mes en el estado de cuenta.
           </p>
         }
-        @if (account && openingChanged()) {
-          <p class="hint">Cambiarlo cambia el saldo de hoy, porque se cuenta desde ahí.</p>
+        @if (correction(); as text) {
+          <p class="notice">
+            <strong>{{ text }}</strong> Tus movimientos no cambian, y no se anota como gasto ni como
+            ingreso. Si gastaste o recibiste ese dinero y quieres verlo en el Resumen, no lo cambies
+            aquí: anótalo en «+ Movimiento».
+          </p>
         }
         <div role="alert">
           @if (twin(); as archived) {
@@ -248,7 +255,13 @@ export class AccountDialog {
               ? { kind: 'maxLength', message: 'Usa hasta 40 caracteres.' }
               : undefined,
       );
-      optionalAmount(path.opening, this.initial.opening);
+      optionalAmount(path.balance, this.initial.balance);
+      // Vacío no es cero: al editar dejaría la cuenta sin dinero
+      validate(path.balance, ({ value }) =>
+        this.account && !value().trim()
+          ? { kind: 'required', message: 'Escribe cuánto hay hoy.' }
+          : undefined,
+      );
       optionalAmount(path.limit);
       dayOfMonth(path.closingDay);
       dayOfMonth(path.dueDay);
@@ -263,26 +276,47 @@ export class AccountDialog {
     const twin = this.archivedTwin();
     return twin && this.looksLike(twin) ? twin : null;
   });
-  protected readonly openingChanged = computed(
-    () => this.form.model().opening !== this.initial.opening,
+  private readonly sameKind = computed(
+    () => this.isCard() === (this.account?.type === 'CREDIT_CARD'),
   );
-  protected readonly openingLabel = computed(() =>
-    this.isCard() ? (this.account ? 'Deuda inicial' : 'Deuda actual') : 'Saldo inicial',
+  /** Al crear es con cuánto empieza; al editar, cuánto hay hoy. */
+  protected readonly balanceLabel = computed(() =>
+    this.isCard() ? 'Deuda actual' : this.account ? 'Saldo actual' : 'Saldo inicial',
   );
+  /** Lo escrito, con el signo del servidor: una deuda es un saldo negativo. */
+  private readonly written = computed(() => {
+    const amount = parseAmount(this.form.model().balance);
+    return amount && this.isCard() ? -amount : amount;
+  });
+  /** Cómo quedará el saldo, mientras se escribe. */
+  protected readonly correction = computed(() => {
+    const written = this.written();
+    if (!this.account || written === null || written === this.account.balance) {
+      return null;
+    }
+    const { currency } = this.form.model();
+    const says = (balance: number) =>
+      formatMoney(balance && this.isCard() ? -balance : balance, currency);
+    const what = this.isCard() ? 'La deuda' : 'El saldo';
+    // Si pasa a ser tarjeta, o deja de serlo, lo de antes se leería con el signo cambiado
+    return this.sameKind()
+      ? `${what} pasará de ${says(this.account.balance)} a ${says(written)}.`
+      : `${what} será ${says(written)}.`;
+  });
 
-  private read(account: Account | undefined) {
+  private read(account: AccountRow | undefined) {
     const currency = account?.currency ?? this.active.workspace()?.baseCurrency ?? 'PEN';
     // Una deuda se guarda en negativo, pero se escribe y se lee en positivo
-    const opening =
-      account?.type === 'CREDIT_CARD' && account.openingBalance !== 0
-        ? -account.openingBalance
-        : account?.openingBalance;
+    const balance =
+      account?.type === 'CREDIT_CARD' && account.balance !== 0
+        ? -account.balance
+        : account?.balance;
     return {
       name: account?.name ?? '',
       type: account?.customTypeId ?? account?.type ?? 'CASH',
       typeName: '',
       currency,
-      opening: amountText(opening, currency),
+      balance: amountText(balance, currency),
       limit: amountText(account?.creditLimit, currency),
       paymentUrl: account?.paymentUrl ?? '',
       closingDay: account?.closingDay?.toString() ?? '',
@@ -309,19 +343,44 @@ export class AccountDialog {
     );
   }
 
-  private body(): AccountInput {
+  /**
+   * El saldo inicial con el que la cuenta queda en lo escrito. Se calcula con lo que hay al guardar: si entró un movimiento
+   * mientras tanto, o se reintenta, el saldo sigue siendo el que la persona escribió.
+   */
+  private async opening(): Promise<Pick<AccountInput, 'openingBalance'>> {
+    if (!this.account) {
+      return { openingBalance: this.written() ?? 0 };
+    }
+    // Un saldo en negativo no se puede escribir a mano: si sigue ahí, es el que tenía
+    const written = this.written() ?? this.account.balance;
+    // Sin tocar no se envía: el servidor conserva el suyo
+    if (this.sameKind() && this.form.model().balance === this.initial.balance) {
+      return {};
+    }
+    const { id } = this.account;
+    const [accounts, balances] = await Promise.all([
+      firstValueFrom(this.api.invoke(listAccounts, { includeArchived: true })),
+      firstValueFrom(this.api.invoke(accountBalances)),
+    ]);
+    const opening = accounts.find((one) => one.id === id)?.openingBalance;
+    const balance = balances.find((one) => one.accountId === id)?.balance;
+    return {
+      openingBalance: openingFor(
+        written,
+        opening ?? this.account.openingBalance,
+        balance ?? this.account.balance,
+      ),
+    };
+  }
+
+  private async body(): Promise<AccountInput> {
     const value = this.form.model();
     const card = this.isCard();
-    const sameKind = this.account && card === (this.account.type === 'CREDIT_CARD');
-    const opening = parseAmount(value.opening) ?? 0;
     return {
       name: value.name.trim(),
       ...this.chosenType(),
       currency: value.currency,
-      // Sin tocar no se envía: el servidor conserva el suyo
-      ...(sameKind && !this.openingChanged()
-        ? {}
-        : { openingBalance: card && opening !== 0 ? -opening : opening }),
+      ...(await this.opening()),
       // No se ve en las demás cuentas, pero tampoco se pierde al guardarlas
       ...(value.paymentUrl.trim() ? { paymentUrl: value.paymentUrl.trim() } : {}),
       ...(card
@@ -340,7 +399,7 @@ export class AccountDialog {
     if (this.form.model().type === NEW_TYPE) {
       await this.createType();
     }
-    const body = this.body();
+    const body = await this.body();
     try {
       await firstValueFrom(
         this.account

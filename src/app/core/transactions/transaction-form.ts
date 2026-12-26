@@ -97,6 +97,8 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
             </label>
           }
         </fieldset>
+      }
+      @if (!start().heading || start().explains) {
         @for (type of types; track type.value) {
           @if (type.value === form.model().type) {
             <p class="notice flush">
@@ -250,7 +252,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
           <input
             appControl
             autocomplete="off"
-            [placeholder]="transfer() ? '' : 'Ej.: Mercado'"
+            [placeholder]="transfer() ? 'Ej.: Retiro de cajero' : 'Ej.: Mercado'"
             [formField]="form.fields.note"
           />
         </app-field>
