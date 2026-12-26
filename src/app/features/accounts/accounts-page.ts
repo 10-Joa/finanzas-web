@@ -1,15 +1,17 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, computed, inject, resource, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
+import { loadNames } from '../../core/transactions/catalog';
+import { TransactionList } from '../../core/transactions/transaction-list';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
 import {
   accountBalances,
   deleteAccountType,
-  listAccountTypes,
-  listAccounts,
+  listTransactions,
   restoreAccount,
 } from '../../shared/api/functions';
 import { Account, CustomAccountType } from '../../shared/api/models';
@@ -29,13 +31,34 @@ import { DeleteAccountDialog, DeleteAccountData } from './delete-account-dialog'
 import { AccountRow, missingRates, overview } from '../../core/accounts/overview';
 import { StatementDialog } from './statement-dialog';
 
+/** Cuántos movimientos se ven aquí. */
+const LATEST = 8;
+
 @Component({
   selector: 'app-accounts-page',
-  imports: [CreditCard, EmptyState, ErrorMessage, LoadState, MoneyPipe, PageHeader],
+  imports: [
+    CreditCard,
+    EmptyState,
+    ErrorMessage,
+    LoadState,
+    MoneyPipe,
+    PageHeader,
+    RouterLink,
+    TransactionList,
+  ],
   template: `
     <app-page-header heading="Cuentas" subtitle="Saldo = saldo inicial + movimientos">
       @if (active.canEdit()) {
-        <button type="button" class="btn btn-primary" (click)="edit()">+ Nueva cuenta</button>
+        <div class="buttons">
+          @if (canMove()) {
+            <button type="button" class="btn btn-primary" (click)="transactions.moveMoney()">
+              Mover dinero
+            </button>
+          }
+          <button type="button" class="btn" [class.btn-primary]="!canMove()" (click)="edit()">
+            + Nueva cuenta
+          </button>
+        </div>
       }
     </app-page-header>
     <app-load-state [of]="data" />
@@ -46,9 +69,6 @@ import { StatementDialog } from './statement-dialog';
           description="Una cuenta es donde está tu dinero: tu efectivo, tus ahorros o una tarjeta."
         />
       }
-      @if (active.canEdit() && all.money.length + all.cards.length > 0) {
-        <p class="hint tip">Toca el nombre de una cuenta para editarla o eliminarla.</p>
-      }
       <div class="columns">
         @if (all.money.length > 0) {
           <section class="money" aria-labelledby="money">
@@ -57,24 +77,31 @@ import { StatementDialog } from './statement-dialog';
               @for (account of all.money; track account.id) {
                 <li>
                   <div>
-                    @if (active.canEdit()) {
-                      <button
-                        type="button"
-                        class="link"
-                        [attr.aria-label]="'Editar ' + account.name + ', ' + typeOf(account)"
-                        (click)="edit(account)"
-                      >
-                        {{ account.name }}
-                      </button>
-                    } @else {
-                      <span class="name">{{ account.name }}</span>
-                    }
+                    <span class="name">{{ account.name }}</span>
                     <span class="tag">{{ typeOf(account) }}</span>
                   </div>
                   <strong [class.negative]="account.balance < 0">{{
                     account.balance
                       | money: account.currency : { symbol: account.currency !== currency() }
                   }}</strong>
+                  <div class="buttons">
+                    <a
+                      class="btn"
+                      [routerLink]="['/accounts', account.id]"
+                      [attr.aria-label]="'Movimientos de ' + account.name + ', ' + typeOf(account)"
+                      >Movimientos</a
+                    >
+                    @if (active.canEdit()) {
+                      <button
+                        type="button"
+                        class="btn"
+                        [attr.aria-label]="'Editar ' + account.name + ', ' + typeOf(account)"
+                        (click)="edit(account)"
+                      >
+                        Editar
+                      </button>
+                    }
+                  </div>
                 </li>
               }
               <li class="total">
@@ -107,6 +134,16 @@ import { StatementDialog } from './statement-dialog';
           </section>
         }
       </div>
+      @if (latest().length > 0) {
+        <section class="card latest" aria-labelledby="latest">
+          <h2 id="latest">Últimos movimientos</h2>
+          <p class="hint">
+            De todas tus cuentas, también lo que pasaste de una a otra o a tus metas. En
+            «Movimientos» están todos los de cada cuenta.
+          </p>
+          <app-transaction-list [items]="latest()" [catalog]="data.value()!.catalog" />
+        </section>
+      }
       @if (all.archived.length > 0) {
         <details>
           <summary>Archivadas ({{ all.archived.length }})</summary>
@@ -121,6 +158,12 @@ import { StatementDialog } from './statement-dialog';
                   <p>{{ account.name }}</p>
                   <p class="hint">{{ typeOf(account) }} · {{ account.currency }}</p>
                 </div>
+                <a
+                  class="btn"
+                  [routerLink]="['/accounts', account.id]"
+                  [attr.aria-label]="'Movimientos de ' + account.name + ', ' + typeOf(account)"
+                  >Movimientos</a
+                >
                 @if (active.canEdit()) {
                   <button
                     type="button"
@@ -198,8 +241,21 @@ import { StatementDialog } from './statement-dialog';
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
-    .tip {
-      margin-block-end: var(--space-3);
+    .latest {
+      margin-block-start: var(--space-4);
+
+      .hint {
+        margin-block-end: var(--space-3);
+      }
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+    .money .buttons .btn {
+      padding-inline: var(--space-3);
+      font-size: var(--text-sm);
     }
     h2 {
       margin-block-end: var(--space-2);
@@ -214,6 +270,7 @@ import { StatementDialog } from './statement-dialog';
     }
     .money li {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-3);
@@ -222,14 +279,15 @@ import { StatementDialog } from './statement-dialog';
       border-radius: var(--radius-card);
       background: var(--color-surface);
     }
-    .money li > div {
+    .money li > :first-child {
       display: flex;
+      flex: 1 1 8rem;
       flex-wrap: wrap;
       align-items: center;
       gap: 0 var(--space-2);
       min-inline-size: 0;
     }
-    .money li > strong:last-child {
+    .money li > strong {
       flex: none;
       font-variant-numeric: tabular-nums;
     }
@@ -239,10 +297,6 @@ import { StatementDialog } from './statement-dialog';
     strong.negative,
     .total strong.negative {
       color: var(--color-expense);
-    }
-    .link {
-      color: var(--color-text);
-      text-align: start;
     }
     .name {
       display: inline-flex;
@@ -293,7 +347,7 @@ export class AccountsPage {
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
-  private readonly transactions = inject(Transactions);
+  protected readonly transactions = inject(Transactions);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly currency = computed(() => this.active.workspace()?.baseCurrency ?? '');
   protected readonly error = signal<ApiError | null>(null);
@@ -302,16 +356,30 @@ export class AccountsPage {
     params: () => this.active.id() ?? undefined,
     loader: () =>
       Promise.all([
-        firstValueFrom(this.api.invoke(listAccounts, { includeArchived: true })),
+        loadNames(this.api, this.active),
         firstValueFrom(this.api.invoke(accountBalances)),
-        firstValueFrom(this.api.invoke(listAccountTypes)),
-      ]),
+        firstValueFrom(this.api.invoke(listTransactions, { status: 'POSTED', limit: LATEST })),
+      ]).then(([catalog, balances, { items }]) => ({ catalog, balances, latest: items })),
   });
   protected readonly view = computed(() =>
-    this.data.hasValue() ? overview(this.data.value()[0], this.data.value()[1]) : null,
+    this.data.hasValue()
+      ? overview(this.data.value().catalog.accounts, this.data.value().balances)
+      : null,
   );
-  private readonly accounts = computed(() => (this.data.hasValue() ? this.data.value()[0] : []));
-  protected readonly types = computed(() => (this.data.hasValue() ? this.data.value()[2] : []));
+  private readonly accounts = computed(() =>
+    this.data.hasValue() ? this.data.value().catalog.accounts : [],
+  );
+  protected readonly types = computed(() =>
+    this.data.hasValue() ? this.data.value().catalog.types : [],
+  );
+  protected readonly latest = computed(() =>
+    this.data.hasValue() ? this.data.value().latest : [],
+  );
+  /** Hacen falta dos cuentas, y que de una pueda salir dinero propio. */
+  protected readonly canMove = computed(() => {
+    const { money = [], cards = [] } = this.view() ?? {};
+    return money.length > 0 && money.length + cards.length > 1;
+  });
   private readonly labels = computed(() => accountLabels(this.accounts(), this.types()));
   protected readonly typeOf = (account: Account) => accountTypeName(account, this.types());
   protected readonly missing = computed(() =>
@@ -344,7 +412,7 @@ export class AccountsPage {
     });
   }
 
-  protected edit(account?: Account): void {
+  protected edit(account?: AccountRow): void {
     const data: AccountDialogData = { account, types: this.types(), labels: this.labels() };
     this.dialog.open<'delete'>(AccountDialog, { ...FORM_DIALOG, data }).closed.subscribe((next) => {
       this.data.reload();

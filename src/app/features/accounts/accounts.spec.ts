@@ -1,4 +1,4 @@
-import { overview } from '../../core/accounts/overview';
+import { openingFor, overview } from '../../core/accounts/overview';
 import { Account, AccountBalance } from '../../shared/api/models';
 import { accountLabels } from '../../shared/format/account-names';
 import { amountText, parseAmount } from '../../shared/format/amounts';
@@ -21,6 +21,15 @@ const balance = (accountId: string, more: Partial<AccountBalance> = {}): Account
   currency: 'PEN',
   balance: 0,
   ...more,
+});
+
+it.each([
+  ['salieron 1000 y se corrige a 500', 500, 5000, 4000, 1500],
+  ['de negativo a positivo', 100, 100, -900, 1100],
+  ['una deuda', -900, -200, -850, -250],
+  ['con céntimos', 0.07, 0.29, 0.57, -0.21],
+])('corregir el saldo: %s', (_, target, opening, balance, expected) => {
+  expect(openingFor(target, opening, balance)).toBe(expected);
 });
 
 describe('fechas de la tarjeta', () => {

@@ -19,6 +19,8 @@ export interface TransactionStart {
   original?: Transaction;
   /** Título propio, como «Pagar Visa». El tipo queda fijo. */
   heading?: string;
+  /** Con título propio, decir igual qué hace ese tipo. */
+  explains?: boolean;
   type?: TxType;
   accountId?: string;
   toAccountId?: string;
@@ -37,6 +39,11 @@ export class Transactions {
   async open(start: TransactionStart = {}): Promise<void> {
     const { TransactionDialog } = await import('./transaction-dialog');
     this.dialog.open(TransactionDialog, { ...LOADING_DIALOG, data: start });
+  }
+
+  /** Pasar dinero de una cuenta propia a otra: sacar del cajero, ahorrar. `from`: de cuál sale. */
+  moveMoney(from?: string): void {
+    void this.open({ heading: 'Mover dinero', type: 'TRANSFER', accountId: from, explains: true });
   }
 
   /** Se registró, cambió o borró algún movimiento. */

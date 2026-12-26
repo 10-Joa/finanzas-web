@@ -21,7 +21,7 @@ export interface Figure {
 @Component({
   selector: 'app-figures',
   template: `
-    <dl [style.--figures]="items().length">
+    <dl [style.--figures]="items().length" [class.five]="items().length === 5">
       @for (figure of items(); track figure.label) {
         <div class="card">
           <dt>{{ figure.label }}</dt>
@@ -60,6 +60,22 @@ export interface Figure {
 
       @media (width >= 768px) {
         grid-template-columns: repeat(var(--figure-columns, var(--figures)), minmax(0, 1fr));
+      }
+    }
+    /* Cinco no caben en una fila hasta la pantalla grande: tres y dos */
+    .five {
+      @media (768px <= width < 1280px) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+
+        .card {
+          grid-column: span 2;
+        }
+        .card:nth-child(n + 4) {
+          grid-column: span 3;
+        }
+      }
+      @media (width >= 1280px) {
+        --figure-size: var(--text-h1);
       }
     }
     .card {

@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { WORKSPACE, expectSound, ok, problem, signedIn } from './support';
+import { Answer, WORKSPACE, expectSound, ok, problem, signedIn } from './support';
 
 const BASE = { type: 'SAVINGS', currency: 'PEN', openingBalance: 0, archived: false };
 const ACCOUNTS = [
@@ -65,6 +65,147 @@ test('muestra saldos, total y tarjetas', async ({ page }) => {
   await expectSound(page);
 });
 
+const MOVE = {
+  ...{ type: 'TRANSFER', status: 'POSTED', currency: 'PEN', projectId: undefined },
+  ...{ createdAt: '2026-12-20T10:00:00Z', createdBy: 'p-1', version: 0 },
+};
+const CASH_OUT = {
+  ...{ ...MOVE, id: 't-1', date: '2026-12-20', amount: 100, note: 'Retiro de cajero' },
+  ...{ accountId: 'a-2', toAccountId: 'a-1' },
+};
+const MARKET = {
+  ...{ ...MOVE, id: 't-2', date: '2026-11-10', amount: 30, note: 'Mercado', type: 'EXPENSE' },
+  accountId: 'a-1',
+};
+const BOUGHT_USD = {
+  ...{ ...MOVE, id: 't-3', date: '2026-11-02', amount: 200, toAmount: 50 },
+  ...{ accountId: 'a-2', toAccountId: 'a-3' },
+};
+/** Como el servidor: los de esa cuenta, de cualquiera de los dos lados. */
+const listed: Answer = (route) => {
+  const query = new URL(route.request().url()).searchParams;
+  const account = query.get('accountId');
+  const mine = [CASH_OUT, MARKET, BOUGHT_USD].filter(
+    (one) => !account || [one.accountId, 'toAccountId' in one && one.toAccountId].includes(account),
+  );
+  return ok({ items: query.get('status') === 'PLANNED' ? [] : mine })(route);
+};
+const MOVED = { ...DATA, 'GET /transactions': listed };
+
+test('mover dinero desde Cuentas: un retiro de cajero no es un gasto', async ({ page }) => {
+  await signedIn(page, { ...MOVED, 'POST /transactions': ok(CASH_OUT, 201) });
+  await page.goto('/accounts');
+  const latest = page.getByRole('region', { name: 'Últimos movimientos' });
+  await expect(latest.getByRole('listitem')).toHaveCount(3);
+  await expect(latest.getByRole('listitem').first()).toContainText('Interbank → Efectivo');
+  await expect(latest.getByRole('listitem').first()).toContainText('Transferencia');
+  await expectSound(page);
+  await page.getByRole('button', { name: 'Mover dinero' }).click();
+  await expect(dialog(page)).toContainText('no cuenta como');
+  await expect(dialog(page).getByRole('radio')).toHaveCount(0);
+  await dialog(page).getByLabel('Monto').fill('100');
+  await dialog(page).getByLabel('Desde').selectOption('Interbank');
+  await dialog(page).getByLabel('Hacia').selectOption('Efectivo');
+  await dialog(page).getByLabel('Nota (opcional)').fill('Retiro de cajero');
+  await expectSound(page);
+  const request = sent(page, 'POST', '/transactions');
+  await dialog(page).getByRole('button', { name: 'Guardar' }).click();
+  expect((await request).postDataJSON()).toMatchObject({
+    ...{ type: 'TRANSFER', amount: 100, accountId: 'a-2', toAccountId: 'a-1' },
+    note: 'Retiro de cajero',
+  });
+});
+
+test('los movimientos de una cuenta, con lo que entró y salió de ella', async ({ page }) => {
+  await signedIn(page, MOVED);
+  await page.goto('/accounts');
+  await page.getByRole('link', { name: 'Movimientos de Efectivo, Efectivo' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Efectivo' })).toBeVisible();
+  await expect(page.getByText('Saldo de hoy')).toContainText('S/ 280.00');
+  const movements = page.getByRole('region', { name: 'Movimientos' });
+  const rows = movements.getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  // A Efectivo le entró
+  await expect(rows.first()).toContainText('+100.00');
+  await expect(rows.last()).toContainText('−30.00');
+  await expect(movements.getByRole('heading', { level: 3 })).toHaveText([
+    'Diciembre 2026',
+    'Noviembre 2026',
+  ]);
+  await expect(movements).toContainText('Saldo inicial y correcciones S/ 200.00');
+  await expectSound(page);
+
+  // De Interbank salió
+  await page.goto('/accounts/a-2');
+  await expect(rows.first()).toContainText('−100.00');
+  await expect(rows.last()).toContainText('−200.00');
+  // Y a Dólares llegó en dólares
+  await page.goto('/accounts/a-3');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('+$ 50.00');
+  await page.getByRole('button', { name: 'Mover dinero' }).click();
+  await expect(dialog(page).getByLabel('Desde')).toHaveValue('a-3');
+});
+
+test('la página de una tarjeta, de una archivada y de una que no existe', async ({ page }) => {
+  await signedIn(page, MOVED);
+  await page.goto('/accounts/c-1');
+  await expect(page.getByText('Deuda de hoy')).toContainText('S/ 850.00');
+  await expect(page.getByText('Deuda inicial')).toContainText('S/ 850.00');
+  await expect(page.getByText('Todavía no entró ni salió nada.')).toBeVisible();
+  await page.getByRole('button', { name: 'Pagar tarjeta' }).click();
+  await expect(dialog(page).getByLabel('Monto')).toHaveValue('850.00');
+  await page.goto('/accounts/x-1');
+  await expect(page.getByText('Archivada')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Mover|Movimiento/ })).toHaveCount(0);
+  await page.goto('/accounts/otra');
+  await expect(page.getByText('Esa cuenta no existe')).toBeVisible();
+});
+
+test('una cuenta con muchos movimientos los trae por partes', async ({ page }) => {
+  let changed = false;
+  const asked: string[] = [];
+  await signedIn(page, {
+    ...DATA,
+    'GET /transactions': (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      if (query.get('status') === 'PLANNED') {
+        return ok({ items: [{ ...MARKET, id: 'p', note: 'Luz', status: 'PLANNED' }] })(route);
+      }
+      asked.push([query.get('status'), query.get('cursor')].join(' '));
+
+      return ok(
+        query.get('cursor')
+          ? { items: [MARKET] }
+          : { items: [{ ...CASH_OUT, note: changed ? 'Cajero' : 'Retiro' }], nextCursor: 'sigue' },
+      )(route);
+    },
+    'DELETE /transactions/t-1': ok(),
+    'DELETE /transactions/t-2': (route) => {
+      changed = true;
+      return ok()(route);
+    },
+  });
+  await page.goto('/accounts/a-1');
+  const movements = page.getByRole('region', { name: 'Movimientos' });
+  await expect(page.getByRole('region', { name: 'Pendientes' })).toContainText('Luz');
+  await expect(movements).not.toContainText('Luz');
+  await expect(movements.getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByText('Saldo inicial')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver más antiguos' }).click();
+  await expect(movements.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByText('Saldo inicial')).toBeVisible();
+  // Tras un cambio se siguen viendo los que ya se habían pedido
+  await page.getByRole('button', { name: /^Editar Mercado/ }).click();
+  await dialog(page).getByRole('button', { name: 'Eliminar' }).click();
+  const confirm = page.getByRole('dialog', { name: '¿Eliminar este movimiento?' });
+  await confirm.getByRole('button', { name: 'Eliminar' }).click();
+  await expect(movements).toContainText('Cajero');
+  await expect(movements.getByRole('listitem')).toHaveCount(2);
+  // Solo lo ya hecho: lo pendiente aún no cambia el saldo
+  expect(asked).toEqual(['POSTED ', 'POSTED sigue', 'POSTED ', 'POSTED sigue']);
+});
+
 test('sin cuentas invita a crear una, y un fallo se puede reintentar', async ({ page }) => {
   await signedIn(page, { 'GET /accounts': problem(500, 'INTERNAL_ERROR', 'Algo falló') });
   await page.goto('/accounts');
@@ -82,7 +223,8 @@ test('quien solo consulta no ve botones para cambiar nada', async ({ page }) => 
   });
   await page.goto('/accounts');
   await expect(page.getByText('Interbank')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Nueva cuenta|Editar/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Nueva cuenta|Editar|Mover/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^Movimientos de Interbank/ })).toBeVisible();
   await page.getByText('Archivadas (1)').click();
   await expect(page.getByRole('button', { name: /Reactivar|Borrar/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Estado de cuenta de Visa BCP' }).click();
@@ -125,7 +267,7 @@ test('editar sin tocar el saldo no lo envía', async ({ page }) => {
   await signedIn(page, { ...DATA, 'PUT /accounts/c-1': ok({}) });
   await page.goto('/accounts');
   await page.getByRole('button', { name: 'Editar Visa BCP' }).click();
-  await expect(page.getByLabel('Deuda inicial')).toHaveValue('850.00');
+  await expect(page.getByLabel('Deuda actual')).toHaveValue('850.00');
   await page.getByLabel('Nombre', { exact: true }).fill('Visa');
   const request = sent(page, 'PUT', '/accounts/c-1');
   await page.getByRole('button', { name: 'Guardar' }).click();
@@ -138,6 +280,76 @@ test('editar sin tocar el saldo no lo envía', async ({ page }) => {
     dueDay: 15,
     paymentUrl: 'https://banco.example/pagar',
   });
+});
+
+test('editar enseña el saldo de hoy, y al corregirlo queda en lo que se escribe', async ({
+  page,
+}) => {
+  // Empezó con 5000 y salieron 1000
+  let openingBalance = 5000;
+  let balance = 4000;
+  await signedIn(page, {
+    'GET /accounts': (route) => ok([{ ...ACCOUNTS[1], openingBalance }])(route),
+    'GET /accounts/balances': (route) =>
+      ok([{ accountId: 'a-2', balance, balanceBase: balance }])(route),
+    'PUT /accounts/a-2': ok({}),
+  });
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'Editar Interbank' }).click();
+  const field = page.getByLabel('Saldo actual');
+  await expect(field).toHaveValue('4,000.00');
+  await expect(page.getByText(/pasará de/)).toHaveCount(0);
+  await field.fill('500');
+  await expect(page.getByText(/pasará de S.*4,000.00 a S.*500.00/)).toBeVisible();
+  await expectSound(page);
+  // Vacío no deja la cuenta en cero
+  await field.fill('');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Escribe cuánto hay hoy.')).toBeVisible();
+
+  // Mientras tanto, en otro aparato, salieron 100 y se corrigió: igual tiene que quedar en 500
+  openingBalance = 5200;
+  balance = 4100;
+  await field.fill('500');
+  const request = sent(page, 'PUT', '/accounts/a-2');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  expect((await request).postDataJSON()).toMatchObject({ openingBalance: 1600 });
+});
+
+test('una cuenta en negativo se puede corregir, o pasar a tarjeta sin perder lo que tenía', async ({
+  page,
+}) => {
+  await signedIn(page, {
+    'GET /accounts': ok([{ ...ACCOUNTS[1], openingBalance: 100 }]),
+    'GET /accounts/balances': ok([{ accountId: 'a-2', balance: -900, balanceBase: -900 }]),
+    'PUT /accounts/a-2': ok({}),
+  });
+  await page.goto('/accounts');
+  for (const [change, openingBalance] of [
+    [() => page.getByLabel('Saldo actual').fill('100'), 1100],
+    [() => page.getByLabel('Tipo', { exact: true }).selectOption('CREDIT_CARD'), 100],
+  ] as const) {
+    await page.getByRole('button', { name: 'Editar Interbank' }).click();
+    await expect(page.getByLabel('Saldo actual')).toHaveValue('−900.00');
+    await change();
+    const request = sent(page, 'PUT', '/accounts/a-2');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    expect((await request).postDataJSON()).toMatchObject({ openingBalance });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+});
+
+test('corregir la deuda de una tarjeta se escribe en positivo', async ({ page }) => {
+  const card = { ...ACCOUNTS[3], openingBalance: -200 };
+  await signedIn(page, { ...DATA, 'GET /accounts': ok([card]), 'PUT /accounts/c-1': ok({}) });
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'Editar Visa BCP' }).click();
+  await page.getByLabel('Deuda actual').fill('900');
+  await expect(page.getByText(/La deuda pasará de S.*850.00 a S.*900.00/)).toBeVisible();
+  const request = sent(page, 'PUT', '/accounts/c-1');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  // Debía 650 por sus compras; faltan 50 más
+  expect((await request).postDataJSON()).toMatchObject({ openingBalance: -250 });
 });
 
 test.describe('el nombre es de una cuenta archivada', () => {

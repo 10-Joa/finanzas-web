@@ -8,7 +8,13 @@ import {
   listProjects,
   listRates,
 } from '../../shared/api/functions';
-import { Account, Category, ExchangeRate, Project } from '../../shared/api/models';
+import {
+  Account,
+  Category,
+  CustomAccountType,
+  ExchangeRate,
+  Project,
+} from '../../shared/api/models';
 import { accountLabels } from '../../shared/format/account-names';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 
@@ -30,7 +36,9 @@ export interface Catalog {
 export async function loadNames(
   api: Api,
   active: ActiveWorkspace,
-): Promise<Pick<Catalog, 'accounts' | 'names' | 'categories' | 'projects'>> {
+): Promise<
+  Pick<Catalog, 'accounts' | 'names' | 'categories' | 'projects'> & { types: CustomAccountType[] }
+> {
   const base = active.workspace()?.baseCurrency;
   const [accounts, types, categories, projects] = await Promise.all([
     firstValueFrom(api.invoke(listAccounts, { includeArchived: true })),
@@ -46,7 +54,7 @@ export async function loadNames(
       return [id, clear ? label : `${label} (${currency})`];
     }),
   );
-  return { accounts, names, categories, projects };
+  return { accounts, names, categories, projects, types };
 }
 
 export async function loadCatalog(api: Api, active: ActiveWorkspace): Promise<Catalog> {

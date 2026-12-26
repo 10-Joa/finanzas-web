@@ -12,7 +12,7 @@ import { formatMoney } from '../../shared/format/money';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
-import { ProgressBar } from './progress-bar';
+import { ProgressBar } from '../../shared/ui/progress-bar';
 import { PROJECT_STATUS, inOrder, matches, paidPercent, statusOf } from './project';
 import { ProjectDetail } from './project-detail';
 import { openProject } from './project-dialog';
@@ -128,6 +128,7 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
           </div>
           @if (selected(); as summary) {
             <app-project-detail
+              class="detail"
               [summary]="summary"
               [catalog]="data.value().catalog"
               [reloading]="data.isLoading()"
@@ -138,86 +139,7 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
       }
     }
   `,
-  styles: `
-    .split {
-      display: grid;
-      align-items: start;
-      gap: var(--space-4);
-    }
-    .side,
-    .find,
-    .list {
-      display: grid;
-      gap: var(--space-3);
-      min-inline-size: 0;
-      list-style: none;
-    }
-    .result:empty {
-      display: none;
-    }
-    .find {
-      gap: var(--space-2);
-    }
-    .list h2 {
-      margin-block: var(--space-2);
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
-    }
-    .list .card {
-      position: relative;
-    }
-    .list a {
-      display: grid;
-      align-content: start;
-      min-block-size: var(--touch);
-      gap: var(--space-1);
-      color: inherit;
-      text-decoration: none;
-      overflow-wrap: anywhere;
-    }
-    /* Se toca en cualquier parte de la tarjeta, menos en su botón */
-    .list a::after {
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      content: '';
-    }
-    .foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-2);
-      min-block-size: var(--touch);
-      margin-block-start: var(--space-2);
-    }
-    .foot .btn {
-      position: relative;
-      padding-inline: var(--space-3);
-      font-size: var(--text-sm);
-    }
-    .list .card:hover {
-      border-color: var(--color-primary-border);
-    }
-    app-project-detail {
-      min-inline-size: 0;
-    }
-    /* Una cosa a la vez: la lista o el detalle */
-    @media (width < 1024px) {
-      .split:not(.open) app-project-detail,
-      .split.open .side {
-        display: none;
-      }
-    }
-    @media (width >= 1024px) {
-      .split {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-      }
-      .list .card:has([aria-current]) {
-        border-color: var(--color-primary);
-        box-shadow: inset 0 0 0 1px var(--color-primary);
-      }
-    }
-  `,
+  styleUrl: '../../shared/ui/master-detail.scss',
 })
 export class ProjectsPage {
   private readonly api = inject(Api);

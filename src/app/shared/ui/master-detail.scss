@@ -1,0 +1,79 @@
+/* Una lista y, al lado, el detalle de lo elegido. En el celular, una cosa a la vez. La usan Proyectos y Metas. */
+.split {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+}
+.side,
+.find,
+.list {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  list-style: none;
+}
+.result:empty {
+  display: none;
+}
+.find {
+  gap: var(--space-2);
+}
+.list h2 {
+  margin-block: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.list .card {
+  position: relative;
+}
+.list a {
+  display: grid;
+  align-content: start;
+  min-block-size: var(--touch);
+  gap: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+/* Se toca en cualquier parte de la tarjeta, menos en su botón */
+.list a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--touch);
+  margin-block-start: var(--space-2);
+}
+.foot .btn {
+  position: relative;
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+}
+.list .card:hover {
+  border-color: var(--color-primary-border);
+}
+.detail {
+  min-inline-size: 0;
+}
+/* Una cosa a la vez: la lista o el detalle */
+@media (width < 1024px) {
+  .split:not(.open) .detail,
+  .split.open .side {
+    display: none;
+  }
+}
+@media (width >= 1024px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  }
+  .list .card:has([aria-current]) {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+}

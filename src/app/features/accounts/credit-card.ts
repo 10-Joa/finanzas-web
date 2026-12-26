@@ -1,25 +1,15 @@
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../shared/format/money';
 import { AccountRow } from '../../core/accounts/overview';
 
 /** Una tarjeta de crédito: deuda, límite, fechas y cuánto del límite está usado. */
 @Component({
   selector: 'app-credit-card',
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, RouterLink],
   template: `
     <header>
-      @if (editable()) {
-        <button
-          type="button"
-          class="link"
-          [attr.aria-label]="'Editar ' + card().name"
-          (click)="edit.emit()"
-        >
-          {{ card().name }}
-        </button>
-      } @else {
-        <strong>{{ card().name }}</strong>
-      }
+      <strong>{{ card().name }}</strong>
       <div class="buttons">
         @if (card().paymentUrl; as url) {
           <a
@@ -57,6 +47,22 @@ import { AccountRow } from '../../core/accounts/overview';
         >
           Estado de cuenta
         </button>
+        <a
+          class="btn"
+          [routerLink]="['/accounts', card().id]"
+          [attr.aria-label]="'Movimientos de ' + card().name"
+          >Movimientos</a
+        >
+        @if (editable()) {
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="'Editar ' + card().name"
+            (click)="edit.emit()"
+          >
+            Editar
+          </button>
+        }
       </div>
     </header>
     <dl>

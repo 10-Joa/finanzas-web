@@ -1,19 +1,20 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { FormField, FormRoot, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { positiveAmount } from '../../core/forms/amount-rules';
 import { apiForm } from '../../core/forms/api-form';
 import { ApiError } from '../../core/http/api-error';
 import { Catalog } from '../../core/transactions/catalog';
-import { shortMessage, shortOf, suggestedRate } from '../../core/transactions/entry';
+import { shortMessage, shortOf } from '../../core/transactions/entry';
+import { exchanging } from '../../core/transactions/exchange';
 import { rememberRate } from '../../core/transactions/remember-rate';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
 import { payInstallment } from '../../shared/api/functions';
 import { Installment, InstallmentPlan } from '../../shared/api/models';
-import { amountText, parseAmount, parseRate, rateText } from '../../shared/format/amounts';
+import { amountText, parseAmount, parseRate } from '../../shared/format/amounts';
 import { formatDate, todayIn } from '../../shared/format/dates';
 import { formatMoney } from '../../shared/format/money';
 import { DialogFrame } from '../../shared/ui/dialog-frame';
@@ -180,56 +181,20 @@ export class PayDialog {
   private readonly source = computed(
     () => this.currencyOf(this.form.model().fromAccountId) ?? this.currency,
   );
-  /** Se pregunta como se dice: soles por un dólar, sea la tarjeta o la cuenta la que está en dólares. */
-  protected readonly exchange = computed(() => {
-    const [source, card] = [this.source(), this.currency];
-    // Las dos en dólares: no se cambia nada, pero el movimiento guarda cuánto es en la moneda del espacio
-    return source === card
-      ? card === this.base
-        ? null
-        : { from: card, to: this.base }
-      : card === this.base
-        ? { from: source, to: card }
-        : { from: card, to: source };
-  });
-  protected readonly converts = computed(() => this.source() !== this.currency);
-  /** Como lo pide el contrato: unidades de la moneda de la cuenta por 1 de la tarjeta. */
-  private readonly rate = computed(() => {
-    const exchange = this.exchange();
-    if (!exchange || !this.converts()) {
-      return 1;
-    }
-    const typed = parseRate(this.form.model().exchangeRate);
-    return !typed ? null : exchange.from === this.currency ? typed : Number((1 / typed).toFixed(8));
-  });
-  protected readonly leaving = computed(() => {
-    const [amount, rate] = [parseAmount(this.form.model().actualAmount), this.rate()];
-    return amount && rate ? Math.round(amount * rate * 100) / 100 : null;
-  });
+  private readonly change = exchanging(this.form.model, this.data.catalog.rates, this.base, () => ({
+    amount: this.currency,
+    account: this.source(),
+  }));
+  protected readonly exchange = this.change.asked;
+  protected readonly converts = this.change.converts;
+  protected readonly leaving = computed(() =>
+    this.change.inAccount(parseAmount(this.form.model().actualAmount)),
+  );
   protected readonly less = computed(
     () =>
       (parseAmount(this.form.model().actualAmount) ?? Infinity) < this.installment.estimatedAmount,
   );
   protected readonly inSource = (amount: number) => formatMoney(amount, this.source());
-  private proposed = '';
-
-  constructor() {
-    effect(() => {
-      const exchange = this.exchange();
-      const { date } = this.form.model();
-      const text = exchange
-        ? rateText(suggestedRate(this.data.catalog.rates, exchange.from, exchange.to, date))
-        : '';
-      untracked(() => {
-        const before = this.proposed;
-        this.proposed = text;
-        if (this.form.model().exchangeRate === before && before !== text) {
-          this.form.model.update((value) => ({ ...value, exchangeRate: text }));
-        }
-      });
-    });
-  }
-
   private currencyOf(id: string): string | undefined {
     return this.data.catalog.accounts.find((account) => account.id === id)?.currency;
   }
@@ -250,7 +215,7 @@ export class PayDialog {
             actualAmount: parseAmount(actualAmount) ?? 0,
             fromAccountId,
             date,
-            ...(this.converts() ? { exchangeRate: this.rate() ?? undefined } : {}),
+            ...(this.converts() ? { exchangeRate: this.change.rate() ?? undefined } : {}),
           },
         }),
       );

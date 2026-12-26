@@ -113,6 +113,11 @@ export const routes: Routes = [
           import('./features/accounts/accounts-page').then((m) => m.AccountsPage),
       },
       {
+        path: 'accounts/:accountId',
+        title: 'Cuentas',
+        loadComponent: () => import('./features/accounts/account-page').then((m) => m.AccountPage),
+      },
+      {
         path: 'installments',
         title: 'Cuotas',
         canActivate: [moduleGuard('INSTALLMENTS')],

@@ -59,8 +59,54 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
   });
   expect(transfer.status(), await transfer.text()).toBe(201);
 
-  // Archivar, y volver a pedir el mismo nombre
+  // Un retiro de cajero desde Cuentas: se ve en las dos, con lo que salió y lo que entró
   await page.reload();
+  await page.getByRole('button', { name: 'Mover dinero' }).click();
+  await page.getByLabel('Monto').fill('20');
+  await page.getByLabel('Desde').selectOption('Ahorros');
+  await page.getByLabel('Hacia').selectOption('Interbank');
+  await page.getByLabel('Nota (opcional)').fill('Retiro de cajero');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Últimos movimientos' })).toContainText(
+    'Ahorros → Interbank',
+  );
+  const movements = page.getByRole('region', { name: 'Movimientos' }).getByRole('listitem');
+  await page.getByRole('link', { name: /^Movimientos de Ahorros/ }).click();
+  await expect(movements).toHaveCount(2);
+  await expect(movements.first()).toContainText('−20.00');
+  await expect(movements.last()).toContainText('+30.00');
+  await page.getByRole('link', { name: 'Todas las cuentas' }).click();
+  await page.getByRole('link', { name: /^Movimientos de Interbank/ }).click();
+  await expect(movements.first()).toContainText('+20.00');
+  // Se deshace para seguir con los mismos saldos
+  await page.getByRole('button', { name: /^Editar Retiro de cajero/ }).click();
+  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page
+    .getByRole('dialog', { name: '¿Eliminar este movimiento?' })
+    .getByRole('button', { name: 'Eliminar' })
+    .click();
+  await expect(movements).toHaveCount(1);
+  await page.goto('/accounts');
+
+  // Corregir el saldo: queda en lo escrito, aunque la cuenta ya tenga movimientos
+  const correct = async (from: string, to: string) => {
+    await page.getByRole('button', { name: 'Editar Ahorros' }).click();
+    await expect(page.getByLabel('Saldo actual')).toHaveValue(from);
+    await page.getByLabel('Saldo actual').fill(to);
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(money.getByRole('listitem').filter({ hasText: 'Ahorros' })).toContainText(to);
+  };
+  const before = await money
+    .getByRole('listitem')
+    .filter({ hasText: 'Ahorros' })
+    .locator('strong')
+    .innerText();
+  await correct(before, '12.34');
+  await correct('12.34', before);
+
+  // Archivar, y volver a pedir el mismo nombre
   await page.getByRole('button', { name: 'Editar Interbank' }).click();
   await page.getByRole('button', { name: 'Eliminar' }).click();
   await page.getByRole('button', { name: 'Archivar', exact: true }).click();

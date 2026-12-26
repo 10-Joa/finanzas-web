@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Transaction } from '../../shared/api/models';
+import { formatMoney } from '../../shared/format/money';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { Catalog } from './catalog';
 import { describe } from './describe';
@@ -29,7 +30,12 @@ import { Transactions } from './transactions';
             } @else {
               <p>{{ row.title }}</p>
             }
-            <p class="hint">{{ row.day }} · {{ row.detail }}</p>
+            <p class="hint">
+              {{ row.day }} · {{ row.detail }}
+              @if (row.named) {
+                <span class="tag">Transferencia</span>
+              }
+            </p>
           </div>
           <strong [class]="row.transaction.type">{{ row.amount }}</strong>
         </li>
@@ -63,9 +69,30 @@ export class TransactionList {
   readonly catalog =
     input.required<Pick<Catalog, 'accounts' | 'names' | 'categories' | 'projects'>>();
 
+  /** La cuenta que se está viendo: una transferencia sale con lo que entró o salió de ella. */
+  readonly of = input<string>();
+
   protected readonly rows = computed(() =>
-    this.items().map((item) =>
-      describe(item, this.catalog(), this.active.workspace()?.baseCurrency),
-    ),
+    this.items().map((item) => {
+      const row = describe(item, this.catalog(), this.active.workspace()?.baseCurrency);
+      const transfer = item.type === 'TRANSFER';
+      return {
+        ...row,
+        // Con nota no se ve qué es: «Retiro de cajero» parece un gasto
+        named: transfer && !!item.note,
+        amount: transfer && this.of() ? this.moved(item) : row.amount,
+      };
+    }),
   );
+
+  private moved({ accountId, toAccountId, amount, toAmount, currency }: Transaction): string {
+    const base = this.active.workspace()?.baseCurrency;
+    const leaves = accountId === this.of();
+    const other = this.catalog().accounts.find(({ id }) => id === toAccountId)?.currency;
+    const shown = leaves ? currency : (other ?? currency);
+    return formatMoney(leaves ? -amount : (toAmount ?? amount), shown, {
+      signed: true,
+      symbol: shown !== base,
+    });
+  }
 }

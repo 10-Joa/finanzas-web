@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F6 hecho (proyectos).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F7 hecho (metas de ahorro).
 
 ## 1. Qué es y en qué punto está
 
@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 21). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 25). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -23,8 +23,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F4B | Semana y Resumen | **Hecho** |
 | F5 | Recurrentes («Fijos») y cuotas | **Hecho** |
 | F6 | Proyectos | **Hecho** |
-| F7 | Metas de ahorro | **Siguiente** |
-| F8 a F10 | Ver `02-PLAN.md` | Pendiente |
+| F7 | Metas de ahorro | **Hecho** |
+| F8 | Reportes | **Siguiente** |
+| F9 y F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
 
@@ -79,8 +80,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
 2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
 3. **El nombre «Espacio»** no termina de convencer a la persona. Se revisa en F10 con el diseño. Descartados: «Cuaderno» y «Bóveda»; «Espacio de finanzas» le gusta, pero es largo.
-
-4. **«Ahorrado este mes»** del diseño del Resumen sale de los aportes a metas: se pone en F7. Será una cifra más. «Te queda del ingreso» no se entendía: la persona prefiere «Te queda en total», la suma de sus cuentas, y el porcentaje es una frase bajo el Balance.
+4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
+5. **Para el final (F10), pedido por la persona:** iconos en el menú de la computadora, un botón para ocultarlo y copia de seguridad (descargar todo y volver a cargarlo).
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
@@ -89,6 +90,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 - Con un cuadro abierto, `getByRole` no encuentra lo que hay detrás: `toHaveCount(0)` pasa antes de tiempo. Esperar primero a que se cierre.
 - Un botón que necesita los datos de la página va apagado hasta que llegan (`[disabled]="!data.hasValue()"`): si no, con la red lenta se toca y no pasa nada.
 - Antes de escribir qué cuenta como gasto, mirar `cardAccountingMode`: con «al pagar», el pago de la tarjeta sí suma.
+- `getByText('0 %')` también encuentra «30 %»: para comprobar que un porcentaje no está, mirar que no haya un dígito delante.
 - Los importes llevan un espacio especial: en las pruebas, buscarlos con texto, no con una expresión regular.
 - La renovación estaba **dentro** de los reintentos: con un fallo de red repetía sola el mismo refresh token y podía cerrar todas las sesiones. Va fuera; lo cubre una prueba.
 - `new Date('2026-12-15')` es medianoche en UTC: en Lima muestra el día 14. Usar siempre `shared/format/dates.ts`.
