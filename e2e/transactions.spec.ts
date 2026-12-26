@@ -481,6 +481,7 @@ test.describe('lista y edición', () => {
     await expect(latest.nth(0)).toContainText('24 dic · Mi efectivo · Comida');
     await expect(latest.nth(0)).toContainText('−12.00');
     await expect(latest.nth(1)).toContainText('Antigua');
+    await expect(latest.nth(1)).toContainText('Casa');
     await expect(latest.nth(1)).toContainText('100.00');
     await expect(latest.nth(2)).toContainText('Mi efectivo → Visa');
     await expect(latest.nth(2).locator('strong')).toHaveText('50.00');

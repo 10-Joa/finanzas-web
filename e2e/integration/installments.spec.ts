@@ -103,7 +103,8 @@ test('un fijo que toca hoy lo anota el servidor, una sola vez', async ({ page })
   const pending = page.getByRole('region', { name: 'Pendientes' });
   await expect(page.locator('main')).toContainText('Internet');
   await expect(pending).toContainText('Internet', { timeout: 30_000 });
-  await expect(page.getByText('Se anota en un minuto')).toHaveCount(0);
+  // Si se anotó justo entre las dos respuestas, sale en los dos sitios hasta que la página vuelve a pedirlos, a los 10 s
+  await expect(page.getByText('Se anota en un minuto')).toHaveCount(0, { timeout: 15_000 });
 
   // Pausar, reactivar (ese mes ya se anotó: sigue en el próximo) y eliminar
   await page.goto('/recurring');
