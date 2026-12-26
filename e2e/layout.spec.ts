@@ -12,6 +12,8 @@ const PAGES = [
   '/goals',
   '/projects',
   '/reports',
+  '/reports?period=year',
+  '/reports?period=month',
   '/settings',
   '/settings/categories',
   '/more',

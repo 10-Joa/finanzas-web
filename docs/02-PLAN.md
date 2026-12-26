@@ -15,8 +15,8 @@
 | F5 | Recurrentes y cuotas | **Hecho** (`03-ARQUITECTURA.md`, sección 12, ADR 0011) |
 | F6 | Proyectos | **Hecho** (`03-ARQUITECTURA.md`, sección 13, ADR 0012) |
 | F7 | Metas de ahorro | **Hecho** (`03-ARQUITECTURA.md`, sección 14, ADR 0013 y 0014) |
-| F8 | Reportes | **Siguiente** |
-| F9 | Presupuestos, importación e historial | Pendiente |
+| F8 | Reportes | **Hecho** (`03-ARQUITECTURA.md`, sección 15, ADR 0015) |
+| F9 | Presupuestos, importación e historial | **Siguiente** |
 | F10 | Pulido y publicación | Pendiente |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
@@ -65,10 +65,9 @@ Metas (lista y detalle), Crear y editar meta, Agregar aporte, simulador, opcione
 
 En este paso también se amplió Cuentas (ADR 0014): los movimientos de cada una y «Mover dinero».
 
-### F8 · Reportes
+### F8 · Reportes (hecho)
 
-- **Pantallas:** Reportes (web y móvil) y exportación CSV. Gráficos con `@defer`.
-- **Decisión:** SVG propio o una librería. Se decide con los gráficos delante.
+Cifras, ingresos y egresos por mes, ahorro neto por mes, categorías contra su promedio, lo que viene y exportar a CSV, por periodo y por cuenta. Diferencias con las pantallas: en el celular el gráfico lleva también los egresos y están los cuatro periodos; el subtítulo dice qué suma según el ajuste de tarjetas, porque con «al pagar» sus pagos sí cuentan; «Mes» se ve por semanas; al señalar una barra salen sus montos, y hay una tabla con todos; el promedio solo usa meses terminados; «Pago de tarjetas» se abre y dice en qué se gastó; «Compromisos próximos» se llama «Lo que viene»; y el filtro por cuenta solo cambia las cifras y los gráficos.
 
 ### F9 · Presupuestos, importación e historial
 

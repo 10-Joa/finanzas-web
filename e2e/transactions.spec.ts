@@ -610,6 +610,12 @@ test('pagar una tarjeta y anotar una compra con ella', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Pagar Visa' })).toBeVisible();
   await expect(amount(page)).toHaveValue('850.00');
   await expect(page.getByLabel('Hacia')).toHaveValue('visa');
+  // Una tarjeta no se paga con una tarjeta: no se puede elegir
+  await expect(page.getByLabel('Desde').getByRole('option')).toHaveText([
+    'Mi efectivo',
+    'Interbank',
+    'Dólares (USD)',
+  ]);
   await amount(page).fill('200');
   let request = sent(page, 'POST', '/transactions');
   await save(page).click();
@@ -630,4 +636,41 @@ test('pagar una tarjeta y anotar una compra con ella', async ({ page }) => {
   request = sent(page, 'POST', '/transactions');
   await save(page).click();
   expect((await request).postDataJSON()).toMatchObject({ type: 'EXPENSE', accountId: 'visa' });
+});
+
+test('sin otra cuenta no se propone pagar la tarjeta con una tarjeta', async ({ page }) => {
+  const cards = [
+    { ...ACCOUNT, id: 'visa', name: 'Visa', type: 'CREDIT_CARD' },
+    { ...ACCOUNT, id: 'amex', name: 'Amex', type: 'CREDIT_CARD' },
+  ];
+  await signedIn(page, {
+    ...DATA,
+    'GET /accounts': ok(cards),
+    'GET /accounts/balances': ok([
+      { accountId: 'visa', balance: -850, balanceBase: -850, debt: 850 },
+      { accountId: 'amex', balance: 0, balanceBase: 0, debt: 0 },
+    ]),
+  });
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'Pagar Visa' }).click();
+  await expect(page.getByLabel('Desde').getByRole('option')).toHaveText(['No tienes otra cuenta']);
+  await amount(page).fill('200');
+  await save(page).click();
+  await expect(page.getByText('Crea primero la cuenta de la que sale el dinero.')).toBeVisible();
+  await expectSound(page);
+});
+
+test('al transferir, las tarjetas dejan de salir en «Desde» si el destino es una tarjeta', async ({
+  page,
+}) => {
+  await openForm(page);
+  await page.getByRole('radio', { name: 'Transferir' }).check();
+  const cardInFrom = page.getByLabel('Desde').getByRole('option', { name: 'Visa' });
+  // Sacar efectivo con la tarjeta sí se puede
+  await expect(cardInFrom).toHaveCount(1);
+  await page.getByLabel('Hacia').selectOption('Visa');
+  await expect(cardInFrom).toHaveCount(0);
+  await expect(page.getByLabel('Desde')).toHaveValue('cash');
+  await page.getByLabel('Hacia').selectOption('Interbank');
+  await expect(cardInFrom).toHaveCount(1);
 });

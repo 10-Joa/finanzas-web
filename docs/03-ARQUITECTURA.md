@@ -112,6 +112,7 @@ Ejemplo completo: `features/access/login-page.ts`.
 - **Saldos:** la ficha (`/accounts`) y el saldo (`/accounts/balances`) vienen por separado y se juntan en `overview()`. El total suma `balanceBase` en céntimos; si a una cuenta le falta el tipo de cambio, no entra y se dice cuál es.
 - **Una cuenta** (`/accounts/:accountId`, `AccountPage`): su saldo, lo pendiente y sus movimientos por mes, de 50 en 50. Al recargar vuelve a pedir las mismas páginas que ya se veían. `TransactionList` recibe `of` y da el signo de una transferencia visto desde esa cuenta, con lo que llegó en su moneda. Al final sale «Saldo inicial y correcciones»: sumado a los movimientos da el saldo.
 - **Mover dinero:** `Transactions.moveMoney()` abre el formulario de siempre fijado en Transferencia, con su explicación (`explains`).
+- **«Pagar» se apaga sin deuda:** en la ficha de la tarjeta y en su página, también con saldo a favor.
 - **Deuda en positivo:** en una tarjeta la persona escribe 850 y se envía `-850`. Solo `account-dialog.ts` cambia el signo.
 - **Corregir el saldo:** al editar se enseña el saldo de hoy, no el inicial. `openingFor()` calcula el saldo inicial con el que la cuenta queda en lo escrito, con los datos del momento de guardar. Si no se toca, no se envía y el servidor conserva el suyo.
 - **Montos en formularios:** `optionalAmount` valida y `amountText` vuelve a mostrar el monto guardado.
@@ -136,6 +137,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 | `describe()` | Un movimiento en palabras: título, día, cuenta y monto. Igual en todas las pantallas |
 
 - **Editar reemplaza el movimiento entero:** lo que no se ve (el trabajo de un proyecto, un módulo apagado) se vuelve a enviar.
+- **`origins()`** son las cuentas de «Desde»: sin tarjetas si el destino es una tarjeta (ADR 0008, decisión 11).
 - **Lo archivado** solo aparece si el movimiento que se edita ya lo tenía.
 - **Una página que muestra dinero** llama a `Transactions.onChange()` en su constructor.
 
@@ -146,7 +148,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 - **El reporte semanal se pide por mes** y trae semanas completas: pasar a otra semana del mismo mes no pide nada.
 - **`markOf()`** marca lo que se ve en su día pero no suma como parece: pendientes, compras con tarjeta y pagos de tarjeta. Repite el criterio de `R2dbcReportQuery` del backend; si cambia allí, cambia aquí.
 - **`overview()`** (`core/accounts`) junta cuentas y saldos para Cuentas y Resumen.
-- **`Figures`** son las cifras grandes; sirven también para Reportes (F8).
+- **`Figures`** son las cifras grandes; las usan también Metas, Proyectos y Reportes.
 
 ## 12. Cuotas y fijos
 
@@ -211,3 +213,20 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 - **La foto exige sesión:** `GoalPhoto` la pide con el cliente HTTP y suelta la memoria al cambiarla o salir.
 - **Compartido con Proyectos:** `shared/ui/master-detail.scss` (lista y detalle), `ProgressBar` y `hasWords()` (buscar sin tildes).
 - **`exchanging()`** (`core/transactions`) lleva el tipo de cambio cuando el monto y la cuenta están en monedas distintas. Lo usan «Pagar cuota» y los aportes.
+
+## 15. Reportes
+
+| Pieza | Qué hace |
+|---|---|
+| `report.ts` | Las cuentas, sin pantalla: periodos, sumas, promedio, variación y qué tipo de cambio falta |
+| `bars.ts`, `BarChart` | Dónde va cada barra, y el gráfico. Las negativas bajan desde la línea del cero |
+| `CategoryTable` | Las categorías contra su promedio, y las compras dentro de «Pago de tarjetas» |
+| `RateForm` | Guardar el tipo de cambio que falta para sumar lo que viene |
+| `csv.ts` | El archivo, su nombre y la descarga |
+
+- **El periodo y la cuenta van en la dirección:** `/reports?period=3m&account=…`. Una cuenta que no existe es como ninguna.
+- **Cada bloque pide lo suyo:** cambiar el periodo o la cuenta solo vuelve a pedir `/reports/monthly` (con «Mes», también `/reports/weekly`), y si un bloque falla los demás se ven.
+- **`shown`** conserva el periodo anterior, atenuado, mientras llega el nuevo. Los títulos salen de esos mismos datos, no de la dirección.
+- **`weekSteps()`** reparte el mes en semanas y repite el criterio de `R2dbcReportQuery`, como `markOf()` en Semana; si cambia allí, cambia aquí.
+- **`averageOf()`** calcula el promedio con los meses terminados; no usa el del servidor (ADR 0015, decisión 5).
+- **Un gráfico nuevo** lleva cerca una tabla con sus montos: el dibujo no lo lee el lector de pantalla.

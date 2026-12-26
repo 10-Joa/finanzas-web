@@ -26,6 +26,8 @@ import { AccountRow } from '../../core/accounts/overview';
             type="button"
             class="btn btn-primary"
             [attr.aria-label]="'Pagar ' + card().name"
+            [disabled]="card().debt <= 0"
+            [title]="card().debt > 0 ? '' : 'No debes nada en esta tarjeta.'"
             (click)="pay.emit()"
           >
             Pagar
