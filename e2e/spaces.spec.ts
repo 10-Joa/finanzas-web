@@ -228,7 +228,7 @@ test('apagar un módulo lo quita del menú; si falla, vuelve a marcarse', async 
   await expect(page.getByLabel('Reportes')).toBeChecked();
 
   await page.goto('/projects');
-  await expect(title(page, 'Proyectos')).toBeVisible(); // Al recargar, el servidor simulado lo tiene activo
+  await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeVisible(); // Al recargar, el servidor simulado lo tiene activo
 });
 
 test('una sección apagada o que no se puede editar lleva al Resumen', async ({ page }) => {

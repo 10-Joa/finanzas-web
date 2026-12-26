@@ -1,0 +1,27 @@
+# ADR 0012: Proyectos
+
+- Estado: aceptada (paso F6).
+- Contexto: el servidor ya guarda proyectos, áreas, trabajos y pagos, y calcula cuánto falta. Faltaba decidir cómo se enseña.
+- Decisión 1: una sola ruta, `/projects?project=…`. En pantallas grandes, la lista y el detalle van juntos; en las demás, uno u otro. Así «atrás» y los enlaces funcionan igual en todas.
+- Decisión 2: la lista pide el resumen de cada proyecto, porque el listado no trae lo pagado. Con 100 proyectos sin pagos, en local, carga en unos 0.3 s. Si algún día va lento, conviene que el servidor lo añada al listado.
+- Decisión 3: un proyecto se crea con su nombre y su estado. Los trabajos se agregan después, y el área se crea al agregar el primero: no hay que preparar nada antes.
+- Decisión 4: el presupuesto es el total que puso la persona, y los trabajos son partes de él. La pantalla dice cuánto está repartido y avisa si suman más, sin impedirlo. Sin total, vale su suma. Al principio el primer trabajo lo reemplazaba: la persona lo probó y no cuadraba (ADR 0031 del backend).
+- Decisión 5: «Registrar pago» es para lo ya pagado y sigue la regla de los demás movimientos: no sale dinero que la cuenta no tiene. Lo futuro va en «Programar pagos», que no lo comprueba hasta confirmar cada uno.
+- Decisión 6: si lo elegido ya tiene un pago programado, el formulario ofrece confirmar ese. Sin esto, la persona anotaría el mismo pago dos veces.
+- Decisión 7: el contrato no pide el tipo de cambio al pagar un proyecto. Se guarda antes con `PUT /exchange-rates`, y el servidor usa el último (como en el ADR 0011, decisión 9).
+- Decisión 8: programar no admite `Idempotency-Key`. Los pagos se guardan todos o ninguno: tras un fallo de red, `Once` busca solo el primero.
+- Decisión 9: «Pago 3 de 4» no existe en el servidor. Se numera por fecha dentro de cada trabajo, así que cambia si se añade un pago anterior.
+- Decisión 10: «Eliminar» un proyecto solo aparece si no tiene pagos, ni hechos ni programados. Con pagos, el servidor lo rechaza: se marca como Cancelado.
+- Decisión 11: cada trabajo y cada pago hecho tiene «Editar» y «Eliminar» en su fila. Tocar el título para editar no se descubría.
+- Decisión 12: el plazo se cuenta en días, con el primero y el último. La barra es verde, ámbar desde el 80 % y roja solo si se pasó la fecha de fin; una frase dice lo mismo, para no depender del color. Terminado o cancelado, ya no corre.
+- Decisión 13: el retraso se mide con la fecha de fin que tenga la ficha. Si se cambia, se mide con la nueva: no se guarda la primera.
+- Decisión 14: tocar «Pagado» o «Falta pagar» lleva a esos pagos y tocar «Duración» abre el calendario. Cada tarjeta que se toca lo dice («Ver pagos», «Ver calendario»), porque en el celular no hay puntero.
+- Decisión 15: el detalle tiene tres vistas, «Trabajos», «Por pagar» y «Pagados», con cuántos hay en cada una. Todo seguido era una lista larga en la que lo pendiente y lo hecho se confundían. Lo pendiente lleva ámbar y lo hecho, verde; los pagos van por mes y con su fecha en un recuadro. Al programar o registrar un pago se abre su vista.
+- Decisión 16: el total de «Por pagar» es el mismo de «Falta pagar», partido en «Programado» y «Sin programar». Con solo la suma de lo programado, la persona tocaba 7,300, veía 500 y creía que no cuadraba.
+- Decisión 18: el estado avanza solo, y también se puede poner a mano. Vale el más avanzado de los dos: «Planificado» si tiene trabajos; «En curso» con el primer pago, hecho o programado; «Terminado» si se pagaron todos los trabajos y todo el presupuesto, y no queda nada programado. Si sobra presupuesto no termina solo: se avisa y lo decide la persona. «Cancelado» solo se elige a mano. Al crear no viene ninguno marcado: se elige, y el formulario explica cada uno. Al editar se ven los cinco, y los que quedaron atrás no se eligen y dicen por qué. Lo calcula la web cada vez y no se guarda: así corrige los que ya existían y retrocede si se elimina un pago. Consecuencia: el filtro `status` del servidor y la lista de proyectos de «Nuevo movimiento» usan el guardado.
+- Decisión 19: en la lista, los activos van primero, después los terminados y al final los cancelados; en cada grupo, el más nuevo arriba. Agrupar también por Idea, Planificado y En curso dejaba el recién creado en medio. Cada estado lleva su color.
+- Decisión 20: la lista tiene buscador (nombre, lugar y responsable, sin tildes) y filtro por estado, y enseña de 20 en 20.
+- Decisión 21: lo que no cuadra se avisa en rojo (`.notice.warning`); el verde queda para las explicaciones.
+- Decisión 22: el costo de un proyecto es lo pagado, más lo programado, más lo que les falta a sus trabajos (`costOf()`). Lo usan el aviso al agregar o editar un trabajo, el del proyecto y lo que queda libre en la tarjeta del presupuesto. Todos dicen esas tres partes, que están en las tarjetas y se pueden sumar a mano. Antes sumaban los presupuestos de los trabajos: con 2,000 de 2,100 ya pagados decía que quedaba sitio, y nadie podía cuadrar el total. Un pago sin trabajo no cubre a ninguno: al suponer que sí, el aviso no cambiaba al editar un monto. Para el estado (decisión 18) sí los cubre, porque ahí también se exige haber pagado todo el presupuesto.
+- Descartado: un encargado por trabajo. Basta el responsable del proyecto, y pediría cambiar el contrato y la base de datos.
+- Decisión 17: en el Resumen, el detalle de un movimiento dice su proyecto. La categoría automática «Proyectos» no aclara cuál. El título no cambia, porque la persona pudo elegir otra categoría.

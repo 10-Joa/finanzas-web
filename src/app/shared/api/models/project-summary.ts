@@ -17,7 +17,7 @@ export interface ProjectSummary {
   areas: Array<ProjectAreaSummary>;
 
   /**
-   * Presupuesto: la suma de los presupuestos de los trabajos; si ninguno tiene presupuesto, el total manual. No viene si tampoco hay total manual.
+   * Presupuesto: el total manual; si no hay, la suma de los presupuestos de los trabajos. No viene si no hay ninguno.
    */
   budget?: number;
 

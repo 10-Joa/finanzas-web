@@ -1,0 +1,241 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.back {
+  justify-self: start;
+
+  @media (width >= 1024px) {
+    display: none;
+  }
+}
+
+// Al lado de la lista hay menos ancho: los importes no deben partirse
+app-figures {
+  --figure-size: var(--text-h1);
+}
+
+.four {
+  @media (width < 1280px) {
+    --figure-columns: 2;
+  }
+}
+
+header,
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  > :first-child {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+h2 {
+  font-size: var(--text-h1);
+}
+
+h3,
+h4 {
+  margin: 0;
+  font-size: var(--text-h2);
+}
+
+[tabindex='-1'] {
+  scroll-margin-block-start: var(--space-3);
+}
+
+h4 {
+  margin-block: var(--space-4) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+ul {
+  list-style: none;
+}
+
+// Bajo el título del área ya hay un cambio de fondo: sin otra línea
+.top ~ .rows > :first-child {
+  border: 0;
+}
+
+// Las tres vistas, con cuántos hay en cada una
+.views {
+  span span {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+
+  label > span {
+    grid-auto-flow: column;
+    place-content: center;
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  small {
+    min-inline-size: 20px;
+    padding-inline: 4px;
+    border-radius: 10px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+    font-size: var(--text-sm);
+    line-height: 20px;
+  }
+}
+
+// Lo pendiente y lo hecho no se confunden: cada uno con su color
+.pending {
+  --mark: var(--color-level-medium);
+}
+
+.done {
+  --mark: var(--color-level-low);
+}
+
+.pending,
+.done {
+  border-block-start: 4px solid var(--mark);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+
+  h3,
+  strong {
+    font-size: var(--text-h1);
+  }
+}
+
+// Las dos partes de lo que falta pagar
+.parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+
+  > div {
+    padding: var(--space-3);
+    border: 1px solid var(--mark);
+    border-radius: var(--radius-control);
+  }
+
+  // Punteado: todavía no hay nada acordado
+  > .free {
+    border: 1px dashed var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  strong {
+    font-size: var(--text-h2);
+  }
+
+  .btn {
+    margin-block-start: var(--space-2);
+  }
+}
+
+.payment {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  > :last-child {
+    min-inline-size: 0;
+  }
+}
+
+.date {
+  display: grid;
+  flex: none;
+  place-content: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border: 1px solid var(--mark);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  text-align: center;
+
+  b {
+    font-size: var(--text-h2);
+  }
+}
+
+// A la vista, pero sin competir con el nombre ni el monto
+.quiet {
+  font-size: var(--text-sm);
+}
+
+.notice {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// El área se distingue de sus trabajos
+.top {
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-page);
+}
+
+.top,
+section > .hint + .btn {
+  margin-block-end: var(--space-2);
+}
+
+section > .hint + .btn {
+  margin-block-start: var(--space-3);
+}
+
+.rows .btn,
+.top .btn {
+  padding-inline: var(--space-3);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.over {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--color-danger);
+  color: var(--color-danger);
+}
+
+strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.INCOME {
+  color: var(--color-income);
+}
+
+.EXPENSE {
+  color: var(--color-expense);
+}

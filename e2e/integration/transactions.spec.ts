@@ -143,8 +143,11 @@ test('movimientos contra el servidor real', async ({ page }) => {
     .getByRole('dialog', { name: '¿Eliminar este movimiento?' })
     .getByRole('button', { name: 'Eliminar' })
     .click();
+  // Con un cuadro abierto lo de detrás no se encuentra: sin esperar a que se cierre, parecería ya eliminado
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(latest.filter({ hasText: 'Netflix' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByText('Movimiento recuperado.')).toBeVisible();
   await expect(latest.filter({ hasText: 'Netflix' })).toHaveCount(1);
 
   // Egresos: pago de la tarjeta 100 + Banco 55 y 41.30 + dólares 37.40 y 3.80. Las transferencias propias no cuentan

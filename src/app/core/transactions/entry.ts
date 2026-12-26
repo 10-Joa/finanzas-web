@@ -176,7 +176,7 @@ export class SaveAttempt {
   private body = '';
   private key = '';
 
-  keyFor(body: TransactionInput): string {
+  keyFor(body: object): string {
     if (!this.isRetry(body)) {
       this.body = JSON.stringify(body);
       this.key = crypto.randomUUID();
@@ -184,7 +184,7 @@ export class SaveAttempt {
     return this.key;
   }
 
-  isRetry(body: TransactionInput): boolean {
+  isRetry(body: object): boolean {
     return this.body === JSON.stringify(body);
   }
 }

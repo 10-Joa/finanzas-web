@@ -26,16 +26,17 @@ export interface Catalog {
   rates: readonly ExchangeRate[];
 }
 
-/** Las cuentas y categorías, para nombrar movimientos en una lista. */
+/** Las cuentas, categorías y proyectos, para nombrar movimientos en una lista. */
 export async function loadNames(
   api: Api,
   active: ActiveWorkspace,
-): Promise<Pick<Catalog, 'accounts' | 'names' | 'categories'>> {
+): Promise<Pick<Catalog, 'accounts' | 'names' | 'categories' | 'projects'>> {
   const base = active.workspace()?.baseCurrency;
-  const [accounts, types, categories] = await Promise.all([
+  const [accounts, types, categories, projects] = await Promise.all([
     firstValueFrom(api.invoke(listAccounts, { includeArchived: true })),
     firstValueFrom(api.invoke(listAccountTypes)),
     firstValueFrom(api.invoke(listCategories)),
+    active.hasModule('PROJECTS') ? firstValueFrom(api.invoke(listProjects)) : [],
   ]);
   const labels = accountLabels(accounts, types);
   const names = new Map(
@@ -45,20 +46,18 @@ export async function loadNames(
       return [id, clear ? label : `${label} (${currency})`];
     }),
   );
-  return { accounts, names, categories };
+  return { accounts, names, categories, projects };
 }
 
 export async function loadCatalog(api: Api, active: ActiveWorkspace): Promise<Catalog> {
-  const [names, balances, projects, rates] = await Promise.all([
+  const [names, balances, rates] = await Promise.all([
     loadNames(api, active),
     firstValueFrom(api.invoke(accountBalances)),
-    active.hasModule('PROJECTS') ? firstValueFrom(api.invoke(listProjects)) : [],
     firstValueFrom(api.invoke(listRates)),
   ]);
   return {
     ...names,
     balances: new Map(balances.map(({ accountId, balance }) => [accountId, balance])),
-    projects,
     rates,
   };
 }

@@ -13,6 +13,8 @@ export interface Figure {
   detail?: string;
   /** Una frase debajo, que la explica. */
   note?: string;
+  /** Toda la tarjeta se toca. Dice a dónde lleva. */
+  action?: { label: string; run: () => void };
 }
 
 /** Las cifras grandes de una página: dos por fila en el celular, todas en una desde la tablet. */
@@ -38,6 +40,13 @@ export interface Figure {
           @if (figure.note) {
             <dd class="hint">{{ figure.note }}</dd>
           }
+          @if (figure.action; as action) {
+            <dd>
+              <button type="button" class="link" (click)="action.run()">
+                {{ action.label }} ›
+              </button>
+            </dd>
+          }
         </div>
       }
     </dl>
@@ -50,11 +59,23 @@ export interface Figure {
       margin: 0;
 
       @media (width >= 768px) {
-        grid-template-columns: repeat(var(--figures), minmax(0, 1fr));
+        grid-template-columns: repeat(var(--figure-columns, var(--figures)), minmax(0, 1fr));
       }
     }
     .card {
+      position: relative;
       padding: var(--space-3);
+    }
+    .card:has(button):hover {
+      border-color: var(--color-primary-border);
+    }
+    button {
+      font-size: var(--text-sm);
+    }
+    button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
     }
     /* Si son impares, la última ocupa la fila: no queda un hueco */
     @media (width < 768px) {
@@ -69,7 +90,7 @@ export interface Figure {
     dd {
       margin: 0;
     }
-    dd:not(.hint) {
+    dd:not(.hint, :has(button)) {
       font-size: var(--text-h1);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
@@ -111,8 +132,8 @@ export interface Figure {
       .card {
         padding: var(--space-4);
       }
-      dd:not(.hint) {
-        font-size: var(--text-kpi);
+      dd:not(.hint, :has(button)) {
+        font-size: var(--figure-size, var(--text-kpi));
       }
     }
   `,

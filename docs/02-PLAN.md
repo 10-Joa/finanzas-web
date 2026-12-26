@@ -13,8 +13,8 @@
 | F4A | Registrar y editar movimientos | **Hecho** (`03-ARQUITECTURA.md`, sección 10, ADR 0008 y 0009) |
 | F4B | Semana y Resumen | **Hecho** (`03-ARQUITECTURA.md`, sección 11, ADR 0010) |
 | F5 | Recurrentes y cuotas | **Hecho** (`03-ARQUITECTURA.md`, sección 12, ADR 0011) |
-| F6 | Proyectos | **Siguiente** |
-| F7 | Metas de ahorro | Pendiente |
+| F6 | Proyectos | **Hecho** (`03-ARQUITECTURA.md`, sección 13, ADR 0012) |
+| F7 | Metas de ahorro | **Siguiente** |
 | F8 | Reportes | Pendiente |
 | F9 | Presupuestos, importación e historial | Pendiente |
 | F10 | Pulido y publicación | Pendiente |
@@ -45,7 +45,7 @@ Cuentas, Nueva cuenta y Estado de cuenta de tarjeta. Sin diseño previo: editar,
 
 Sin diseño previo: Elige tus categorías, tras configurar la cuenta o crear otro espacio (ADR 0009).
 
-Nuevo movimiento (web), Registro rápido (móvil), Editar movimiento, y «Pagar» y «+ Compra» en cada tarjeta. El Resumen ya muestra los últimos movimientos y los pendientes, para poder verlos y editarlos. Diferencias con las pantallas: al editar también se cambian la fecha, el tipo y el tipo de cambio; la categoría se puede crear ahí mismo («+ Crear categoría…»), y eliminar pide confirmación. Del proyecto solo se elige cuál: el trabajo y «Pago 3 de 4» llegan en F6. La cola sin conexión queda diseñada en el ADR 0008 y se hace en F10.
+Nuevo movimiento (web), Registro rápido (móvil), Editar movimiento, y «Pagar» y «+ Compra» en cada tarjeta. El Resumen ya muestra los últimos movimientos y los pendientes, para poder verlos y editarlos. Diferencias con las pantallas: al editar también se cambian la fecha, el tipo y el tipo de cambio; la categoría se puede crear ahí mismo («+ Crear categoría…»), y eliminar pide confirmación. Del proyecto solo se elige cuál: el trabajo y «Pago 3 de 4» llegan en F6, desde la página del proyecto. La cola sin conexión queda diseñada en el ADR 0008 y se hace en F10.
 
 ### F4B · Semana y Resumen (hecho)
 
@@ -55,9 +55,9 @@ Resumen de un mes (totales, gastos por categoría, saldos, últimos movimientos 
 
 Cuotas, Nueva compra en cuotas, Pagar cuota, y «Cuotas por pagar» en el Resumen. Sin diseño previo: Gastos e ingresos fijos (las reglas recurrentes). Diferencias con las pantallas: el estimado y el real van en la misma fila, y cada cuota tiene su botón; «Consumo del ciclo» se llama «Fuera de cuotas»; con interés se puede escribir la cuota que dijo el banco; y «Cómo se registra» depende del ajuste de tarjetas del espacio. «Marcar como pagado» pasa a ser un cuadro que se abre al tocar la fila, con el día y el monto, también en Semana y para adelantar un fijo.
 
-### F6 · Proyectos
+### F6 · Proyectos (hecho)
 
-- **Pantallas:** Proyectos (lista y detalle), Nuevo pago, Crear proyecto. Maestro y detalle en escritorio; dos rutas en el celular.
+Proyectos (lista y detalle), Registrar pago y Crear proyecto. Sin diseño previo: editar la ficha, agregar y editar trabajos y áreas, y Programar pagos. Diferencias con las pantallas: una sola ruta en vez de dos; los trabajos son filas y no una tabla, y cada uno tiene «Pagar», «Editar» y «Eliminar»; los trabajos reparten el presupuesto del proyecto, no lo reemplazan; el detalle se divide en Trabajos, Por pagar y Pagados; «Duración» dice cómo va el plazo y abre un calendario; «Tipo de pago» (Pago 3, Saldo, Otro) se sustituye por «Poner lo que falta» y por confirmar el pago programado; y «+ Editar ficha» se llama «Editar».
 
 ### F7 · Metas de ahorro
 

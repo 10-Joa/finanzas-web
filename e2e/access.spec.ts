@@ -43,7 +43,7 @@ test('sin sesión lleva a Entrar y, al entrar, a donde se iba', async ({ page })
   await expect(page).toHaveURL('/projects');
 
   await page.reload();
-  await expect(title(page, 'Proyectos')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeVisible();
 });
 
 test('una contraseña incorrecta lo dice; demasiados intentos, cuánto esperar', async ({ page }) => {

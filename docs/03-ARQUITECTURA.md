@@ -164,3 +164,26 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 - **Editar un fijo lo reemplaza entero:** pausar también envía lo demás, o perdería su fecha de fin.
 - **Adelantar un fijo:** se envía la fecha que se ve (`dueDate`). Repetirlo no anota el mes siguiente: da 409 `OCCURRENCE_NOT_PENDING`.
 - **Un fijo que toca hoy** lo anota el servidor en menos de un minuto, no al guardar. En las pruebas de integración, cada 3 segundos (`RECURRING_JOB_INTERVAL`).
+
+## 13. Proyectos
+
+| Pieza | Qué hace |
+|---|---|
+| `project.ts` | Las cuentas, sin pantalla: porcentaje, estado tras un pago, reparto en pagos y «Pago 3 de 4» |
+| `timeline.ts`, `TimelineDialog` | El plazo: días que van, días que faltan, color y calendario |
+| `ProjectsPage`, `ProjectDetail` | La lista y el detalle |
+| `PaymentDialog`, `ScheduleDialog` | Anotar un pago hecho y programar los que vienen |
+| `payingMoney()` | La moneda de la cuenta elegida y su tipo de cambio. Lo usan los dos anteriores |
+
+- **El proyecto elegido va en la dirección:** `/projects?project=…`.
+- **Las cifras son las de `GET /projects/{id}/summary`.** Van en la moneda del espacio; cada pago, en la de su cuenta.
+- **`statusAfter()`** repite la regla de estados del servidor para decir cómo quedará un trabajo antes de guardar; si cambia allí, cambia aquí.
+- **`rangeOf()`** repite la regla del servidor para la duración: la fecha que falte en el proyecto sale de sus trabajos.
+- **`statusOf()`** da el estado que se enseña; `project.status` es solo el guardado. En pantalla se usa siempre el primero.
+- **`pending()`** parte lo que falta pagar en programado y sin programar. Sus dos partes suman siempre la cifra de «Falta pagar».
+- **La vista elegida** (trabajos, por pagar, pagados) no va en la dirección: al cambiar de proyecto se vuelve a los trabajos.
+- **Una cifra que se toca** lleva `action` en `Figures`; responde toda la tarjeta.
+- **`itemsBudget()`** suma solo los presupuestos de los trabajos, como el servidor cuando el proyecto no tiene total. El presupuesto que vale lo da el servidor.
+- **`costOf()`** dice cuánto cuesta el proyecto con lo que se sabe hoy: pagado + programado + lo que falta de sus trabajos. De ahí salen lo que queda libre y los avisos, con las mismas cifras de las tarjetas.
+- **Lo pagado sin trabajo** es la resta entre lo pagado del proyecto y lo de sus trabajos.
+- **Sin presupuesto** no es 0: no hay porcentaje, barra ni «Falta pagar».

@@ -10,7 +10,7 @@ import { Settle, settleHint } from '../../core/transactions/settle';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
-import { listProjects, listRules, weeklyReport } from '../../shared/api/functions';
+import { listRules, weeklyReport } from '../../shared/api/functions';
 import {
   addDays,
   addMonths,
@@ -216,13 +216,12 @@ export class WeekPage {
       return id ? { id, month: this.month() } : undefined;
     },
     loader: async ({ params: { month } }) => {
-      const [catalog, report, rules, projects] = await Promise.all([
+      const [catalog, report, rules] = await Promise.all([
         loadNames(this.api, this.active),
         firstValueFrom(this.api.invoke(weeklyReport, { month })),
         firstValueFrom(this.api.invoke(listRules)),
-        this.active.hasModule('PROJECTS') ? firstValueFrom(this.api.invoke(listProjects)) : [],
       ]);
-      return { catalog, report, rules, projects };
+      return { catalog, report, rules };
     },
   });
 
@@ -243,7 +242,7 @@ export class WeekPage {
     if (!week || !this.data.hasValue()) {
       return [];
     }
-    const { catalog, projects } = this.data.value();
+    const { catalog } = this.data.value();
     const canEdit = this.active.canEdit();
     const mode = this.active.workspace()?.cardAccountingMode ?? 'ON_PAYMENT';
     return week.days.map(({ date, transactions }) => ({
@@ -252,9 +251,10 @@ export class WeekPage {
       rows: [
         ...transactions.map((transaction) => {
           const mark = markOf(transaction, catalog.accounts, mode);
-          const project = projects.find(({ id }) => id === transaction.projectId)?.name;
+          const project = catalog.projects.find(({ id }) => id === transaction.projectId)?.name;
           return {
-            ...describe(transaction, catalog, this.base()),
+            // El proyecto ya sale como etiqueta
+            ...describe(transaction, { ...catalog, projects: undefined }, this.base()),
             mark,
             hint: canEdit && mark === 'planned' ? settleHint({ transaction }) : '',
             tags: [mark && MARKS[mark].label, project].filter((tag) => tag !== undefined),
