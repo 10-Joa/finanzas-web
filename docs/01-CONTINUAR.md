@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F5 hecho (cuotas y fijos).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F6 hecho (proyectos).
 
 ## 1. Qué es y en qué punto está
 
@@ -22,8 +22,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F4A | Registrar y editar movimientos; «Pagar» y «+ Compra» en las tarjetas | **Hecho** |
 | F4B | Semana y Resumen | **Hecho** |
 | F5 | Recurrentes («Fijos») y cuotas | **Hecho** |
-| F6 | Proyectos | **Siguiente** |
-| F7 a F10 | Ver `02-PLAN.md` | Pendiente |
+| F6 | Proyectos | **Hecho** |
+| F7 | Metas de ahorro | **Siguiente** |
+| F8 a F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
 
@@ -84,6 +85,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
 - Un diálogo con un campo de fecha y los datos ya listos se abre con `openForm()`: si no, a veces deja un error `NG0950` en la consola.
+- Un cuadro pone el cursor en su primer campo al abrirse. Una prueba que escribe antes en otro campo mete el texto en el primero, y solo falla a veces: esperar con `toBeFocused()`.
+- Con un cuadro abierto, `getByRole` no encuentra lo que hay detrás: `toHaveCount(0)` pasa antes de tiempo. Esperar primero a que se cierre.
+- Un botón que necesita los datos de la página va apagado hasta que llegan (`[disabled]="!data.hasValue()"`): si no, con la red lenta se toca y no pasa nada.
 - Antes de escribir qué cuenta como gasto, mirar `cardAccountingMode`: con «al pagar», el pago de la tarjeta sí suma.
 - Los importes llevan un espacio especial: en las pruebas, buscarlos con texto, no con una expresión regular.
 - La renovación estaba **dentro** de los reintentos: con un fallo de red repetía sola el mismo refresh token y podía cerrar todas las sesiones. Va fuera; lo cubre una prueba.
