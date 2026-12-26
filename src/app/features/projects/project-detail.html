@@ -1,0 +1,347 @@
+<a class="link back" [routerLink]="[]" [queryParams]="{}">‹ Todos los proyectos</a>
+<header>
+  <div>
+    <h2>{{ project().name }} <app-status-tag [status]="status()" /></h2>
+    @if (project().detail) {
+      <p class="hint">{{ project().detail }}</p>
+    }
+  </div>
+  @if (active.canEdit()) {
+    <div class="buttons">
+      @if (canPay()) {
+        <button type="button" class="btn btn-primary" (click)="pay()">+ Registrar pago</button>
+        <button type="button" class="btn" (click)="schedule()">Programar pagos</button>
+      }
+      <button type="button" class="btn" (click)="edit()">Editar proyecto</button>
+      @if (status() === 'IN_PROGRESS') {
+        <button
+          type="button"
+          class="btn"
+          [attr.aria-disabled]="changing() || null"
+          (click)="finish()"
+        >
+          Marcar como terminado
+        </button>
+      } @else if (closed() && !paidOff()) {
+        <button
+          type="button"
+          class="btn"
+          [attr.aria-disabled]="changing() || null"
+          (click)="reopen()"
+        >
+          Reabrir
+        </button>
+      }
+      @if (canRemove()) {
+        <button type="button" class="btn btn-danger" (click)="remove()">Eliminar</button>
+      }
+    </div>
+  }
+</header>
+@if (active.canEdit() && !canPay()) {
+  <p class="notice">
+    Para anotar pagos necesitas una cuenta. <a class="link" routerLink="/accounts">Ir a Cuentas</a>
+  </p>
+}
+@if (paidOff() && active.canEdit()) {
+  <p class="notice">
+    Terminado: ya pagaste todo. Si falta algo, agrega un trabajo con su costo, sube el presupuesto o
+    programa otro pago y volverá a «En curso».
+  </p>
+}
+@if (leftover(); as amount) {
+  <p class="notice">
+    Ya pagaste todos los trabajos y quedan {{ amount }} del presupuesto. Si no falta nada más,
+    márcalo como terminado.
+  </p>
+}
+<app-figures [class.four]="figures().length === 4" [items]="figures()" />
+@if (excess(); as more) {
+  <p class="notice warning">
+    El proyecto costaría {{ more.cost }}: {{ more.over }} más que su presupuesto. {{ more.parts }}
+    @if (active.canEdit()) {
+      <button type="button" class="link" (click)="edit()">Cambiar el presupuesto</button>
+    }
+  </p>
+}
+
+<fieldset #views class="segmented views" tabindex="-1">
+  <legend>Ver</legend>
+  @for (option of options(); track option.value) {
+    <label>
+      <input
+        type="radio"
+        name="project-view"
+        [checked]="view() === option.value"
+        (change)="view.set(option.value)"
+      />
+      <span>
+        <span>{{ option.label }}</span>
+        @if (option.count !== undefined) {
+          <small>{{ option.count }}</small>
+        }
+      </span>
+    </label>
+  }
+</fieldset>
+
+@switch (view()) {
+  @case ('items') {
+    @for (group of groups(); track group.id) {
+      <section class="card" [attr.aria-labelledby]="'group-' + group.id">
+        <div class="top">
+          <div>
+            <h3 [id]="'group-' + group.id">{{ group.name }}</h3>
+            @if (group.detail) {
+              <p class="hint">{{ group.detail }}</p>
+            }
+          </div>
+          @if (active.canEdit()) {
+            <div class="buttons">
+              <button
+                type="button"
+                class="btn"
+                [attr.aria-label]="'+ Trabajo en ' + group.name"
+                (click)="openItem(undefined, group.area?.id)"
+              >
+                + Trabajo
+              </button>
+              @if (group.area; as area) {
+                <button
+                  type="button"
+                  class="btn quiet"
+                  [attr.aria-label]="'Editar área ' + area.name"
+                  (click)="editArea(area)"
+                >
+                  Editar
+                </button>
+                @if (group.items.length === 0) {
+                  <button
+                    type="button"
+                    class="btn btn-danger quiet"
+                    [attr.aria-label]="'Eliminar área ' + area.name"
+                    (click)="removeArea(area)"
+                  >
+                    Eliminar
+                  </button>
+                }
+              }
+            </div>
+          }
+        </div>
+        @if (group.percent !== undefined) {
+          <app-progress-bar [percent]="group.percent" />
+        }
+        <ul class="rows">
+          @for (row of group.items; track row.item.id) {
+            <li>
+              <div>
+                <p class="name">
+                  {{ row.item.name }}
+                  <span class="tag" [class.over]="row.status === 'OVER_BUDGET'">{{
+                    row.label
+                  }}</span>
+                </p>
+                <p class="hint">{{ row.amount }}</p>
+                @if (row.dates) {
+                  <p class="hint">{{ row.dates }}</p>
+                }
+              </div>
+              @if (active.canEdit()) {
+                <div class="buttons">
+                  @if (canPay()) {
+                    <button
+                      type="button"
+                      class="btn"
+                      [attr.aria-label]="'Pagar ' + row.item.name"
+                      (click)="pay(row.item.id)"
+                    >
+                      Pagar
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn quiet"
+                    [attr.aria-label]="'Editar ' + row.item.name"
+                    (click)="openItem(row.item)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-danger quiet"
+                    [attr.aria-label]="'Eliminar ' + row.item.name"
+                    (click)="removeItem(row.item)"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="hint"><span>Sin trabajos todavía.</span></li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <section class="card" aria-labelledby="no-items">
+        <h3 id="no-items">Trabajos</h3>
+        <p class="hint">
+          Son las partes del proyecto, con su costo: pintura, pasajes, comida… Son opcionales, y si
+          las pones verás cuánto del presupuesto lleva cada una.
+        </p>
+        @if (active.canEdit()) {
+          <button type="button" class="btn" (click)="openItem()">+ Agregar trabajo</button>
+        }
+      </section>
+    }
+  }
+  @case ('planned') {
+    <section class="card pending" aria-labelledby="planned">
+      <div class="summary">
+        <h3 id="planned">Por pagar</h3>
+        <strong>{{ pending().total }}</strong>
+      </div>
+      @if (pending().free; as free) {
+        <dl class="parts" aria-label="De qué se compone">
+          <div class="scheduled">
+            <dt>Programado</dt>
+            <dd>
+              <strong>{{ pending().planned }}</strong>
+            </dd>
+            <dd class="hint">{{ pending().count }}</dd>
+          </div>
+          <div class="free">
+            <dt>Sin programar</dt>
+            <dd>
+              <strong>{{ free }}</strong>
+            </dd>
+            <dd class="hint">Del presupuesto, aún sin fecha de pago</dd>
+            @if (active.canEdit() && canPay()) {
+              <dd>
+                <button
+                  type="button"
+                  class="btn quiet"
+                  aria-label="Programar lo que falta"
+                  (click)="schedule()"
+                >
+                  Programar
+                </button>
+              </dd>
+            }
+          </div>
+        </dl>
+      }
+      @if (pending().excess; as excess) {
+        <p class="notice warning">Programaste {{ excess }} más de lo que falta del presupuesto.</p>
+      }
+      @if (rows().planned.length > 0) {
+        <p class="hint">Aún no salen de tu cuenta: toca uno cuando lo pagues.</p>
+        <ul aria-label="Pagos por pagar">
+          @for (month of months().planned; track month.name) {
+            <li>
+              <h4>{{ month.name }}</h4>
+              <ul class="rows">
+                @for (row of month.rows; track row.transaction.id) {
+                  <li>
+                    <div class="payment">
+                      <ng-container
+                        [ngTemplateOutlet]="date"
+                        [ngTemplateOutletContext]="{ $implicit: row.day }"
+                      />
+                      <div>
+                        <app-settle-title [row]="row" />
+                        <p class="hint">{{ row.detail }}</p>
+                      </div>
+                    </div>
+                    <strong>{{ row.amount }}</strong>
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        </ul>
+      } @else if (!reloading()) {
+        <p class="hint">
+          No hay pagos programados. Con «Programar pagos» repartes lo que falta en varias fechas.
+        </p>
+      }
+    </section>
+  }
+  @case ('paid') {
+    <section class="card done" aria-labelledby="paid">
+      <div class="summary">
+        <h3 id="paid">Pagos hechos</h3>
+        @if (rows().paid.length > 0) {
+          <strong class="INCOME">{{ paidTotal() }}</strong>
+        }
+      </div>
+      <app-load-state [of]="payments" />
+      @if (payments.hasValue()) {
+        @if (rows().paid.length > 0) {
+          @if (outside(); as amount) {
+            <p class="hint">{{ amount }} se pagaron al proyecto en general, no a un trabajo.</p>
+          }
+          <ul aria-label="Pagos hechos">
+            @for (month of months().paid; track month.name) {
+              <li>
+                <h4>{{ month.name }}</h4>
+                <ul class="rows">
+                  @for (row of month.rows; track row.transaction.id) {
+                    <li>
+                      <div class="payment">
+                        <ng-container
+                          [ngTemplateOutlet]="date"
+                          [ngTemplateOutletContext]="{ $implicit: row.day }"
+                        />
+                        <div>
+                          <p class="name">{{ row.title }}</p>
+                          <p class="hint">{{ row.detail }}</p>
+                        </div>
+                      </div>
+                      <strong [class]="row.transaction.type">{{ row.amount }}</strong>
+                      @if (active.canEdit()) {
+                        <div class="buttons">
+                          <button
+                            type="button"
+                            class="btn quiet"
+                            [attr.aria-label]="
+                              'Editar ' + row.title + ', ' + row.day + ', ' + row.amount
+                            "
+                            (click)="transactions.open({ original: row.transaction })"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-danger quiet"
+                            [attr.aria-label]="
+                              'Eliminar ' + row.title + ', ' + row.day + ', ' + row.amount
+                            "
+                            (click)="transactions.askToRemove(row.transaction)"
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      }
+                    </li>
+                  }
+                </ul>
+              </li>
+            }
+          </ul>
+        } @else if (!payments.isLoading()) {
+          <p class="hint">
+            Aún no hay pagos. Lo que pagues aquí también saldrá en Semana y Resumen.
+          </p>
+        }
+      }
+    </section>
+  }
+}
+
+<ng-template #date let-day>
+  <p class="date">
+    <b>{{ day.split(' ')[0] }}</b> {{ day.split(' ')[1] }}
+  </p>
+</ng-template>

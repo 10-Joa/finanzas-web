@@ -9,7 +9,7 @@ import { ProjectStatus } from '../models/project-status';
 export interface ProjectInput {
 
   /**
-   * Presupuesto global manual (estimado). Si el proyecto tiene trabajos, manda la suma de ellos.
+   * Presupuesto total del proyecto. Si no se envía, vale la suma de sus trabajos.
    */
   budgetTotal?: number;
 
