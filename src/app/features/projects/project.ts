@@ -8,6 +8,7 @@ import {
   Transaction,
 } from '../../shared/api/models';
 import { addDays, addMonths, dayOf, formatDate } from '../../shared/format/dates';
+import { hasWords } from '../../shared/format/search';
 
 export const PROJECT_STATUS: Record<ProjectStatus, string> = {
   IDEA: 'Idea',
@@ -77,15 +78,9 @@ export function inOrder<T extends { status: ProjectStatus }>(oldestFirst: readon
   return [...oldestFirst].reverse().sort((a, b) => place(a) - place(b));
 }
 
-/** Para buscar sin fijarse en tildes ni mayúsculas. */
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-/** Si cada palabra escrita está en el nombre, el lugar o el responsable. */
+/** Si lo buscado está en el nombre, el lugar o el responsable. */
 export function matches({ name, location, responsible }: Project, search: string): boolean {
-  const text = plain([name, location, responsible].filter(Boolean).join(' '));
-  return plain(search)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
+  return hasWords([name, location, responsible], search);
 }
 
 /** Todos los trabajos, con su área si tienen. */

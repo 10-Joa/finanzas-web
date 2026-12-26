@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-/** Cuánto se ha pagado del presupuesto. Se llena de verde; en rojo, si se pagó de más. */
+/** Cuánto va de un total. Se llena de verde; en rojo, si pasa de 100. */
 @Component({
   selector: 'app-progress-bar',
   template: `<span [class.over]="percent() > 100" [style.inline-size.%]="filled()"></span>`,

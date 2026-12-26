@@ -44,11 +44,11 @@ import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { PLAIN_DIALOG, openForm } from '../../shared/ui/dialog-frame';
 import { Figure, Figures } from '../../shared/ui/figures';
 import { LoadState } from '../../shared/ui/load-state';
+import { ProgressBar } from '../../shared/ui/progress-bar';
 import { Toaster } from '../../shared/ui/toast';
 import { AreaDialog, AreaDialogData } from './area-dialog';
 import { ItemDialog, ItemDialogData } from './item-dialog';
 import { PaymentDialog, PaymentDialogData } from './payment-dialog';
-import { ProgressBar } from './progress-bar';
 import {
   ITEM_STATUS,
   byMonth,
