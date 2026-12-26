@@ -1,0 +1,68 @@
+// Las tablas de Reportes: nombres a la izquierda y montos alineados a la derecha
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--space-2) 0 var(--space-2) var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+th:first-child {
+  padding-inline-start: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+button.link {
+  text-align: start;
+}
+
+thead th {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.up {
+  color: var(--color-expense);
+}
+
+.down {
+  color: var(--color-income);
+}
+
+// En el celular no cabe: queda el monto y cuánto cambió, como en el diseño
+.average {
+  @media (width < 480px) {
+    display: none;
+  }
+}
+
+.inside {
+  padding: 0 0 var(--space-3);
+  border: 0;
+  text-align: start;
+
+  ul {
+    margin-block-start: var(--space-2);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--color-primary-border);
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-1);
+  }
+}
+
+table + .btn {
+  margin-block-start: var(--space-2);
+}
