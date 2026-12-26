@@ -50,7 +50,7 @@ export interface GoalInput {
   status?: GoalStatus;
 
   /**
-   * Monto que quieres juntar. Si la meta tiene rubros, es la suma de ellos. Sin monto, la meta es solo una idea y no tiene proyección.
+   * Monto que quieres juntar. Si no se envía, vale la suma de sus rubros. Sin ninguno, la meta es solo una idea y no tiene proyección.
    */
   targetAmount?: number;
 

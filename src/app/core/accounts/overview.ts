@@ -30,6 +30,12 @@ export function missingRates(
   return `El total no incluye ${names}: falta el tipo de cambio de ${currencies} a ${base}.`;
 }
 
+/** El saldo inicial con el que una cuenta pasa a tener `target`, sin tocar sus movimientos. En céntimos. */
+export function openingFor(target: number, opening: number, balance: number): number {
+  const cents = (amount: number) => Math.round(amount * 100);
+  return (cents(target) - (cents(balance) - cents(opening))) / 100;
+}
+
 /** Junta la ficha de cada cuenta con su saldo, que vienen por separado. */
 export function overview(
   accounts: readonly Account[],
