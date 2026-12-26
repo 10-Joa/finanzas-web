@@ -1,9 +1,10 @@
 import { Component, computed, inject, input, resource } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { missingRates, overview } from '../../core/accounts/overview';
 import { reloadWhileArriving, upcoming } from '../../core/recurring/upcoming';
 import { dueUntil } from '../../core/installments/due';
+import { savedInAll } from '../../core/savings/saved';
 import { loadNames } from '../../core/transactions/catalog';
 import { NewTransactionButton } from '../../core/transactions/new-transaction-button';
 import { TransactionList } from '../../core/transactions/transaction-list';
@@ -14,7 +15,10 @@ import { Api } from '../../shared/api/api';
 import {
   accountBalances,
   byCategoryReport,
+  listContributions,
+  listGoals,
   listPlans,
+  listRates,
   listRules,
   listTransactions,
   monthlyReport,
@@ -296,6 +300,7 @@ const LATEST = 10;
 export class SummaryPage {
   private readonly api = inject(Api);
   private readonly active = inject(ActiveWorkspace);
+  private readonly router = inject(Router);
   /** De la dirección: `?month=2026-11`. */
   readonly month = input<string>();
 
@@ -324,7 +329,7 @@ export class SummaryPage {
     },
     loader: async ({ params: { month, current } }) => {
       const range = monthRange(month);
-      const [catalog, balances, totals, categories, latest, pending, rules, plans] =
+      const [catalog, balances, totals, categories, latest, pending, rules, plans, savings] =
         await Promise.all([
           loadNames(this.api, this.active),
           firstValueFrom(this.api.invoke(accountBalances)),
@@ -343,6 +348,7 @@ export class SummaryPage {
           ),
           firstValueFrom(this.api.invoke(listRules)),
           this.active.hasModule('INSTALLMENTS') ? firstValueFrom(this.api.invoke(listPlans)) : [],
+          this.active.hasModule('SAVINGS') ? this.savings(month) : undefined,
         ]);
       return {
         catalog,
@@ -353,6 +359,7 @@ export class SummaryPage {
         pending: pending.items,
         rules,
         plans,
+        savings,
       };
     },
   });
@@ -444,8 +451,49 @@ export class SummaryPage {
               : `Es el ${(savingsRate * 100).toFixed(1)} % de lo que ingresó.`,
       },
       ...(own.length > 0 ? [left] : []),
+      ...this.savedFigure(),
     ];
   });
+
+  /** Lo aportado a las metas ese mes. Sin metas no se muestra. */
+  private async savings(month: string) {
+    const [goals, rates] = await Promise.all([
+      firstValueFrom(this.api.invoke(listGoals)),
+      firstValueFrom(this.api.invoke(listRates)),
+    ]);
+    if (goals.length === 0) {
+      return undefined;
+    }
+    const all = await Promise.all(
+      goals.map(async ({ id, currency }) => ({
+        currency,
+        contributions: await firstValueFrom(this.api.invoke(listContributions, { goalId: id })),
+      })),
+    );
+    return savedInAll(all, month, rates, this.base());
+  }
+
+  private savedFigure(): Figure[] {
+    const saved = this.data.hasValue() ? this.data.value().savings : undefined;
+    if (!saved) {
+      return [];
+    }
+    const { amount, missing } = saved;
+    return [
+      {
+        label: this.isCurrent() ? 'Ahorrado este mes' : 'Ahorrado ese mes',
+        value: formatMoney(amount, this.base()),
+        tone: amount < 0 ? 'expense' : 'income',
+        note:
+          missing.length > 0
+            ? `Falta sumar ${missing.join(' y ')}: no hay tipo de cambio.`
+            : amount < 0
+              ? 'Retiraste de tus metas más de lo que pusiste.'
+              : 'En tus metas. No es un gasto: sigue siendo tu dinero.',
+        action: { label: 'Ver metas', run: () => void this.router.navigate(['/goals']) },
+      },
+    ];
+  }
 
   constructor() {
     inject(Transactions).onChange(() => this.data.reload());
