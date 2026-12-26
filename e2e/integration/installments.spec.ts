@@ -1,6 +1,12 @@
 import { Page, expect, test } from '@playwright/test';
 import { register } from './support';
 
+/** El saldo de una cuenta, en Cuentas. */
+const balance = (page: Page, name: string) =>
+  page
+    .getByRole('region', { name: 'Efectivo, bancos y ahorro' })
+    .getByRole('listitem')
+    .filter({ hasText: name });
 const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
 const day = (offset: number) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(
@@ -79,7 +85,7 @@ test('una compra en cuotas: crear, pagar de más, deshacer y eliminar', async ({
   await page.getByRole('button', { name: 'Deshacer pago' }).click();
   await expect(page.getByText('Pago deshecho.')).toBeVisible();
   await page.goto('/accounts');
-  await expect(row(page, 'Banco')).toContainText('1,000.00');
+  await expect(balance(page, 'Banco')).toContainText('1,000.00');
   await page.goto('/installments');
   await page.getByRole('button', { name: 'Eliminar plan' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar plan' }).click();
@@ -138,7 +144,7 @@ test('un fijo que toca hoy lo anota el servidor, una sola vez', async ({ page })
   await expect(page.getByText('Marcado como recibido.')).toBeVisible();
   await expect(pending).not.toContainText('Mi sueldo');
   await page.goto('/accounts');
-  await expect(row(page, 'Banco')).toContainText('5,000.00');
+  await expect(balance(page, 'Banco')).toContainText('5,000.00');
 
   // Uno que toca dentro de 3 días y llegó hoy: ese mes no vuelve a salir, y sigue siendo editable
   await page.goto('/recurring');
@@ -166,5 +172,5 @@ test('un fijo que toca hoy lo anota el servidor, una sola vez', async ({ page })
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByText('Cambios guardados.')).toBeVisible();
   await page.goto('/accounts');
-  await expect(row(page, 'Banco')).toContainText('5,240.00');
+  await expect(balance(page, 'Banco')).toContainText('5,240.00');
 });

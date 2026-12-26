@@ -7,6 +7,12 @@ const see = (page: Page, view: 'Trabajos' | 'Por pagar' | 'Pagados') =>
 /** Los pagos de una vista: van dentro de su mes. */
 const payments = (page: Page, name: 'Pagos por pagar' | 'Pagos hechos') =>
   page.getByRole('list', { name }).getByRole('list').getByRole('listitem');
+/** El saldo de una cuenta, en Cuentas. */
+const balance = (page: Page, name: string) =>
+  page
+    .getByRole('region', { name: 'Efectivo, bancos y ahorro' })
+    .getByRole('listitem')
+    .filter({ hasText: name });
 const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -87,7 +93,7 @@ test('un proyecto: áreas, trabajos, pagos programados, confirmarlos y eliminar'
   await page.goto('/week');
   await expect(row(page, 'Enchape')).toContainText('Casa');
   await page.goto('/accounts');
-  await expect(row(page, 'Banco')).toContainText('3,900.00');
+  await expect(balance(page, 'Banco')).toContainText('3,900.00');
 
   // Con pagos no se elimina: ni el trabajo ni el proyecto
   await page.goto('/projects');
