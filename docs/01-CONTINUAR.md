@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F7 hecho (metas de ahorro).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F8 hecho (reportes).
 
 ## 1. Qué es y en qué punto está
 
@@ -24,8 +24,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F5 | Recurrentes («Fijos») y cuotas | **Hecho** |
 | F6 | Proyectos | **Hecho** |
 | F7 | Metas de ahorro | **Hecho** |
-| F8 | Reportes | **Siguiente** |
-| F9 y F10 | Ver `02-PLAN.md` | Pendiente |
+| F8 | Reportes | **Hecho** |
+| F9 | Presupuestos, importación e historial | **Siguiente** |
+| F10 | Ver `02-PLAN.md` | Pendiente |
 
 **Al retomar:**
 
@@ -82,6 +83,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 3. **El nombre «Espacio»** no termina de convencer a la persona. Se revisa en F10 con el diseño. Descartados: «Cuaderno» y «Bóveda»; «Espacio de finanzas» le gusta, pero es largo.
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
 5. **Para el final (F10), pedido por la persona:** iconos en el menú de la computadora, un botón para ocultarlo y copia de seguridad (descargar todo y volver a cargarlo).
+6. **El filtro por cuenta de Reportes** solo cambia las cifras y los gráficos (ADR 0015). La persona verá con el uso si vale la pena que filtre también las categorías y el CSV: necesita un cambio aditivo en el contrato.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
@@ -108,3 +110,5 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 - Una prueba unitaria que abre una página con datos llama al backend de desarrollo si está encendido. Usar un `HttpBackend` simulado (`shell.spec.ts`).
 - Un `effect` que escribe en el mismo modelo que lee se repite sin fin si no comprueba antes que el valor cambia. La página se congela y las pruebas solo dicen «no encontrado».
 - Al romper reglas en una copia, ejecutar antes la copia **sin tocar** y contar solo pruebas falladas: si no compila, todo parece «detectado». En una copia con `node_modules` enlazado la fuente Inter no se resuelve: quitar su línea de `styles.scss`.
+- En `es-PE` el mes 9 se escribe «Setiembre»: en las pruebas, `/Sep?tiembre/`.
+- Leer un CSV como texto le quita la marca del principio (BOM): hay que volver a ponerla.
