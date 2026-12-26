@@ -12,5 +12,6 @@
 - Decisión 8: la categoría se puede crear al registrar, porque las iniciales son solo ejemplos. Se crea al guardar, después del aviso de repetido. Si ya existe con ese nombre se usa esa; si estaba archivada, se reactiva.
 - Decisión 9: con una tarjeta en otra moneda, el tipo de cambio se avisa como aproximado, porque el banco aplica el suyo al cobrar.
 - Decisión 10: un egreso o una transferencia no pueden dejar una cuenta en negativo (lo pidió la persona). No se aplica a las tarjetas, que gastan a crédito, ni a los pendientes, que aún no se pagan. Una cuenta que ya estaba en negativo se puede corregir mientras no empeore.
+- Decisión 11: al pagar una tarjeta, «Desde» no ofrece tarjetas, ni ella misma ni otra (lo pidió la persona). Vale en «Pagar» y al transferir hacia una tarjeta. Sacar efectivo desde una tarjeta sigue permitido. Si no hay otra cuenta, no se propone ninguna y se dice.
 - Consecuencia: la regla está en la web, no en el servidor. Los movimientos que el servidor crea solo (recurrentes, cuotas, importación) no se bloquean: ya ocurrieron fuera de la app.
 - Pendiente: la cola sin conexión (F10). Cada elemento será el cuerpo con su clave y su espacio, y se enviará en orden. Hasta entonces, si falla la red el formulario conserva lo escrito.

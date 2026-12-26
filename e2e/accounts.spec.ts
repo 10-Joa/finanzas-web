@@ -162,6 +162,25 @@ test('la página de una tarjeta, de una archivada y de una que no existe', async
   await expect(page.getByText('Esa cuenta no existe')).toBeVisible();
 });
 
+test('una tarjeta sin deuda no se puede pagar', async ({ page }) => {
+  let card = { accountId: 'c-1', balance: 0, balanceBase: 0, debt: 0 };
+  await signedIn(page, { ...MOVED, 'GET /accounts/balances': (route) => ok([card])(route) });
+  const pay = page.getByRole('button', { name: /^Pagar / });
+  for (const path of ['/accounts', '/accounts/c-1']) {
+    // Ya pagada, y con saldo a favor
+    for (const balance of [0, 25]) {
+      card = { ...card, balance, balanceBase: balance, debt: 0 };
+      await page.goto(path);
+      await expect(pay).toBeDisabled();
+      await expect(pay).toHaveAttribute('title', 'No debes nada en esta tarjeta.');
+    }
+    await expectSound(page);
+    card = { ...card, balance: -0.5, balanceBase: -0.5, debt: 0.5 };
+    await page.goto(path);
+    await expect(pay).toBeEnabled();
+  }
+});
+
 test('una cuenta con muchos movimientos los trae por partes', async ({ page }) => {
   let changed = false;
   const asked: string[] = [];

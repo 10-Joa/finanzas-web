@@ -31,7 +31,15 @@ const PAGE = 50;
         @if (active.canEdit() && !one.archived) {
           <div class="buttons">
             @if (one.card) {
-              <button type="button" class="btn btn-primary" (click)="pay()">Pagar tarjeta</button>
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="!one.debt"
+                [title]="one.debt ? '' : 'No debes nada en esta tarjeta.'"
+                (click)="pay()"
+              >
+                Pagar tarjeta
+              </button>
             } @else if (canMove()) {
               <button type="button" class="btn btn-primary" (click)="move()">Mover dinero</button>
             }

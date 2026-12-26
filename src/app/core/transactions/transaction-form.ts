@@ -125,7 +125,10 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
         </app-field>
         <app-field [label]="transfer() ? 'Desde' : 'Cuenta'">
           <select appControl [formField]="form.fields.accountId">
-            @for (account of accounts(); track account.id) {
+            @if (!form.model().accountId) {
+              <option value="">No tienes otra cuenta</option>
+            }
+            @for (account of origins(); track account.id) {
               <option [value]="account.id">{{ catalog().names.get(account.id) }}</option>
             }
           </select>
@@ -466,6 +469,7 @@ export class TransactionForm implements OnInit {
           ? undefined
           : { kind: 'short', message: this.short(available) };
       });
+      required(path.accountId, { message: 'Crea primero la cuenta de la que sale el dinero.' });
       required(path.date, { message: 'Elige la fecha.' });
       maxLength(path.note, 500, { message: 'Usa hasta 500 caracteres.' });
       validate(path.date, ({ value, valueOf }) =>
@@ -527,6 +531,13 @@ export class TransactionForm implements OnInit {
       ({ id, archived }) => !archived || id === original?.accountId || id === original?.toAccountId,
     );
   });
+  /** De dónde puede salir: una tarjeta no se paga con otra tarjeta ni consigo misma. La ya elegida no se quita. */
+  protected readonly origins = computed(() => {
+    const { type, accountId, toAccountId } = this.form.model();
+    return type === 'TRANSFER' && this.isCard(toAccountId)
+      ? this.accounts().filter(({ id }) => id === accountId || !this.isCard(id))
+      : this.accounts();
+  });
   protected readonly projects = computed(() =>
     this.catalog().projects.filter(
       ({ id, status }) =>
@@ -570,11 +581,7 @@ export class TransactionForm implements OnInit {
   }));
   protected readonly money = computed(() => currencies(this.form.model(), this.context()));
   /** Con tarjeta no se sabe aún a cuánto lo cobrará el banco. */
-  protected readonly card = computed(() =>
-    this.catalog().accounts.some(
-      ({ id, type }) => id === this.form.model().accountId && type === 'CREDIT_CARD',
-    ),
-  );
+  protected readonly card = computed(() => this.isCard(this.form.model().accountId));
   private readonly rate = computed(() => effectiveRate(this.form.model(), this.context()));
   protected readonly impliedRate = computed(() => rateText(this.rate()));
   protected readonly inBase = computed(() => {
@@ -678,6 +685,12 @@ export class TransactionForm implements OnInit {
     };
   }
 
+  private isCard(accountId: string): boolean {
+    return this.catalog().accounts.some(
+      ({ id, type }) => id === accountId && type === 'CREDIT_CARD',
+    );
+  }
+
   private blank(): Entry {
     const { type = 'EXPENSE', accountId, toAccountId = '', arrives } = this.start();
     const to = this.catalog().accounts.find(({ id }) => id === toAccountId);
@@ -688,13 +701,14 @@ export class TransactionForm implements OnInit {
       usable.find(({ id }) => id === accountId) ??
       money.find(({ currency }) => currency === (to?.currency ?? this.base())) ??
       money.at(0) ??
-      usable.at(0);
+      // Sin otra cuenta, mejor ninguna que proponer pagar con una tarjeta
+      (this.isCard(toAccountId) ? undefined : usable.at(0));
     const arrival = to && arrives ? amountText(arrives, to.currency) : '';
     const sameCurrency = from?.currency === to?.currency;
     return {
       type,
       amount: sameCurrency ? arrival : '',
-      accountId: from?.id ?? this.accounts().at(0)?.id ?? '',
+      accountId: from?.id ?? '',
       toAccountId,
       toAmount: sameCurrency ? '' : arrival,
       exchangeRate: '',
