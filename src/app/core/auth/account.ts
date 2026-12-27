@@ -2,7 +2,7 @@ import { HttpContext } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, throwError, timeout } from 'rxjs';
 import { Api } from '../../shared/api/api';
-import { changePassword, login, logout, register } from '../../shared/api/functions';
+import { changePassword, login, logout, register, updateMe } from '../../shared/api/functions';
 import { LoginRequest, RegisterRequest } from '../../shared/api/models';
 import { ApiError, networkError } from '../http/api-error';
 import { NO_RENEWAL } from './auth.interceptor';
@@ -34,6 +34,11 @@ export class Account {
     const tokens = await firstValueFrom(this.api.invoke(register, { body: person }));
     this.created.set(true);
     this.session.open(tokens);
+  }
+
+  async rename(name: string): Promise<void> {
+    const user = await firstValueFrom(this.api.invoke(updateMe, { body: { name } }));
+    this.session.rename(user.name);
   }
 
   /** En este navegador se cierra siempre, aunque el servidor no responda. */

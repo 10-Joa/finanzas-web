@@ -25,11 +25,11 @@ import { SubmitButton } from '../../shared/ui/submit-button';
   template: `
     <app-page-header heading="Crear cuenta" subtitle="Empieza a llevar tus finanzas" />
     <form class="form" [formRoot]="form.fields">
-      <app-field label="Nombre">
+      <app-field label="Tu nombre">
         <input
           appControl
           autocomplete="name"
-          placeholder="Tu nombre"
+          placeholder="Ej.: Ana Torres"
           [formField]="form.fields.name"
         />
       </app-field>
@@ -61,7 +61,10 @@ import { SubmitButton } from '../../shared/ui/submit-button';
       <app-error-message [error]="form.error()" />
       <app-submit-button label="Crear cuenta" [busy]="form.busy()" [wait]="form.wait()" />
     </form>
-    <p class="hint">Al crear tu cuenta se crea tu propio espacio de finanzas, solo tuyo.</p>
+    <p class="hint">
+      Al crear tu cuenta se crea tu propio espacio de finanzas, solo tuyo. Tu nombre sale en el
+      historial de cambios; lo puedes cambiar después en Ajustes.
+    </p>
     <p class="links">
       ¿Ya tienes cuenta?
       <a class="link" routerLink="/login" queryParamsHandling="preserve">Entrar</a>
