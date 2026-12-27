@@ -28,7 +28,7 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
 import { BarChart, ChartSeries } from './bar-chart';
 import { CategoryTable } from './category-table';
-import { csvFile, csvName, download } from './csv';
+import { csvFile, csvName, download } from '../../shared/format/csv';
 import { RateForm } from './rate-form';
 import {
   DEFAULT_PERIOD,

@@ -9,14 +9,9 @@ import {
 } from '../../shared/api/models';
 import { addDays, addMonths, dayOf, formatDate } from '../../shared/format/dates';
 import { hasWords } from '../../shared/format/search';
+import { PROJECT_STATUS } from '../../shared/format/labels';
 
-export const PROJECT_STATUS: Record<ProjectStatus, string> = {
-  IDEA: 'Idea',
-  PLANNED: 'Planificado',
-  IN_PROGRESS: 'En curso',
-  DONE: 'Terminado',
-  CANCELLED: 'Cancelado',
-};
+export { PROJECT_STATUS };
 export const ITEM_STATUS: Record<ItemStatus, string> = {
   PENDING: 'Pendiente',
   PARTIAL: 'Adelanto',
