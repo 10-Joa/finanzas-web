@@ -15,6 +15,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: 'es-PE',
+    // La app muestra la hora del dispositivo: sin fijarla, la CI (UTC) ve otra que en Perú
+    timezoneId: 'America/Lima',
     actionTimeout: 8000,
     trace: 'on-first-retry',
   },
