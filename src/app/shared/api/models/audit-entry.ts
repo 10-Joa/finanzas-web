@@ -18,7 +18,7 @@ export interface AuditEntry {
   at: string;
 
   /**
-   * Qué cambió (valores antes y después), sin datos sensibles.
+   * Qué cambió (valores antes y después), sin datos sensibles. Al editar vienen también, con los dos valores iguales, los campos que dicen de cuál se trata (su nombre o, en un movimiento, su nota, fecha, monto y cuenta).
    */
   changes?: {
 [key: string]: any;

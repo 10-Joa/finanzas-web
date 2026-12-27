@@ -128,6 +128,8 @@ test('un proyecto sin pagos se edita y se elimina', async ({ page }) => {
   await button(page, 'Crear proyecto').click();
   await expect(page.getByRole('heading', { level: 2, name: 'Puerta' })).toBeVisible();
   await button(page, 'Editar proyecto').click();
+  // El cuadro pone el cursor en su primer campo al abrirse: escribir antes metería ahí el texto
+  await expect(page.getByLabel('Nombre', { exact: true })).toBeFocused();
   await page.getByLabel('Responsable').fill('Rosa');
   await page.getByLabel('Empieza').fill('2027-01-04');
   await page.getByLabel('Termina').fill('2027-01-17');

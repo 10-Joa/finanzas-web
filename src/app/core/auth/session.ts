@@ -58,11 +58,21 @@ export class Session {
     this.lastClosedBy.set(by);
   }
 
-  /** En todas las pestañas. Tras recargar ya lo dice el servidor. */
   confirmEmail(): void {
+    if (!this.currentUser()?.emailVerified) {
+      this.update({ emailVerified: true });
+    }
+  }
+
+  rename(name: string): void {
+    this.update({ name });
+  }
+
+  /** En todas las pestañas. Tras recargar ya lo dice el servidor. */
+  private update(change: Partial<User>): void {
     const [accessToken, person] = [this.token(), this.currentUser()];
-    if (accessToken && person && !person.emailVerified) {
-      const user = { ...person, emailVerified: true };
+    if (accessToken && person) {
+      const user = { ...person, ...change };
       this.channel.send({ type: 'open', accessToken, user });
       this.set(accessToken, user);
     }

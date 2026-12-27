@@ -222,7 +222,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 | `bars.ts`, `BarChart` | Dónde va cada barra, y el gráfico. Las negativas bajan desde la línea del cero |
 | `CategoryTable` | Las categorías contra su promedio, y las compras dentro de «Pago de tarjetas» |
 | `RateForm` | Guardar el tipo de cambio que falta para sumar lo que viene |
-| `csv.ts` | El archivo, su nombre y la descarga |
+| `shared/format/csv.ts` | El archivo, su nombre y la descarga |
 
 - **El periodo y la cuenta van en la dirección:** `/reports?period=3m&account=…`. Una cuenta que no existe es como ninguna.
 - **Cada bloque pide lo suyo:** cambiar el periodo o la cuenta solo vuelve a pedir `/reports/monthly` (con «Mes», también `/reports/weekly`), y si un bloque falla los demás se ven.
@@ -230,3 +230,21 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 - **`weekSteps()`** reparte el mes en semanas y repite el criterio de `R2dbcReportQuery`, como `markOf()` en Semana; si cambia allí, cambia aquí.
 - **`averageOf()`** calcula el promedio con los meses terminados; no usa el del servidor (ADR 0015, decisión 5).
 - **Un gráfico nuevo** lleva cerca una tabla con sus montos: el dibujo no lo lee el lector de pantalla.
+
+## 16. Presupuestos, importación e historial
+
+| Pieza | Qué hace |
+|---|---|
+| `budgets/budget.ts` | Las cuentas, sin pantalla: gasto por categoría, cuánto queda, total, gastos sin límite y qué falta copiar |
+| `BudgetsPage`, `BudgetDialog` | `/budgets?month=…`, y poner o cambiar un límite, también creando su categoría |
+| `imports/import-file.ts` | Las filas para la pantalla y el archivo de ejemplo |
+| `ImportPage` | `/settings/import?batch=…`: una página que cambia según el estado del lote |
+| `history/history.ts` | Convierte una entrada en una frase y su detalle |
+| `HistoryPage` | `/settings/history?entity=…`, solo para el dueño |
+
+- **`spentBy()`** suma varios reportes: con «al pagar», las compras con tarjeta vienen aparte (ADR 0016, decisión 2).
+- **Una entidad o un campo nuevos en el historial** se añaden en `ENTITIES` y `FIELDS`. Mientras no estén, la página funciona y los omite.
+- **Los estados de proyectos y metas** (`PROJECT_STATUS`, `GOAL_STATUS`) están en `shared/format/labels.ts`, porque el historial también los nombra.
+- **Al corregir**, una entrada trae campos con `before` y `after` iguales: dicen de cuál se trata. `whatOf()` y `aboutOf()` los usan, y `changesOf()` los omite.
+- **`Session.rename()`** cambia el nombre en todas las pestañas, como `confirmEmail()`.
+- **Tras importar o deshacer** se llama a `Transactions.notify()`, como al guardar un movimiento.

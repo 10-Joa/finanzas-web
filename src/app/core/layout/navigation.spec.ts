@@ -26,17 +26,35 @@ describe('Menú', () => {
       'Fijos',
       'Metas de ahorro',
       'Proyectos',
+      'Presupuestos',
       'Reportes',
       'Ajustes',
     ]);
     expect(bottom).toEqual(['Resumen', 'Semana', 'Metas de ahorro']);
-    expect(more).toEqual(['Cuentas', 'Cuotas', 'Fijos', 'Proyectos', 'Reportes', 'Ajustes']);
+    expect(more).toEqual([
+      'Cuentas',
+      'Cuotas',
+      'Fijos',
+      'Proyectos',
+      'Presupuestos',
+      'Reportes',
+      'Ajustes',
+    ]);
   });
 
   it('oculta los módulos apagados; sin Metas, Cuentas pasa a la barra inferior', () => {
     const { items, bottom, more } = menuWith('REPORTS');
-    expect(items).toEqual(['Resumen', 'Semana', 'Cuentas', 'Fijos', 'Reportes', 'Ajustes']);
+    expect(items).toEqual([
+      'Resumen',
+      'Semana',
+      'Cuentas',
+      'Fijos',
+      'Presupuestos',
+      'Reportes',
+      'Ajustes',
+    ]);
     expect(bottom).toEqual(['Resumen', 'Semana', 'Cuentas']);
-    expect(more).toEqual(['Fijos', 'Reportes', 'Ajustes']);
+    expect(more).toEqual(['Fijos', 'Presupuestos', 'Reportes', 'Ajustes']);
+    expect(menuWith('SAVINGS').items).not.toContain('Presupuestos');
   });
 });

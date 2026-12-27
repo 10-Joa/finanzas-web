@@ -4,6 +4,7 @@ import { Account } from '../../core/auth/account';
 import { Session } from '../../core/auth/session';
 import { FORM_DIALOG } from '../../shared/ui/dialog-frame';
 import { ChangePasswordDialog } from './change-password-dialog';
+import { RenameDialog } from './rename-dialog';
 
 @Component({
   selector: 'app-account-card',
@@ -13,6 +14,7 @@ import { ChangePasswordDialog } from './change-password-dialog';
     <p>{{ session.user()?.name }}</p>
     <p class="hint">{{ session.user()?.email }}</p>
     <div class="buttons">
+      <button type="button" class="btn" (click)="rename()">Cambiar nombre</button>
       <button type="button" class="btn" (click)="changePassword()">Cambiar contraseña</button>
       <button
         type="button"
@@ -41,6 +43,10 @@ export class AccountCard {
   private readonly account = inject(Account);
   protected readonly session = inject(Session);
   protected readonly leaving = signal(false);
+
+  protected rename(): void {
+    this.dialog.open(RenameDialog, FORM_DIALOG);
+  }
 
   protected changePassword(): void {
     this.dialog.open(ChangePasswordDialog, FORM_DIALOG);

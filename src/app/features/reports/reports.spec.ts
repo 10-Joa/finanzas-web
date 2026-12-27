@@ -8,7 +8,7 @@ import {
   WeeklyReport,
 } from '../../shared/api/models';
 import { barsOf } from './bars';
-import { csvFile, csvName } from './csv';
+import { csvFile, csvName } from '../../shared/format/csv';
 import {
   PERIODS,
   averageOf,

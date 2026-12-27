@@ -2,14 +2,9 @@ import { savedIn } from '../../core/savings/saved';
 import { Contribution, Goal, GoalInput, GoalItem, GoalStatus } from '../../shared/api/models';
 import { addMonths, formatDate } from '../../shared/format/dates';
 import { hasWords } from '../../shared/format/search';
+import { GOAL_STATUS } from '../../shared/format/labels';
 
-export const GOAL_STATUS: Record<GoalStatus, string> = {
-  IDEA: 'Idea',
-  ACTIVE: 'En marcha',
-  PAUSED: 'En pausa',
-  ACHIEVED: 'Lograda',
-  CANCELLED: 'Cancelada',
-};
+export { GOAL_STATUS };
 
 /** En céntimos: sumar decimales deja restos. */
 const cents = (amount: number) => Math.round(amount * 100);

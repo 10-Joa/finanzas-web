@@ -223,9 +223,9 @@ test('apagar un módulo lo quita del menú; si falla, vuelve a marcarse', async 
   }
   await page.route('**/settings', problem(500, 'INTERNAL_ERROR', 'x'));
   // `click` y no `uncheck`: el fallo puede volver a marcarla antes de que Playwright mire
-  await page.getByLabel('Reportes').click();
+  await page.getByLabel('Reportes y presupuestos').click();
   await expect(page.getByRole('alert').filter({ hasText: 'Algo falló' })).toBeVisible();
-  await expect(page.getByLabel('Reportes')).toBeChecked();
+  await expect(page.getByLabel('Reportes y presupuestos')).toBeChecked();
 
   await page.goto('/projects');
   await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeVisible(); // Al recargar, el servidor simulado lo tiene activo

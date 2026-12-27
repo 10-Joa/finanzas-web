@@ -9,6 +9,7 @@ const PATHS = {
   repeat: 'M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5',
   goals: 'M5 21V4M5 4h13l-3 4 3 4H5',
   projects: 'M4 20V9l8-5 8 5v11zM10 20v-6h4v6',
+  budgets: 'M12 4a8 8 0 1 0 8 8h-8zM16 4.5A8 8 0 0 1 19.5 8H16z',
   reports: 'M4 20h16M7 20v-7M12 20V5M17 20v-10',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 5h4v4h-4zM7 15h4v4H7z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',

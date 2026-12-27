@@ -42,6 +42,20 @@ import { SpaceCard } from './space-card';
           <p class="hint">En qué gastas y de dónde viene tu dinero en este espacio.</p>
           <a class="link" routerLink="/settings/categories">Ver categorías</a>
         </section>
+        @if (active.canEdit()) {
+          <section class="card" [class.wide]="!active.isOwner()" aria-labelledby="import">
+            <h2 id="import">Importar movimientos</h2>
+            <p class="hint">Trae los de un archivo CSV o Excel, sin anotarlos uno por uno.</p>
+            <a class="link" routerLink="/settings/import">Importar un archivo</a>
+          </section>
+        }
+        @if (active.isOwner()) {
+          <section class="card" aria-labelledby="history">
+            <h2 id="history">Historial de cambios</h2>
+            <p class="hint">Quién anotó, corrigió o eliminó algo en este espacio, y cuándo.</p>
+            <a class="link" routerLink="/settings/history">Ver el historial</a>
+          </section>
+        }
       }
       <app-account-card class="card" />
       <app-sessions-card class="card" />
