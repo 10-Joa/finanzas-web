@@ -9,6 +9,7 @@ import {
   inject,
   input,
   output,
+  resource,
   signal,
   untracked,
   viewChild,
@@ -17,7 +18,13 @@ import { FormField, FormRoot, maxLength, required, validate } from '@angular/for
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../shared/api/api';
-import { createTransaction, listTransactions, updateTransaction } from '../../shared/api/functions';
+import {
+  createTransaction,
+  listPlans,
+  listTransactions,
+  markInstallment,
+  updateTransaction,
+} from '../../shared/api/functions';
 import {
   Category,
   CategoryKind,
@@ -36,7 +43,10 @@ import { Toaster } from '../../shared/ui/toast';
 import { amountProblem, positiveAmount } from '../forms/amount-rules';
 import { apiForm } from '../forms/api-form';
 import { ApiError } from '../http/api-error';
+import { Due, outsideInstallments } from '../installments/due';
+import { PaidInstallments } from '../installments/paid-installments';
 import { ActiveWorkspace } from '../workspace/active-workspace';
+import { cardRole, countsOnPayment, staysOnCard } from './cards';
 import { Catalog } from './catalog';
 import {
   Entry,
@@ -79,10 +89,20 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
 /** Registrar o editar un egreso, un ingreso o una transferencia. */
 @Component({
   selector: 'app-transaction-form',
-  imports: [Control, ErrorMessage, Field, FormField, FormRoot, MoneyPipe, RouterLink, SubmitButton],
+  imports: [
+    Control,
+    ErrorMessage,
+    Field,
+    FormField,
+    FormRoot,
+    MoneyPipe,
+    PaidInstallments,
+    RouterLink,
+    SubmitButton,
+  ],
   template: `
     <form class="form" [formRoot]="form.fields">
-      @if (!start().heading) {
+      @if (!start().heading && !start().card) {
         <fieldset class="segmented" [class.expense]="form.model().type === 'EXPENSE'">
           <legend>Tipo</legend>
           @for (type of types; track type.value) {
@@ -99,13 +119,9 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
         </fieldset>
       }
       @if (!start().heading || start().explains) {
-        @for (type of types; track type.value) {
-          @if (type.value === form.model().type) {
-            <p class="notice flush">
-              <strong>{{ type.lead }}</strong> {{ type.help }}
-            </p>
-          }
-        }
+        <p class="notice flush">
+          <strong>{{ explained().lead }}</strong> {{ explained().help }}
+        </p>
       }
       <div class="pair">
         <app-field [label]="money().asksToAmount ? 'Monto que sale' : 'Monto'">
@@ -116,7 +132,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
               inputmode="decimal"
               autocomplete="off"
               placeholder="0.00"
-              [class.expense]="form.model().type === 'EXPENSE'"
+              [class.expense]="spends()"
               [class.income]="form.model().type === 'INCOME'"
               [formField]="form.fields.amount"
             />
@@ -182,6 +198,16 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
         <p class="hint">
           Tipo de cambio: {{ impliedRate() }} {{ base() }} por 1 {{ money().from }}.
         </p>
+      }
+      @if (cardPlans().length > 0) {
+        <app-paid-installments
+          [plans]="cardPlans()"
+          [date]="form.model().date"
+          [today]="today()"
+          [outside]="outside()"
+          [currency]="paidCard()?.currency ?? base()"
+          (chosen)="covers($event)"
+        />
       }
       @if (noCategories()) {
         <div class="notice flush">
@@ -443,7 +469,7 @@ export class TransactionForm implements OnInit {
   protected readonly types = TYPES;
   protected readonly newCategory = NEW_CATEGORY;
   protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
-  private readonly today = () => todayIn(this.active.workspace()?.timezone ?? 'UTC');
+  protected readonly today = () => todayIn(this.active.workspace()?.timezone ?? 'UTC');
   private readonly attempt = new SaveAttempt();
 
   protected readonly form = apiForm<Entry>({
@@ -605,6 +631,66 @@ export class TransactionForm implements OnInit {
   });
   private lastProposed: { currency?: string; text: string } = { text: '' };
 
+  /** La tarjeta que se está pagando ahora. Un pago pendiente aún no paga ninguna cuota. */
+  protected readonly paidCard = computed(() => {
+    const entry = this.form.model();
+    return !this.start().original &&
+      !entry.pending &&
+      cardRole(entry, this.catalog().accounts) === 'payment'
+      ? this.catalog().accounts.find(({ id }) => id === entry.toAccountId)
+      : undefined;
+  });
+  private readonly plans = resource({
+    params: () => (this.active.hasModule('INSTALLMENTS') ? this.paidCard()?.id : undefined),
+    loader: () => firstValueFrom(this.api.invoke(listPlans)),
+  });
+  /** Si no se pudieron leer, el pago se guarda igual y las cuotas se marcan en Cuotas. */
+  protected readonly cardPlans = computed(() => {
+    const card = this.paidCard();
+    return card && this.plans.hasValue()
+      ? this.plans.value().filter((p) => p.cardAccountId === card.id && p.status === 'ACTIVE')
+      : [];
+  });
+  protected readonly outside = computed(() =>
+    outsideInstallments(
+      this.catalog().balances.get(this.paidCard()?.id ?? '') ?? 0,
+      this.cardPlans(),
+    ),
+  );
+  private covered: readonly Due[] = [];
+
+  /** El monto va en rojo si suma en los egresos: con tarjeta depende del ajuste del espacio. */
+  protected readonly spends = computed(() => {
+    const entry = this.form.model();
+    const role = cardRole(entry, this.catalog().accounts);
+    const onPayment = countsOnPayment(this.active.workspace()?.cardAccountingMode);
+    return role ? (role === 'payment') === onPayment : entry.type === 'EXPENSE';
+  });
+
+  protected readonly explained = computed(() => {
+    const entry = this.form.model();
+    const role = cardRole(entry, this.catalog().accounts);
+    const onPayment = countsOnPayment(this.active.workspace()?.cardAccountingMode);
+    const named = (id: string) => this.catalog().names.get(id) ?? 'la tarjeta';
+    if (role === 'purchase') {
+      return {
+        lead: 'Compra con tarjeta:',
+        help: onPayment
+          ? `sube lo que debes en ${named(entry.accountId)}. No es un egreso todavía: lo será cuando pagues la tarjeta.`
+          : `sube lo que debes en ${named(entry.accountId)}. Cuenta en tus egresos el día de la compra.`,
+      };
+    }
+    if (role === 'payment') {
+      return {
+        lead: 'Pago de tarjeta:',
+        help: onPayment
+          ? `es un egreso. Baja lo que debes en ${named(entry.toAccountId)}.`
+          : `baja lo que debes en ${named(entry.toAccountId)}. No suma otra vez: ya contaste cada compra.`,
+      };
+    }
+    return TYPES.find(({ value }) => value === entry.type) ?? TYPES[0];
+  });
+
   private readonly warned = signal<Transaction | null>(null);
   /** El aviso de repetido, mientras siga siendo cierto con lo que hay escrito. */
   protected readonly repeated = computed(() => {
@@ -721,6 +807,39 @@ export class TransactionForm implements OnInit {
     };
   }
 
+  /** Las cuotas elegidas proponen el monto, mientras la persona no escriba el suyo. */
+  protected covers(dues: readonly Due[]): void {
+    this.covered = dues;
+    const { currency = this.base() } = this.paidCard() ?? {};
+    const sum = dues.reduce((all, { installment }) => all + installment.estimatedAmount, 0);
+    const text = amountText(this.outside() + sum || undefined, currency);
+    const field = this.money().asksToAmount ? 'toAmount' : 'amount';
+    if (this.form.fields[field]().dirty() || this.form.model()[field] === text) {
+      return;
+    }
+    this.form.model.update((value) => ({ ...value, [field]: text }));
+  }
+
+  /** El pago ya está guardado: si alguna no se pudo marcar, se dice y no se repite el pago. */
+  private async markCovered(paymentTransactionId: string): Promise<boolean> {
+    let marked = true;
+    for (const { plan, installment } of this.cardPlans().length > 0 ? this.covered : []) {
+      try {
+        await firstValueFrom(
+          this.api.invoke(markInstallment, {
+            planId: plan.id,
+            number: installment.number,
+            body: { paid: true, paymentTransactionId },
+          }),
+        );
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        marked &&= error.code === 'INSTALLMENT_ALREADY_PAID';
+      }
+    }
+    return marked;
+  }
+
   protected describe({ type, amount, currency, date, note }: Transaction): string {
     const what = `${TX_TYPE_LABELS[type].toLowerCase()} de ${formatMoney(amount, currency)}`;
     const detail = note ? `: «${note}»` : '';
@@ -737,7 +856,7 @@ export class TransactionForm implements OnInit {
       await this.createCategory();
     }
     const body = toInput(this.form.model(), this.context());
-    await firstValueFrom(
+    const saved = await firstValueFrom(
       original
         ? this.api.invoke(updateTransaction, { transactionId: original.id, body })
         : this.api.invoke(createTransaction, {
@@ -746,7 +865,16 @@ export class TransactionForm implements OnInit {
           }),
     );
     await this.rememberRate(body);
-    this.toaster.show(original ? 'Cambios guardados.' : 'Movimiento guardado.');
+    const marked = original ? true : await this.markCovered(saved.id);
+    this.toaster.show(
+      !marked
+        ? 'El pago se guardó, pero no todas las cuotas. Márcalas en Cuotas.'
+        : original
+          ? 'Cambios guardados.'
+          : staysOnCard(saved, this.catalog().accounts, this.active.workspace()?.cardAccountingMode)
+            ? 'Compra guardada. La ves en Cuentas, dentro de la tarjeta.'
+            : 'Movimiento guardado.',
+    );
     this.transactions.notify();
     this.done.emit();
   }
@@ -804,7 +932,7 @@ export class TransactionForm implements OnInit {
     if (!original || this.busy()) {
       return;
     }
-    this.transactions.askToRemove(original, () => this.done.emit());
+    this.transactions.askToRemove(original, () => this.done.emit(), this.start().card);
   }
 
   protected cancel(): void {

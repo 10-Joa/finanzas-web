@@ -1,4 +1,5 @@
 import { Account, Transaction, WeeklyReport } from '../../shared/api/models';
+import { staysOnCard } from '../../core/transactions/cards';
 import { markOf, weekOf } from './week';
 
 const account = (id: string, type: Account['type']): Account => ({
@@ -46,11 +47,21 @@ describe('semana', () => {
     expect(week.totals?.income).toBe(2);
   });
 
-  it('al pagar, marca lo que no suma en su día', () => {
+  it('al pagar, las compras con tarjeta se quedan en la tarjeta', () => {
+    const stays = (more: Partial<Transaction>) => staysOnCard(move(more), ACCOUNTS, 'ON_PAYMENT');
+    expect(stays({ accountId: 'visa' })).toBe(true);
+    // También una devolución
+    expect(stays({ type: 'INCOME', accountId: 'visa' })).toBe(true);
+    expect(stays({})).toBe(false);
+    expect(stays({ type: 'TRANSFER', toAccountId: 'visa' })).toBe(false);
+    // Lo pendiente se ve: hay que confirmarlo
+    expect(stays({ accountId: 'visa', status: 'PLANNED' })).toBe(false);
+    expect(staysOnCard(move({ accountId: 'visa' }), ACCOUNTS, 'ON_PURCHASE')).toBe(false);
+  });
+
+  it('al pagar, marca el pago de una tarjeta y lo pendiente', () => {
     const mark = (more: Partial<Transaction>) => markOf(move(more), ACCOUNTS, 'ON_PAYMENT');
     expect(mark({})).toBeUndefined();
-    expect(mark({ accountId: 'visa' })).toBe('card');
-    expect(mark({ type: 'INCOME', accountId: 'visa' })).toBe('card');
     expect(mark({ type: 'TRANSFER', toAccountId: 'visa' })).toBe('payment');
     // De una tarjeta a otra no se ha pagado nada
     expect(mark({ type: 'TRANSFER', accountId: 'visa', toAccountId: 'amex' })).toBeUndefined();

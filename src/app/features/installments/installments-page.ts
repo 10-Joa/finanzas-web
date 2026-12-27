@@ -7,7 +7,12 @@ import { loadCatalog } from '../../core/transactions/catalog';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
-import { deletePlan, deleteTransaction, listPlans } from '../../shared/api/functions';
+import {
+  deletePlan,
+  deleteTransaction,
+  listPlans,
+  markInstallment,
+} from '../../shared/api/functions';
 import { Installment, InstallmentPlan } from '../../shared/api/models';
 import { formatDate, monthRange, todayIn } from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
@@ -19,7 +24,7 @@ import { Figure, Figures } from '../../shared/ui/figures';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
-import { PayDialog, PayDialogData } from './pay-dialog';
+import { MarkDialog, MarkDialogData } from './mark-dialog';
 import { PlanDialog, PlanDialogData } from './plan-dialog';
 import { byUrgency, paidCount } from './schedule';
 
@@ -95,13 +100,17 @@ import { byUrgency, paidCount } from './schedule';
                       <div>
                         <p>
                           {{ one.number }} · {{ short(one.dueDate) }}
-                          @if (one.status === 'PENDING' && one.dueDate < today()) {
+                          @if (one.status === 'PAID') {
+                            <span class="tag">Pagada</span>
+                          } @else if (one.dueDate < today()) {
                             <span class="tag late">Vencida</span>
+                          } @else {
+                            <span class="tag quiet">Pendiente</span>
                           }
                         </p>
-                        @if (one.status === 'PAID') {
+                        @if (one.actualAmount && one.actualAmount !== one.estimatedAmount) {
                           <p class="hint">
-                            Pagada · estimado
+                            Estimado
                             {{
                               one.estimatedAmount
                                 | money: currencyOf(plan) : { symbol: currencyOf(plan) !== base() }
@@ -118,20 +127,19 @@ import { byUrgency, paidCount } from './schedule';
                           <button
                             type="button"
                             class="btn"
-                            [class.btn-primary]="one.number === next(plan)"
-                            [attr.aria-label]="'Pagar cuota ' + one.number"
-                            (click)="pay(plan, one)"
+                            [attr.aria-label]="'Marcar pagada la cuota ' + one.number"
+                            (click)="mark(plan, one)"
                           >
-                            Pagar
+                            Marcar pagada
                           </button>
                         } @else {
                           <button
                             type="button"
                             class="btn"
-                            [attr.aria-label]="'Deshacer el pago de la cuota ' + one.number"
+                            [attr.aria-label]="'Marcar pendiente la cuota ' + one.number"
                             (click)="undo(plan, one)"
                           >
-                            Deshacer
+                            Marcar pendiente
                           </button>
                         }
                       }
@@ -150,17 +158,17 @@ import { byUrgency, paidCount } from './schedule';
         <section class="notice" aria-labelledby="how">
           <h2 id="how">Cómo se registra</h2>
           <p>
-            La compra se anota una vez, el día que la haces, y sube lo que debes en la tarjeta.
-            Pagar una cuota pasa dinero de tu cuenta a la tarjeta.
+            La compra se anota una vez, el día que la haces, y sube lo que debes en la tarjeta. El
+            banco te cobra la tarjeta entera, con las cuotas dentro: págala en Cuentas y elige qué
+            cuotas entran en ese pago. Aquí solo ves cómo van; marcar una a mano no mueve dinero.
             @if (countsOnPayment()) {
-              En tus egresos del mes cuenta cada cuota que pagas, no la compra entera.
+              En tus egresos del mes cuenta el pago de la tarjeta, no la compra ni cada cuota.
             } @else {
-              En tus egresos cuenta la compra entera, el día que la haces; las cuotas no se suman
-              otra vez.
+              En tus egresos cuenta la compra entera, el día que la haces; ni el pago ni las cuotas
+              se suman otra vez.
             }
-            Si el banco cobra interés o desgravamen, esa diferencia se anota en «Intereses y
-            comisiones».
           </p>
+          <a class="link" routerLink="/accounts">Pagar la tarjeta en Cuentas</a>
         </section>
       }
     }
@@ -277,10 +285,6 @@ export class InstallmentsPage {
     return names?.get(cardAccountId) ?? '—';
   }
 
-  protected next({ installments }: InstallmentPlan): number | undefined {
-    return installments.find(({ status }) => status === 'PENDING')?.number;
-  }
-
   protected create(): void {
     if (!this.data.hasValue()) {
       return;
@@ -293,17 +297,29 @@ export class InstallmentsPage {
     });
   }
 
-  protected pay(plan: InstallmentPlan, installment: Installment): void {
-    if (this.data.hasValue()) {
-      const data: PayDialogData = { catalog: this.data.value().catalog, plan, installment };
-      openForm(this.dialog, PayDialog, data);
-    }
+  protected mark(plan: InstallmentPlan, installment: Installment): void {
+    const data: MarkDialogData = { plan, installment, currency: this.currencyOf(plan) };
+    openForm(this.dialog, MarkDialog, data);
   }
 
-  protected undo(plan: InstallmentPlan, { number, paymentTransactionId }: Installment): void {
-    if (!paymentTransactionId) {
+  protected undo(plan: InstallmentPlan, installment: Installment): void {
+    const { number, paidSeparately, paymentTransactionId } = installment;
+    if (!paidSeparately || !paymentTransactionId) {
+      askToConfirm(this.dialog, {
+        heading: '¿Volver a pendiente?',
+        message: `La cuota ${number} de «${plan.description}» deja de estar pagada. El pago de la tarjeta, si lo anotaste, no cambia. Si se sumó un interés, se quita.`,
+        action: 'Volver a pendiente',
+        run: async () => {
+          await firstValueFrom(
+            this.api.invoke(markInstallment, { planId: plan.id, number, body: { paid: false } }),
+          );
+          this.toaster.show('La cuota vuelve a estar pendiente.');
+          this.transactions.notify();
+        },
+      });
       return;
     }
+    // Una cuota de antes: se pagaba por separado, con su propio movimiento
     askToConfirm(this.dialog, {
       heading: '¿Deshacer este pago?',
       message: `La cuota ${number} de «${plan.description}» vuelve a estar pendiente, y el dinero, a tu cuenta. Si se anotó un interés, también se borra.`,

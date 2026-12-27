@@ -1,5 +1,5 @@
 import { effect } from '@angular/core';
-import { RecurringRule, Transaction } from '../../shared/api/models';
+import { CardAccountingMode, RecurringRule, Transaction } from '../../shared/api/models';
 import { addMonths, dayOf } from '../../shared/format/dates';
 import { Catalog } from '../transactions/catalog';
 import { Described, describe } from '../transactions/describe';
@@ -18,13 +18,14 @@ export function upcoming(
   { from = '', to, today }: { from?: string; to: string; today: string },
   catalog: Pick<Catalog, 'accounts' | 'names' | 'categories'>,
   base: string,
+  mode?: CardAccountingMode,
 ): Upcoming[] {
   return rules
     .flatMap((rule) =>
       datesOf(rule, to)
         .filter((date) => date >= from)
         .map((date) => ({
-          ...describe(asTransaction(rule, date, catalog, base), catalog, base),
+          ...describe(asTransaction(rule, date, catalog, base), catalog, base, mode),
           arriving: date <= today,
           next: date === rule.nextRun,
           rule,

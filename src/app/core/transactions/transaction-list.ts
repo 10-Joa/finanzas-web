@@ -3,7 +3,7 @@ import { Transaction } from '../../shared/api/models';
 import { formatMoney } from '../../shared/format/money';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { Catalog } from './catalog';
-import { describe } from './describe';
+import { Described, describe } from './describe';
 import { SettleTitle } from './settle-title';
 import { Transactions } from './transactions';
 
@@ -23,7 +23,7 @@ import { Transactions } from './transactions';
                 type="button"
                 class="link title"
                 [attr.aria-label]="'Editar ' + row.title + ', ' + row.day + ', ' + row.amount"
-                (click)="transactions.open({ original: row.transaction })"
+                (click)="transactions.open({ original: row.transaction, card: row.card })"
               >
                 {{ row.title }}
               </button>
@@ -32,12 +32,12 @@ import { Transactions } from './transactions';
             }
             <p class="hint">
               {{ row.day }} · {{ row.detail }}
-              @if (row.named) {
-                <span class="tag">Transferencia</span>
+              @if (row.tag) {
+                <span class="tag">{{ row.tag }}</span>
               }
             </p>
           </div>
-          <strong [class]="row.transaction.type">{{ row.amount }}</strong>
+          <strong [class]="row.tone">{{ row.amount }}</strong>
         </li>
       }
     </ul>
@@ -74,25 +74,37 @@ export class TransactionList {
 
   protected readonly rows = computed(() =>
     this.items().map((item) => {
-      const row = describe(item, this.catalog(), this.active.workspace()?.baseCurrency);
-      const transfer = item.type === 'TRANSFER';
+      const space = this.active.workspace();
+      const row = describe(item, this.catalog(), space?.baseCurrency, space?.cardAccountingMode);
+      // Con nota no se ve qué es: «Retiro de cajero» parece un gasto
+      const transfer = item.type === 'TRANSFER' && item.note ? 'Transferencia' : '';
+      const cards = { purchase: 'Con tarjeta', payment: 'Pago de tarjeta' };
       return {
         ...row,
-        // Con nota no se ve qué es: «Retiro de cajero» parece un gasto
-        named: transfer && !!item.note,
-        amount: transfer && this.of() ? this.moved(item) : row.amount,
+        tag: row.card ? cards[row.card] : transfer,
+        // Dentro de una cuenta se ve cómo cambió su saldo, no si suma en los totales
+        ...(this.of() ? this.moved(item) : {}),
       };
     }),
   );
 
-  private moved({ accountId, toAccountId, amount, toAmount, currency }: Transaction): string {
+  private moved({
+    type,
+    accountId,
+    toAccountId,
+    amount,
+    toAmount,
+    currency,
+  }: Transaction): Pick<Described, 'amount' | 'tone'> {
     const base = this.active.workspace()?.baseCurrency;
-    const leaves = accountId === this.of();
+    const transfer = type === 'TRANSFER';
+    const leaves = type === 'EXPENSE' || (transfer && accountId === this.of());
     const other = this.catalog().accounts.find(({ id }) => id === toAccountId)?.currency;
-    const shown = leaves ? currency : (other ?? currency);
-    return formatMoney(leaves ? -amount : (toAmount ?? amount), shown, {
-      signed: true,
-      symbol: shown !== base,
-    });
+    const shown = leaves || !transfer ? currency : (other ?? currency);
+    const value = leaves ? -amount : transfer ? (toAmount ?? amount) : amount;
+    return {
+      amount: formatMoney(value, shown, { signed: true, symbol: shown !== base }),
+      tone: transfer ? '' : type,
+    };
   }
 }

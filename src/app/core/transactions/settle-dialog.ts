@@ -252,7 +252,7 @@ export class SettleDialog {
   protected edit(): void {
     if (!this.form.busy()) {
       this.dialog.close();
-      void this.transactions.open({ original: this.original });
+      void this.transactions.open({ original: this.original, card: this.row.card });
     }
   }
 

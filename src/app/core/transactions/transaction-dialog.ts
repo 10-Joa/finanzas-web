@@ -23,5 +23,12 @@ export class TransactionDialog {
   protected readonly start = inject<TransactionStart>(DIALOG_DATA);
   protected readonly busy = signal(false);
   protected readonly heading =
-    this.start.heading ?? (this.start.original ? 'Editar movimiento' : 'Nuevo movimiento');
+    this.start.heading ??
+    (this.start.card
+      ? { purchase: 'Editar compra con tarjeta', payment: 'Editar pago de tarjeta' }[
+          this.start.card
+        ]
+      : this.start.original
+        ? 'Editar movimiento'
+        : 'Nuevo movimiento');
 }

@@ -25,6 +25,7 @@ import { Figure, Figures } from '../../shared/ui/figures';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { PeriodNav } from '../../shared/ui/period-nav';
+import { staysOnCard } from '../../core/transactions/cards';
 import { MARKS, markOf, weekOf } from './week';
 
 /** Una semana día por día, o las semanas de un mes con sus totales. La fecha va en la dirección. */
@@ -139,7 +140,7 @@ import { MARKS, markOf, weekOf } from './week';
                         <button
                           type="button"
                           class="entry"
-                          (click)="transactions.open({ original: row.transaction })"
+                          (click)="transactions.open({ original: row.transaction, card: row.card })"
                         >
                           <span class="unseen">Editar </span>
                           <ng-container [ngTemplateOutlet]="entry" />
@@ -149,7 +150,7 @@ import { MARKS, markOf, weekOf } from './week';
                       }
                       <ng-template #entry>
                         <span class="title">{{ row.title }}</span>
-                        <strong [class]="row.transaction.type">{{ row.amount }}</strong>
+                        <strong [class]="row.tone">{{ row.amount }}</strong>
                         <span class="hint">{{ row.detail }}</span>
                         @for (tag of row.tags; track tag) {
                           <span class="tag">{{ tag }}</span>
@@ -165,6 +166,19 @@ import { MARKS, markOf, weekOf } from './week';
             </section>
           }
         </div>
+        @if (onCards().length > 0) {
+          <section class="notice" aria-labelledby="on-cards">
+            <h2 id="on-cards">Compras con tarjeta de esta semana</h2>
+            <p>No son un egreso todavía: lo serán cuando pagues la tarjeta.</p>
+            <p>
+              @for (card of onCards(); track card.id) {
+                <a class="link" [routerLink]="['/accounts', card.id]"
+                  >{{ card.name }} ({{ card.count }})</a
+                >
+              }
+            </p>
+          </section>
+        }
         @if (notes().length > 0) {
           <ul class="notes hint">
             @for (note of notes(); track note.label) {
@@ -235,7 +249,13 @@ export class WeekPage {
     }
     const { rules, catalog } = this.data.value();
     const range = { from: this.start(), to: addDays(this.start(), 6), today: this.today() };
-    return upcoming(rules, range, catalog, this.base());
+    return upcoming(
+      rules,
+      range,
+      catalog,
+      this.base(),
+      this.active.workspace()?.cardAccountingMode,
+    );
   });
   protected readonly days = computed(() => {
     const week = this.week();
@@ -249,17 +269,19 @@ export class WeekPage {
       date,
       name: formatDate(date, 'weekday'),
       rows: [
-        ...transactions.map((transaction) => {
-          const mark = markOf(transaction, catalog.accounts, mode);
-          const project = catalog.projects.find(({ id }) => id === transaction.projectId)?.name;
-          return {
-            // El proyecto ya sale como etiqueta
-            ...describe(transaction, { ...catalog, projects: undefined }, this.base()),
-            mark,
-            hint: canEdit && mark === 'planned' ? settleHint({ transaction }) : '',
-            tags: [mark && MARKS[mark].label, project].filter((tag) => tag !== undefined),
-          };
-        }),
+        ...transactions
+          .filter((one) => !staysOnCard(one, catalog.accounts, mode))
+          .map((transaction) => {
+            const mark = markOf(transaction, catalog.accounts, mode);
+            const project = catalog.projects.find(({ id }) => id === transaction.projectId)?.name;
+            return {
+              // El proyecto ya sale como etiqueta
+              ...describe(transaction, { ...catalog, projects: undefined }, this.base(), mode),
+              mark,
+              hint: canEdit && mark === 'planned' ? settleHint({ transaction }) : '',
+              tags: [mark && MARKS[mark].label, project].filter((tag) => tag !== undefined),
+            };
+          }),
         ...this.fixed()
           .filter(({ transaction }) => transaction.date === date)
           .map(({ arriving, next, ...row }) => ({
@@ -271,10 +293,27 @@ export class WeekPage {
       ],
     }));
   });
+  /** Las compras que no salen en su día: cuántas hay en cada tarjeta, para ir a verlas. */
+  protected readonly onCards = computed(() => {
+    const week = this.week();
+    if (!week || !this.data.hasValue()) {
+      return [];
+    }
+    const { accounts, names } = this.data.value().catalog;
+    const mode = this.active.workspace()?.cardAccountingMode;
+    const hidden = week.days
+      .flatMap(({ transactions }) => transactions)
+      .filter((one) => staysOnCard(one, accounts, mode));
+    return [...new Set(hidden.map(({ accountId }) => accountId))].map((id) => ({
+      id,
+      name: names.get(id),
+      count: hidden.filter(({ accountId }) => accountId === id).length,
+    }));
+  });
   /** Solo se explican las marcas que salen esta semana. */
   protected readonly notes = computed(() => {
     const used = new Set(this.days().flatMap(({ rows }) => rows.map(({ mark }) => mark)));
-    return (['fixed', 'planned', 'card', 'payment'] as const)
+    return (['fixed', 'planned', 'payment'] as const)
       .filter((mark) => used.has(mark))
       .map((mark) => MARKS[mark]);
   });
