@@ -27,6 +27,7 @@ const ITEMS: readonly NavItem[] = [
     module: 'SAVINGS',
   },
   { path: '/projects', label: 'Proyectos', icon: 'projects', module: 'PROJECTS' },
+  { path: '/budgets', label: 'Presupuestos', icon: 'budgets', module: 'REPORTS' },
   { path: '/reports', label: 'Reportes', icon: 'reports', module: 'REPORTS' },
   { path: '/settings', label: 'Ajustes', icon: 'settings' },
 ];

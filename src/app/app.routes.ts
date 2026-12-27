@@ -150,6 +150,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
+        path: 'budgets',
+        title: 'Presupuestos',
+        canActivate: [moduleGuard('REPORTS')],
+        loadComponent: () => import('./features/budgets/budgets-page').then((m) => m.BudgetsPage),
+      },
+      {
         path: 'settings',
         title: 'Ajustes',
         loadComponent: () =>
@@ -160,6 +166,18 @@ export const routes: Routes = [
         title: 'Categorías',
         loadComponent: () =>
           import('./features/categories/categories-page').then((m) => m.CategoriesPage),
+      },
+      {
+        path: 'settings/import',
+        title: 'Importar movimientos',
+        canActivate: [editorGuard],
+        loadComponent: () => import('./features/imports/import-page').then((m) => m.ImportPage),
+      },
+      {
+        path: 'settings/history',
+        title: 'Historial de cambios',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./features/history/history-page').then((m) => m.HistoryPage),
       },
       {
         path: 'more',
