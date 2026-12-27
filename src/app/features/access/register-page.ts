@@ -7,7 +7,6 @@ import { newPassword, repeatedPassword } from '../../core/forms/password-rules';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { PageHeader } from '../../shared/ui/page-header';
-import { deviceRegion } from '../../shared/format/zone-currency';
 import { SubmitButton } from '../../shared/ui/submit-button';
 
 @Component({
@@ -62,8 +61,8 @@ import { SubmitButton } from '../../shared/ui/submit-button';
       <app-submit-button label="Crear cuenta" [busy]="form.busy()" [wait]="form.wait()" />
     </form>
     <p class="hint">
-      Al crear tu cuenta se crea tu propio espacio de finanzas, solo tuyo. Tu nombre sale en el
-      historial de cambios; lo puedes cambiar después en Ajustes.
+      Después creas tu primer espacio, con el nombre y las secciones que quieras. Tu nombre sale en
+      el historial de cambios; lo puedes cambiar en Ajustes.
     </p>
     <p class="links">
       ¿Ya tienes cuenta?
@@ -88,8 +87,6 @@ export class RegisterPage {
         name: person.name.trim(),
         email: person.email.trim(),
         password: person.password,
-        // La zona define «hoy» y los cortes de semana y mes
-        ...deviceRegion(),
       }),
   });
 }

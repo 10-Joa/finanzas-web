@@ -14,6 +14,11 @@ export interface Member {
   email: string;
 
   /**
+   * Pidió eliminar su cuenta. No se le puede pasar un espacio.
+   */
+  leaving?: boolean;
+
+  /**
    * Nombre del miembro.
    */
   name: string;

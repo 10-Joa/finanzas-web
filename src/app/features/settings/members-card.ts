@@ -3,6 +3,8 @@ import { Component, inject, input, resource, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../core/auth/session';
 import { ApiError } from '../../core/http/api-error';
+import { isBeingDeleted } from '../../core/workspace/active-workspace';
+import { askToLeave } from '../../core/workspace/leave-space-dialog';
 import { Api } from '../../shared/api/api';
 import {
   listInvitations,
@@ -29,11 +31,15 @@ import { InviteDialog } from './invite-dialog';
   template: `
     <header>
       <h2 id="members">Miembros y roles</h2>
-      @if (owner() && session.user()?.emailVerified) {
+      @if (owner() && session.user()?.emailVerified && !closing()) {
         <button type="button" class="btn btn-primary" (click)="invite()">+ Invitar</button>
+      } @else if (!owner()) {
+        <button type="button" class="btn btn-danger" (click)="leave()">Salir del espacio</button>
       }
     </header>
-    @if (owner() && !session.user()?.emailVerified) {
+    @if (owner() && closing()) {
+      <p class="hint">Mientras se vaya a eliminar, nadie más puede entrar a este espacio.</p>
+    } @else if (owner() && !session.user()?.emailVerified) {
       <p class="hint">Para invitar, primero confirma tu correo.</p>
     }
     <app-load-state [of]="members" />
@@ -130,6 +136,7 @@ export class MembersCard {
   protected readonly session = inject(Session);
   readonly workspace = input.required<Workspace>();
   protected readonly owner = () => this.workspace().role === 'OWNER';
+  protected readonly closing = () => isBeingDeleted(this.workspace());
   protected readonly roles = ROLE_LABELS;
   protected readonly expiry = formatExpiry;
   protected readonly now = liveNow();
@@ -147,6 +154,10 @@ export class MembersCard {
     loader: ({ params: workspaceId }) =>
       firstValueFrom(this.api.invoke(listInvitations, { workspaceId })),
   });
+
+  protected leave(): void {
+    askToLeave(this.dialog, this.workspace());
+  }
 
   protected async changeRole(member: Member, event: Event): Promise<void> {
     const select = event.target as HTMLSelectElement;

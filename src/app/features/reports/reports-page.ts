@@ -1,8 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { displayable } from '../../core/forms/api-form';
-import { ApiError } from '../../core/http/api-error';
+import { ApiError, displayable } from '../../core/http/api-error';
 import { loadNames } from '../../core/transactions/catalog';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';

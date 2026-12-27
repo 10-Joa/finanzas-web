@@ -58,6 +58,14 @@ nav a {
     min-block-size: var(--bottom-nav);
   }
 
+  .dot {
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline-start: 4px;
+    border-radius: 50%;
+    background: var(--color-primary);
+  }
+
   .add {
     flex: none;
     inline-size: 52px;
@@ -94,7 +102,8 @@ nav a {
     border-inline-end: 1px solid var(--color-border);
     background: var(--color-surface);
 
-    a {
+    a,
+    > button {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -111,6 +120,16 @@ nav a {
         background: var(--color-primary-soft);
         color: var(--color-primary-strong);
       }
+    }
+
+    // Al final del menú, separado de las secciones
+    > button {
+      margin-block-start: auto;
+      border: 0;
+      background: none;
+      color: var(--color-text-muted);
+      font-family: inherit;
+      cursor: pointer;
     }
   }
 
@@ -130,7 +149,8 @@ nav a {
   .side {
     padding: var(--space-3);
 
-    a {
+    a,
+    > button {
       flex-direction: row;
       justify-content: flex-start;
       min-block-size: var(--touch);

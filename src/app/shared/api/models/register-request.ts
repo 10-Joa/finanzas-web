@@ -13,6 +13,11 @@ export interface RegisterRequest {
   baseCurrency?: string;
 
   /**
+   * En `false` la cuenta nace sin ningún espacio, y `timezone` y `baseCurrency` no se usan. La persona crea el suyo con `POST /workspaces` o entra a uno con una invitación.
+   */
+  createWorkspace?: boolean;
+
+  /**
    * Correo electrónico. Único por usuario, sin distinguir mayúsculas.
    */
   email: string;

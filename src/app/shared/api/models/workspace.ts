@@ -22,6 +22,16 @@ export interface Workspace {
   cardAccountingMode: CardAccountingMode;
 
   /**
+   * Cuándo se borra el espacio para todos. Solo aparece si se va a borrar.
+   */
+  deletionAt?: string;
+
+  /**
+   * Por qué se borra; aparece junto a `deletionAt`. `SPACE`: su dueño lo eliminó. `ACCOUNT`: su dueño eliminó su cuenta y eligió borrarlo. `NEW_OWNER_LEFT`: eliminó su cuenta y la persona a la que iba a pasar ya no es miembro o también elimina la suya. `NEW_OWNER_PENDING`: eliminó su cuenta e invitó a alguien de fuera, que aún no acepta.
+   */
+  deletionReason?: 'SPACE' | 'ACCOUNT' | 'NEW_OWNER_LEFT' | 'NEW_OWNER_PENDING';
+
+  /**
    * Módulos activos del espacio; el menú solo muestra estos. Resumen, Semana y Cuentas siempre están.
    */
   enabledModules: Array<ModuleName>;

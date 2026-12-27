@@ -1,10 +1,11 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { EmailConfirmation } from '../../core/auth/email-confirmation';
 import { LinkTokens } from '../../core/auth/link-tokens';
 import { ResendEmail } from '../../core/auth/resend-email';
 import { Session } from '../../core/auth/session';
 import { ApiError } from '../../core/http/api-error';
+import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { PageHeader } from '../../shared/ui/page-header';
 
@@ -17,10 +18,24 @@ import { PageHeader } from '../../shared/ui/page-header';
       <div role="status">
         <app-page-header
           heading="Correo confirmado"
-          subtitle="Ya puedes invitar a otras personas y aceptar invitaciones."
+          [subtitle]="
+            joining()
+              ? 'Ya puedes entrar al espacio que comparten contigo.'
+              : 'Tu cuenta está lista. Ya puedes invitar a otras personas y aceptar invitaciones.'
+          "
         />
       </div>
-      <div class="form"><a class="btn btn-primary" routerLink="/">Continuar</a></div>
+      <div class="form">
+        @if (joining()) {
+          <button type="button" class="btn btn-primary" (click)="join()">
+            Entrar al espacio compartido
+          </button>
+        } @else {
+          <a class="btn btn-primary" routerLink="/">
+            {{ active.all().length > 0 ? 'Ir a mi Resumen' : 'Crear mi primer espacio' }}
+          </a>
+        }
+      </div>
     } @else if (error(); as failure) {
       <app-page-header heading="Confirma tu correo" />
       <div class="form">
@@ -55,6 +70,8 @@ export class VerifyEmailPage {
   private readonly router = inject(Router);
   protected readonly links = inject(LinkTokens);
   protected readonly session = inject(Session);
+  protected readonly active = inject(ActiveWorkspace);
+  protected readonly joining = computed(() => this.links.invitation()?.accept === true);
   protected readonly error = signal<ApiError | null>(null);
 
   constructor() {
@@ -66,6 +83,11 @@ export class VerifyEmailPage {
     });
   }
 
+  /** Creó la cuenta para unirse a un espacio: allí se termina. */
+  protected join(): void {
+    void this.router.navigateByUrl('/invitations', { state: { joining: true } });
+  }
+
   protected async confirm(): Promise<void> {
     const token = this.links.verification();
     if (!token) {
@@ -75,10 +97,6 @@ export class VerifyEmailPage {
     try {
       await this.confirmation.confirm(token);
       this.links.keepVerification(null);
-      if (this.links.invitation()?.accept) {
-        // Creó la cuenta para unirse a un espacio: allí se termina
-        await this.router.navigateByUrl('/invitations', { state: { joining: true } });
-      }
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (error.code === 'TOKEN_INVALID_OR_EXPIRED') {

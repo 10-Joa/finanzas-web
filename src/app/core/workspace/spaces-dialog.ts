@@ -1,45 +1,72 @@
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { HttpContext } from '@angular/common/http';
 import { Component, inject, resource } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../shared/api/api';
 import { myInvitations } from '../../shared/api/functions';
 import { Workspace } from '../../shared/api/models';
-import { formatExpiry } from '../../shared/format/dates';
+import { formatExpiry, formatInstant } from '../../shared/format/dates';
 import { ROLE_LABELS } from '../../shared/format/labels';
 import { liveNow } from '../../shared/format/live-now';
 import { DialogFrame, FORM_DIALOG } from '../../shared/ui/dialog-frame';
 import { Session } from '../auth/session';
 import { SILENT } from '../http/loading.interceptor';
-import { ActiveWorkspace } from './active-workspace';
+import { ActiveWorkspace, isBeingDeleted } from './active-workspace';
 import { CreateSpaceDialog } from './create-space-dialog';
+import { askToLeave } from './leave-space-dialog';
 import { Workspaces } from './workspaces';
 
 @Component({
   selector: 'app-spaces-dialog',
-  imports: [DialogFrame],
+  imports: [DialogFrame, RouterLink],
   template: `
     <app-dialog-frame heading="Tus espacios">
       <div class="form">
         <ul>
           @for (workspace of active.all(); track workspace.id) {
             <li class="card" [class.current]="workspace.id === active.id()">
-              <div>
-                <h3>{{ workspace.name }}</h3>
+              <div class="info">
+                <header>
+                  <h3>{{ workspace.name }}</h3>
+                  @if (workspace.id === active.id()) {
+                    <span class="tag">Actual</span>
+                  }
+                </header>
                 <p class="hint">{{ roles[workspace.role] }} · {{ workspace.baseCurrency }}</p>
+                @if (workspace.deletionAt; as at) {
+                  <p class="hint">Se borrará el {{ day(at) }}.</p>
+                }
               </div>
-              @if (workspace.id === active.id()) {
-                <span class="tag">Actual</span>
-              } @else {
-                <button
-                  type="button"
-                  class="btn"
-                  [attr.aria-label]="'Cambiar a ' + workspace.name"
-                  (click)="open(workspace)"
-                >
-                  Cambiar
-                </button>
-              }
+              <div class="buttons">
+                @if (workspace.id !== active.id()) {
+                  <button
+                    type="button"
+                    class="btn"
+                    [attr.aria-label]="'Cambiar a ' + workspace.name"
+                    (click)="open(workspace)"
+                  >
+                    Cambiar
+                  </button>
+                }
+                @if (workspace.role !== 'OWNER') {
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    [attr.aria-label]="'Salir de ' + workspace.name"
+                    (click)="leave(workspace)"
+                  >
+                    Salir
+                  </button>
+                } @else if (active.canDelete(workspace) && !deleting(workspace)) {
+                  <a
+                    class="btn btn-danger"
+                    [routerLink]="['/settings/delete-space', workspace.id]"
+                    [attr.aria-label]="'Eliminar ' + workspace.name"
+                    >Eliminar</a
+                  >
+                }
+              </div>
             </li>
           }
         </ul>
@@ -68,15 +95,32 @@ import { Workspaces } from './workspaces';
       gap: var(--space-3);
       list-style: none;
     }
+    /* Los botones van al costado; en el celular, donde no caben, bajan */
     li {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
       gap: var(--space-3);
-    }
-    li > div {
-      min-inline-size: 0;
       overflow-wrap: anywhere;
+    }
+    .info {
+      flex: 1 1 9rem;
+      min-inline-size: 0;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-2);
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+
+      &:empty {
+        display: none;
+      }
     }
     .current {
       border-color: var(--color-primary);
@@ -100,6 +144,7 @@ export class SpacesDialog {
   protected readonly active = inject(ActiveWorkspace);
   protected readonly roles = ROLE_LABELS;
   protected readonly expiry = formatExpiry;
+  protected readonly deleting = isBeingDeleted;
   protected readonly now = liveNow();
 
   /** Solo un aviso: si falla no se muestra nada. Sin el correo confirmado el servidor no responde. */
@@ -118,6 +163,15 @@ export class SpacesDialog {
   protected async open(workspace: Workspace): Promise<void> {
     await this.workspaces.open(workspace);
     this.dialog.close();
+  }
+
+  protected day(instant: string): string {
+    return formatInstant(instant, { time: false });
+  }
+
+  protected leave(workspace: Workspace): void {
+    this.dialog.close();
+    askToLeave(this.dialogs, workspace);
   }
 
   protected create(): void {

@@ -24,3 +24,19 @@ export const editorGuard: CanActivateFn = () =>
 
 export const ownerGuard: CanActivateFn = () =>
   inject(ActiveWorkspace).isOwner() || inject(Router).parseUrl('/summary');
+
+/** El marco con menú necesita un espacio. Quien no tiene ninguno crea el primero y sigue hacia donde iba. */
+export const spaceGuard: CanActivateFn = (_route, state) => {
+  const router = inject(Router);
+  if (inject(ActiveWorkspace).all().length > 0) {
+    return true;
+  }
+  const queryParams = ['/', '/summary', '/welcome/categories'].includes(state.url)
+    ? {}
+    : { returnUrl: state.url };
+  return router.createUrlTree(['/welcome'], { queryParams });
+};
+
+/** Crear el primero es solo para quien no tiene ninguno. */
+export const noSpaceGuard: CanActivateFn = () =>
+  inject(ActiveWorkspace).all().length === 0 || inject(Router).parseUrl('/');

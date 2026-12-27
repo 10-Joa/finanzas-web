@@ -1,5 +1,5 @@
 import { AuditEntry } from '../../shared/api/models';
-import { Names, aboutOf, changesOf, whatOf, whoOf } from './history';
+import { Names, aboutOf, amountOf, changesOf, kindOf, whatOf, whoOf } from './history';
 
 const NAMES: Names = {
   base: 'PEN',
@@ -105,13 +105,33 @@ describe('historial en una frase', () => {
   });
 
   it('quién fue, aunque ya no esté o no tuviera sesión', () => {
-    const who = (userId?: string) =>
-      whoOf(entry('account', 'CREATE', {}, { userId }), NAMES.people);
-    expect([who('p-2'), who('p-9'), who()]).toEqual([
+    const who = (userId?: string, userName?: string) =>
+      whoOf(entry('account', 'CREATE', {}, { userId, userName }), NAMES.people);
+    expect([who('p-2'), who('p-9', 'Usuario eliminado 13325466'), who('p-9'), who()]).toEqual([
       'Luis',
+      'Usuario eliminado 13325466',
       'Alguien que ya no está',
       'Alguien sin sesión',
     ]);
+  });
+});
+
+describe('lo que resume una novedad', () => {
+  const amount = (...args: Parameters<typeof entry>) => plain(amountOf(entry(...args), NAMES));
+
+  it('el monto lleva la moneda de su cuenta, y solo en movimientos y aportes', () => {
+    const changes = { amount: { before: 10, after: 20 }, accountId: { after: 'usd' } };
+    expect(amount('transaction', 'UPDATE', changes)).toBe('$ 20.00');
+    expect(amount('transaction', 'CREATE', { amount: { after: 20 } })).toBe('20.00');
+    expect(amount('transaction', 'CREATE')).toBeUndefined();
+    expect(amount('recurring_rule', 'CREATE', changes)).toBeUndefined();
+  });
+
+  it('un movimiento se reconoce por su tipo; lo demás, por lo que es', () => {
+    const type = { type: { before: 'EXPENSE' } };
+    expect(kindOf(entry('transaction', 'DELETE', type))).toBe('EXPENSE');
+    expect(kindOf(entry('transaction', 'DELETE'))).toBe('transaction');
+    expect(kindOf(entry('account', 'DELETE', type))).toBe('account');
   });
 });
 

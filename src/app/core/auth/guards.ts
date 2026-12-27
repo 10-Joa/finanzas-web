@@ -1,17 +1,31 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectCommand, Router, UrlTree } from '@angular/router';
 import { LinkTokens } from './link-tokens';
+import { Session } from './session';
 import { SessionStarter } from './session-starter';
 
 /** Solo con sesión. Sin ella lleva a Entrar y recuerda a dónde se iba. */
 export const sessionGuard: CanActivateFn = async (_route, state) => {
   const router = inject(Router);
+  const session = inject(Session);
   const start = await inject(SessionStarter).start();
   if (start === 'failed') {
     return unavailable(router);
   }
-  return start === 'open' || loginUrl(router, state.url);
+  return start === 'open' ? (leavingUrl(router, session) ?? true) : loginUrl(router, state.url);
 };
+
+/** Para recuperar la cuenta. Si no hay nada que recuperar, la página lleva a la app. */
+export const leavingGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const start = await inject(SessionStarter).start();
+  return start === 'failed' ? unavailable(router) : start === 'open' || loginUrl(router, null);
+};
+
+/** Quien pidió eliminar su cuenta solo puede recuperarla: el servidor le niega lo demás. */
+function leavingUrl(router: Router, session: Session): UrlTree | null {
+  return session.user()?.deletionAt ? router.parseUrl('/recover-account') : null;
+}
 
 /** Entrar, Crear cuenta y Recuperar contraseña: con una sesión abierta no tienen sentido. */
 export const guestGuard: CanActivateFn = async (route) => {
@@ -26,7 +40,10 @@ export const guestGuard: CanActivateFn = async (route) => {
 /** Con sesión o sin ella, pero sabiendo cuál de las dos. */
 export const anyoneGuard: CanActivateFn = async () => {
   const router = inject(Router);
-  return (await inject(SessionStarter).start()) !== 'failed' || unavailable(router);
+  const session = inject(Session);
+  return (await inject(SessionStarter).start()) === 'failed'
+    ? unavailable(router)
+    : (leavingUrl(router, session) ?? true);
 };
 
 /**

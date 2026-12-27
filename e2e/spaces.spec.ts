@@ -48,17 +48,27 @@ const FULL = {
 };
 const switcher = (page: Page) => page.getByRole('button', { name: /^Espacio:/ });
 
-test('configurar el espacio: manda los ajustes y la primera cuenta', async ({ page }) => {
+test('el primer espacio: nombre, secciones y la primera cuenta, sin crearlo dos veces', async ({
+  page,
+}) => {
   await signedIn(page, {
+    'GET /workspaces': ok([]),
+    'POST /workspaces': ok({ ...WORKSPACE, name: 'Hogar' }, 201),
     'PUT /workspaces/w-1/settings': ok({ ...WORKSPACE, name: 'Hogar' }),
     'POST /accounts': problem(422, 'ACCOUNT_NAME_TAKEN', 'Ya existe una cuenta con ese nombre'),
   });
-  await page.goto('/welcome?returnUrl=/week');
-  await expect(title(page, 'Configura tu espacio')).toBeVisible();
+  await page.goto('/week');
+  await expect(page).toHaveURL('/welcome?returnUrl=%2Fweek');
+  await expect(title(page, 'Crea tu primer espacio')).toBeVisible();
+  await expect(page.getByLabel('Nombre del espacio')).toHaveValue('');
   await expect(page.getByLabel('Saldo inicial')).toBeHidden();
   await expectSound(page);
 
   await page.getByLabel('Nombre del espacio').fill(' Hogar ');
+  await page.getByLabel('Zona horaria').selectOption('America/Lima');
+  await page.getByLabel('Moneda base').selectOption('PEN');
+  await page.getByLabel('Proyectos').uncheck();
+  await page.getByLabel('Cuotas').uncheck();
   await page.getByRole('radio', { name: 'Al comprar' }).check();
   await page.getByLabel(/^Tu primera cuenta/).fill('Efectivo');
   await page.getByLabel('Saldo inicial (PEN)').fill('mil');
@@ -67,16 +77,19 @@ test('configurar el espacio: manda los ajustes y la primera cuenta', async ({ pa
   await expectSound(page);
 
   await page.getByLabel('Saldo inicial (PEN)').fill('1,500.50');
-  const [settings, account] = [
-    page.waitForRequest('**/settings'),
+  const [space, account] = [
+    page.waitForRequest(
+      (request) => request.url().endsWith('/workspaces') && request.method() === 'POST',
+    ),
     page.waitForRequest('**/accounts'),
   ];
   await page.getByRole('button', { name: 'Continuar' }).click();
-  expect((await settings).postDataJSON()).toEqual({
+  expect((await space).postDataJSON()).toEqual({
     name: 'Hogar',
     baseCurrency: 'PEN',
     timezone: 'America/Lima',
     cardAccountingMode: 'ON_PURCHASE',
+    enabledModules: ['SAVINGS', 'REPORTS'],
   });
   expect((await account).postDataJSON()).toEqual({
     name: 'Efectivo',
@@ -89,15 +102,51 @@ test('configurar el espacio: manda los ajustes y la primera cuenta', async ({ pa
   await expect(page.getByLabel(/^Tu primera cuenta/)).toBeFocused();
   await page.route('**/api/v1/accounts', ok({}, 201));
   await page.getByLabel(/^Tu primera cuenta/).fill('Mi efectivo');
+  const again = page.waitForRequest('**/w-1/settings');
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await again; // El espacio ya existía: se guarda en él
   await expect(page).toHaveURL('/welcome/categories?returnUrl=%2Fweek');
 });
 
 test('la primera cuenta es opcional', async ({ page }) => {
-  await signedIn(page, { 'PUT /workspaces/w-1/settings': ok(WORKSPACE) });
-  await page.goto('/welcome');
+  await signedIn(page, {
+    'GET /workspaces': ok([]),
+    'POST /workspaces': ok(WORKSPACE, 201),
+    'POST /auth/logout': ok(),
+  });
+  await page.goto('/summary');
+  await expect(page).toHaveURL('/welcome');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText('Escribe el nombre del espacio.')).toBeVisible();
+  await page.getByLabel('Nombre del espacio').fill('Mis finanzas');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL('/welcome/categories');
+});
+
+test('sin ningún espacio se puede cerrar la sesión; con uno, no se crea el primero', async ({
+  page,
+}) => {
+  await signedIn(page, { 'POST /auth/logout': ok() });
+  await page.goto('/welcome');
+  await expect(page).toHaveURL('/summary');
+  await page.route('**/api/v1/workspaces', ok([]));
+  await page.goto('/welcome');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page).toHaveURL('/login');
+});
+
+test('quien sale de su único espacio crea el suyo', async ({ page }) => {
+  await signedIn(page, {
+    'GET /workspaces': ok([HOME]),
+    'GET /workspaces/w-2/members': ok(MEMBERS),
+    'POST /workspaces/w-2/leave': ok(),
+  });
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Salir del espacio' }).click();
+  await page.getByLabel('Tu contraseña').fill('MiClave2026');
+  await page.getByRole('dialog').getByRole('button', { name: 'Salir' }).click();
+  await expect(page).toHaveURL('/welcome');
+  await expect(title(page, 'Crea tu primer espacio')).toBeVisible();
 });
 
 const example = (name: string, kind = 'EXPENSE') => ({ id: name, name, kind, archived: false });
@@ -318,28 +367,45 @@ test('cambiar de espacio, crear otro y recordarlo al recargar', async ({ page })
   await expect(page.getByLabel('Nombre del espacio')).toBeFocused();
   await expectSound(page);
   await page.getByLabel('Nombre del espacio').fill('Negocio');
+  const dialogModules = page.getByRole('dialog').getByRole('group', { name: '¿Qué quieres usar?' });
+  await dialogModules.getByLabel('Metas de ahorro').uncheck();
+  const creation = page.waitForRequest(
+    (request) => request.url().endsWith('/workspaces') && request.method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Crear espacio' }).click();
+  expect((await creation).postDataJSON()).toMatchObject({
+    enabledModules: ['INSTALLMENTS', 'PROJECTS', 'REPORTS'],
+  });
   await expect(page.getByText('Ya estás en «Negocio».')).toBeVisible();
   await expect(page).toHaveURL('/welcome/categories');
   await expect(page.getByText('Para «Negocio».')).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
-test('salir de un espacio pide confirmación y lleva a otro', async ({ page }) => {
+test('salir de un espacio pide la contraseña y lleva a otro', async ({ page }) => {
   await signedIn(page, {
     ...FULL,
     'GET /workspaces': ok([HOME, { ...WORKSPACE, name: 'Mis finanzas' }]),
     'GET /workspaces/w-2/members': ok(MEMBERS),
-    'DELETE /workspaces/w-2/members/p-1': ok(),
+    'POST /workspaces/w-2/leave': (route) =>
+      ((route.request().postDataJSON() as { password: string }).password === 'MiClave2026'
+        ? ok(undefined, 204)
+        : problem(422, 'CURRENT_PASSWORD_INCORRECT', 'La contraseña no coincide'))(route),
   });
   await page.goto('/settings');
-  const leave = page.getByRole('button', { name: 'Salir de Hogar' });
+  const leave = page.getByRole('button', { name: 'Salir del espacio' });
   await leave.click();
   await expectSound(page);
   await page.getByRole('button', { name: 'Cancelar' }).click();
   await expect(leave).toBeFocused();
   await leave.click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Salir' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tu contraseña').fill('otra');
+  await dialog.getByRole('button', { name: 'Salir' }).click();
+  await expect(dialog.getByText('La contraseña no coincide')).toBeVisible();
+  await expect(dialog.getByLabel('Tu contraseña')).toBeFocused();
+  await dialog.getByLabel('Tu contraseña').fill('MiClave2026');
+  await dialog.getByRole('button', { name: 'Salir' }).click();
   await expect(page).toHaveURL('/summary');
   await expect(page.getByText('Saliste de «Hogar».')).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -356,6 +422,20 @@ test('si lo quitan del espacio, lo dice y sigue en otro', async ({ page }) => {
   await page.goto('/settings');
   await expect(page).toHaveURL('/summary');
   await expect(page.getByText('Ya no perteneces a «Hogar».')).toBeVisible();
+});
+
+test('si lo quitan de su único espacio estando en el Resumen, le toca crear el suyo', async ({
+  page,
+}) => {
+  await signedIn(page, {
+    'GET /workspaces': ok([HOME]),
+    'GET /accounts/balances': async (route) => {
+      await page.route('**/api/v1/workspaces', ok([]));
+      await problem(403, 'NOT_A_MEMBER', 'No perteneces a ese espacio')(route);
+    },
+  });
+  await page.goto('/summary');
+  await expect(page).toHaveURL('/welcome');
 });
 
 test('cambiar un rol: si falla, vuelve al anterior', async ({ page }) => {
@@ -482,6 +562,21 @@ test('confirmar el correo pide entrar y el token no pasa por la dirección', asy
   await expect(title(page, 'Correo confirmado')).toBeVisible();
   await expect(page).toHaveURL('/verify-email');
   await expectSound(page);
+  await page.getByRole('link', { name: 'Ir a mi Resumen' }).click();
+  await expect(page).toHaveURL('/summary');
+});
+
+test('confirmar el correo sin tener espacio invita a crear el primero', async ({ page }) => {
+  await signedIn(page, {
+    'POST /auth/refresh': ok(NEW_TOKENS),
+    'POST /auth/verify-email': ok(),
+    'GET /workspaces': ok([]),
+  });
+  await page.goto('/verify-email#token=secreto');
+  await expect(title(page, 'Correo confirmado')).toBeVisible();
+  await expect(page).toHaveURL('/verify-email');
+  await page.getByRole('link', { name: 'Crear mi primer espacio' }).click();
+  await expect(page).toHaveURL('/welcome');
 });
 
 test('un enlace de confirmación vencido ofrece otro', async ({ page }) => {
@@ -591,6 +686,7 @@ test('sin cuenta: la crea, confirma el correo en otra pestaña y se une', async 
   let joined = 0;
   const answers = {
     'POST /invitations/preview': ok({ ...INVITATION, hasAccount: false }),
+    'GET /workspaces': (route: Route) => ok(joined ? [HOME] : [])(route),
     'POST /auth/register': ok(NEW_TOKENS, 201),
     'POST /auth/refresh': ok(NEW_TOKENS),
     'POST /auth/verify-email': ok(),
@@ -609,13 +705,23 @@ test('sin cuenta: la crea, confirma el correo en otra pestaña y se une', async 
   await page.getByLabel('Contraseña (mínimo 8)').fill('MiClave2026');
   const request = page.waitForRequest('**/auth/register');
   await page.getByRole('button', { name: 'Crear cuenta y unirme' }).click();
-  expect((await request).postDataJSON()).toMatchObject({ email: PERSON.email, name: 'Ana' });
+  expect((await request).postDataJSON()).toMatchObject({
+    email: PERSON.email,
+    name: 'Ana',
+    createWorkspace: false,
+  });
   await expect(title(page, 'Confirma tu correo para entrar a Hogar')).toBeVisible();
   await expectSound(page);
 
   const mail = await context.newPage();
   await api(mail, answers);
   await mail.goto('/verify-email#token=correo');
+  // Se queda en la confirmación hasta que la persona decide seguir
+  await expect(title(mail, 'Correo confirmado')).toBeVisible();
+  await expect(mail).toHaveURL('/verify-email');
+  expect(joined).toBe(0);
+  await expectSound(mail);
+  await mail.getByRole('button', { name: 'Entrar al espacio compartido' }).click();
   // Se une la que confirmó, una sola vez; la que esperaba no muestra un error
   await expect(mail.getByText('Ya formas parte de «Hogar».')).toBeVisible();
   await expect(mail).toHaveURL('/summary');
@@ -664,4 +770,51 @@ test('una invitación vencida lo dice, y otro enlace en la misma pestaña funcio
   await page.evaluate(() => (location.hash = 'token=nuevo'));
   await expect(title(page, 'Te invitaron')).toBeVisible();
   await expect(page).toHaveURL('/invitations');
+});
+
+for (const { when, invitation, role, says, toast } of [
+  {
+    when: 'al aceptar',
+    invitation: {},
+    role: 'OWNER',
+    says: 'Será tuyo al aceptar, y Luis saldrá.',
+    toast: '«Hogar» ahora es tuyo.',
+  },
+  {
+    when: 'el día en que se elimina la cuenta de quien invita',
+    invitation: { handoverAt: '2027-01-09T17:00:00Z' },
+    role: 'EDITOR',
+    says: 'Entrarás como editor y será tuyo el 9 ene, cuando se elimine la cuenta de Luis',
+    toast: 'Ya formas parte de «Hogar».',
+  },
+]) {
+  test(`invitación a ser dueño, ${when}`, async ({ page }) => {
+    await signedIn(page, {
+      'POST /invitations/preview': ok({ ...INVITATION, ...invitation, role: 'OWNER' }),
+      'POST /invitations/accept': ok({ ...HOME, role }),
+    });
+    await page.goto('/invitations#token=abc');
+    await expect(page.getByText('Luis quiere pasarte un espacio')).toBeVisible();
+    await expect(page.getByText(says)).toBeVisible();
+    await expectSound(page);
+    await page.getByRole('button', { name: 'Aceptar invitación' }).click();
+    await expect(page).toHaveURL('/summary');
+    await expect(page.getByText(toast)).toBeVisible();
+  });
+}
+
+test('una sola invitación para quedarse con varios espacios', async ({ page }) => {
+  await signedIn(page, {
+    'POST /invitations/preview': ok({
+      ...INVITATION,
+      role: 'OWNER',
+      handoverAt: '2027-01-09T17:00:00Z',
+      otherWorkspaces: ['Playa', 'Oficina'],
+    }),
+  });
+  await page.goto('/invitations#token=abc');
+  await expect(page.getByText('Luis quiere pasarte sus espacios')).toBeVisible();
+  await expect(page.getByText('Hogar, Playa y Oficina')).toBeVisible();
+  await expect(page.getByText('Entrarás como editor y serán tuyos el 9 ene')).toBeVisible();
+  await expectSound(page);
 });

@@ -120,6 +120,7 @@ Ejemplo completo: `features/access/login-page.ts`.
 - **Tipos de cuenta:** en la lista del formulario, los de la app van por su código y los propios por su id. «+ Crear tipo…» lo crea al guardar y lo deja elegido: si la cuenta falla, no se crea dos veces.
 - **Mismo nombre:** dos cuentas pueden llamarse igual. Donde solo se ve el nombre se usa `accountLabels()`, que añade tipo y moneda a las repetidas (ADR 0007).
 - **Categorías:** un solo nivel. `categoryTree()` pone en el primero a la que perdió a su categoría, para que no desaparezca de la lista. Cada tarjeta muestra sus acciones (Editar, Mover, Eliminar y «+ Subcategoría») y la rejilla usa todo el ancho.
+- **Primer espacio:** el registro no crea ninguno. `spaceGuard` lleva a `/welcome` a quien no tiene (ADR 0018).
 - **Primeras categorías:** `/welcome/categories` ofrece ejemplos y crea solo los elegidos. Es opcional: sin ninguna, el formulario de movimientos pide el nombre de la primera (ADR 0009).
 
 ## 10. Movimientos
@@ -248,3 +249,28 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 - **Al corregir**, una entrada trae campos con `before` y `after` iguales: dicen de cuál se trata. `whatOf()` y `aboutOf()` los usan, y `changesOf()` los omite.
 - **`Session.rename()`** cambia el nombre en todas las pestañas, como `confirmEmail()`.
 - **Tras importar o deshacer** se llama a `Transactions.notify()`, como al guardar un movimiento.
+
+## 17. Eliminar la cuenta o un espacio
+
+| Pieza | Qué hace |
+|---|---|
+| `DeleteAccountPage`, `RecoverAccountPage` | `/settings/delete-account` y `/recover-account`: pedirlo, y lo único que se ve después. Comparten `DeleteAccountForm` |
+| `DeleteSpacePage` | `/settings/delete-space/:workspaceId`: borrar un espacio propio en 14 días, pasarlo en el momento o invitar a alguien de fuera a quedárselo |
+| `SpaceChoiceCard`, `SaveMovementsCard` | Lo que comparten las dos páginas: elegir qué hacer con un espacio y descargar los movimientos |
+| `LeaveSpaceDialog` | Salir de un espacio, con la contraseña |
+| `DeletionNotice` | En el marco de la app: la franja de un espacio que se borrará |
+| `Account.requestDeletion()`, `Account.recover()` | La primera vez cierra la sesión. Recuperar llega a todas las pestañas |
+| `FOR_WORKSPACE` | Contexto HTTP para pedir algo de un espacio que no es el activo, sin cambiar de espacio |
+
+- **`ActiveWorkspace.canDelete()`** solo oculta el botón del único espacio: quien lo impide es el servidor.
+- **Si alguien entra o sale mientras se decide**, el servidor lo dice y la página vuelve a pedir los miembros: una elección que ya no vale se desmarca.
+- **`displayable()` vive en `core/http`**, no junto a `apiForm`: el marco de la app lo usa, y desde allí metía la librería de formularios (67 kB) en la primera carga.
+- **La prueba contra el servidor real** adelanta la fecha en la base temporal (`DB_CONTAINER`), porque no se pueden esperar 14 días.
+
+## 18. Novedades del espacio
+
+| Pieza | Qué hace |
+|---|---|
+| `News` | Los últimos cambios y cuántos hay sin ver (ADR 0019) |
+| `NewsButton`, `NewsDialog` | La campana, en el menú y en «Más», y la lista |
+| `history.ts`, `historyNames()` | En `core/history`: cuentan un cambio con palabras. Los usa también la página del historial |

@@ -104,8 +104,13 @@ export function formatInstant(instant: string, { time = true } = {}): string {
   if (!time) {
     return day;
   }
-  const [hours, minutes] = [moment.getHours(), moment.getMinutes()];
-  return `${day}, ${hours}:${String(minutes).padStart(2, '0')}`;
+  return `${day}, ${formatTime(instant)}`;
+}
+
+/** La hora de un instante del servidor en este dispositivo: `14:30`. */
+export function formatTime(instant: string): string {
+  const moment = new Date(instant);
+  return `${moment.getHours()}:${String(moment.getMinutes()).padStart(2, '0')}`;
 }
 
 const inUnits = (amount: number, one: string, many: string) =>

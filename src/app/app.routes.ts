@@ -1,8 +1,14 @@
 import { Routes } from '@angular/router';
-import { anyoneGuard, guestGuard, linkGuard, sessionGuard } from './core/auth/guards';
+import { anyoneGuard, guestGuard, leavingGuard, linkGuard, sessionGuard } from './core/auth/guards';
 import { AccessLayout } from './core/layout/access-layout';
 import { Shell } from './core/layout/shell';
-import { editorGuard, moduleGuard, ownerGuard } from './core/workspace/guards';
+import {
+  editorGuard,
+  moduleGuard,
+  noSpaceGuard,
+  ownerGuard,
+  spaceGuard,
+} from './core/workspace/guards';
 
 /**
  * Rutas en inglés, como las que ya usan los correos (`/verify-email`, `/reset-password`, `/invitations`).
@@ -63,6 +69,14 @@ export const routes: Routes = [
           import('./features/invitations/invitation-page').then((m) => m.InvitationPage),
       },
       {
+        path: 'recover-account',
+        title: 'Recuperar mi cuenta',
+        canActivate: [leavingGuard],
+        data: { wide: true },
+        loadComponent: () =>
+          import('./features/settings/recover-account-page').then((m) => m.RecoverAccountPage),
+      },
+      {
         path: 'unavailable',
         title: 'Sin conexión',
         loadComponent: () =>
@@ -77,14 +91,14 @@ export const routes: Routes = [
     children: [
       {
         path: 'welcome',
-        title: 'Configura tu espacio',
-        canActivate: [ownerGuard],
+        title: 'Crea tu primer espacio',
+        canActivate: [noSpaceGuard],
         loadComponent: () => import('./features/welcome/welcome-page').then((m) => m.WelcomePage),
       },
       {
         path: 'welcome/categories',
         title: 'Elige tus categorías',
-        canActivate: [editorGuard],
+        canActivate: [spaceGuard, editorGuard],
         data: { wide: true },
         loadComponent: () =>
           import('./features/welcome/first-categories-page').then((m) => m.FirstCategoriesPage),
@@ -95,6 +109,7 @@ export const routes: Routes = [
     path: '',
     component: Shell,
     canActivate: [sessionGuard],
+    canActivateChild: [spaceGuard],
     children: [
       {
         path: 'summary',
@@ -172,6 +187,18 @@ export const routes: Routes = [
         title: 'Importar movimientos',
         canActivate: [editorGuard],
         loadComponent: () => import('./features/imports/import-page').then((m) => m.ImportPage),
+      },
+      {
+        path: 'settings/delete-account',
+        title: 'Eliminar mi cuenta',
+        loadComponent: () =>
+          import('./features/settings/delete-account-page').then((m) => m.DeleteAccountPage),
+      },
+      {
+        path: 'settings/delete-space/:workspaceId',
+        title: 'Eliminar un espacio',
+        loadComponent: () =>
+          import('./features/settings/delete-space-page').then((m) => m.DeleteSpacePage),
       },
       {
         path: 'settings/history',

@@ -175,8 +175,10 @@ function valueOf(entry: AuditEntry, field: string): string | undefined {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
 }
 
-export function whoOf({ userId }: AuditEntry, people: Names['people']): string {
-  return !userId ? 'Alguien sin sesión' : (people.get(userId) ?? 'Alguien que ya no está');
+export function whoOf({ userId, userName }: AuditEntry, people: Names['people']): string {
+  return !userId
+    ? 'Alguien sin sesión'
+    : (people.get(userId) ?? userName ?? 'Alguien que ya no está');
 }
 
 /** Qué pasó, en una frase sin sujeto: `creó la cuenta «Interbank»`. */
@@ -233,6 +235,18 @@ export function whatOf(entry: AuditEntry, names: Names): string {
   const title = value('name') ?? value('description') ?? names.things.get(entityId);
   const did = action === 'UPDATE' && archived ? (archived.after ? 'archivó' : 'reactivó') : verb;
   return `${did} ${thing}${title ? ` «${title}»` : ''}`;
+}
+
+/** Cuánto, en un movimiento o un aporte. En los antiguos que no dicen su moneda, solo el número. */
+export function amountOf(entry: AuditEntry, names: Names): string | undefined {
+  return ['transaction', 'contribution'].includes(entry.entity)
+    ? readable(valueOf(entry, 'amount'), 'amount', 'money', entry, names)
+    : undefined;
+}
+
+/** Lo que decide el dibujo y el color de un movimiento: si entra, sale o pasa de una cuenta a otra. */
+export function kindOf(entry: AuditEntry): string {
+  return entry.entity === 'transaction' ? (valueOf(entry, 'type') ?? entry.entity) : entry.entity;
 }
 
 /** Se editó algo que ya estaba: hay un antes y un después. */

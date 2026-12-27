@@ -1,5 +1,3 @@
-import { deviceTimezone } from './regional';
-
 /** Monedas por zona horaria. Las de América van sin `America/`. */
 const AMERICA: Record<string, string> = {
   PEN: 'Lima',
@@ -58,10 +56,4 @@ export function currencyOfZone(zone: string): string {
     return 'ARS';
   }
   return zone.startsWith('Europe/') ? 'EUR' : zone.startsWith('Australia/') ? 'AUD' : 'USD';
-}
-
-/** Con lo que nace el primer espacio. Se confirma en `/welcome`. */
-export function deviceRegion(): { timezone: string; baseCurrency: string } {
-  const timezone = deviceTimezone();
-  return { timezone, baseCurrency: currencyOfZone(timezone) };
 }
