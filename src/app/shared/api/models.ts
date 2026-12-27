@@ -62,6 +62,7 @@ export type { PayInstallmentRequest } from './models/pay-installment-request';
 export type { PaymentPlanEntry } from './models/payment-plan-entry';
 export type { PaymentPlanInput } from './models/payment-plan-input';
 export type { Problem } from './models/problem';
+export type { ProfileRequest } from './models/profile-request';
 export type { Project } from './models/project';
 export type { ProjectArea } from './models/project-area';
 export type { ProjectAreaInput } from './models/project-area-input';

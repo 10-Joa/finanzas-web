@@ -21,6 +21,8 @@ export type { ChangePassword$Params as ChangePassword$Params } from './fn/auth/c
 export { changePassword as changePassword } from './fn/auth/change-password';
 export type { Me$Params as Me$Params } from './fn/auth/me';
 export { me as me } from './fn/auth/me';
+export type { UpdateMe$Params as UpdateMe$Params } from './fn/auth/update-me';
+export { updateMe as updateMe } from './fn/auth/update-me';
 export type { ListSessions$Params as ListSessions$Params } from './fn/auth/list-sessions';
 export { listSessions as listSessions } from './fn/auth/list-sessions';
 export type { CloseOtherSessions$Params as CloseOtherSessions$Params } from './fn/auth/close-other-sessions';
