@@ -18,7 +18,9 @@
 | F8 | Reportes | **Hecho** (`03-ARQUITECTURA.md`, sección 15, ADR 0015) |
 | F9 | Presupuestos, importación e historial | **Hecho** (`03-ARQUITECTURA.md`, sección 16, ADR 0016) |
 | F10A | Eliminar mi cuenta o un espacio, y crear el primero | **Hecho** (`03-ARQUITECTURA.md`, sección 17, ADR 0017 a 0019) |
-| F10B en adelante | Pulido y publicación, por partes | **Siguiente** |
+| F10B | Iconos en el menú y botón para ocultarlo | **Hecho** (ADR 0020) |
+| F10C | Copia de seguridad de cada espacio | **Hecho** (ADR 0021 y 0022; backend, paso 28) |
+| F10D en adelante | Pulido y publicación, por partes | **Siguiente** |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
 
@@ -54,7 +56,7 @@ Resumen de un mes (totales, gastos por categoría, saldos, últimos movimientos 
 
 ### F5 · Recurrentes y cuotas (hecho)
 
-Cuotas, Nueva compra en cuotas, Pagar cuota, y «Cuotas por pagar» en el Resumen. Sin diseño previo: Gastos e ingresos fijos (las reglas recurrentes). Diferencias con las pantallas: el estimado y el real van en la misma fila, y cada cuota tiene su botón; «Consumo del ciclo» se llama «Fuera de cuotas»; con interés se puede escribir la cuota que dijo el banco; y «Cómo se registra» depende del ajuste de tarjetas del espacio. «Marcar como pagado» pasa a ser un cuadro que se abre al tocar la fila, con el día y el monto, también en Semana y para adelantar un fijo.
+Cuotas, Nueva compra en cuotas, Pagar cuota (retirada en F10C, ADR 0022), y «Cuotas por pagar» en el Resumen. Sin diseño previo: Gastos e ingresos fijos (las reglas recurrentes). Diferencias con las pantallas: el estimado y el real van en la misma fila, y cada cuota tiene su botón; «Consumo del ciclo» se llama «Fuera de cuotas»; con interés se puede escribir la cuota que dijo el banco; y «Cómo se registra» depende del ajuste de tarjetas del espacio. «Marcar como pagado» pasa a ser un cuadro que se abre al tocar la fila, con el día y el monto, también en Semana y para adelantar un fijo.
 
 ### F6 · Proyectos (hecho)
 
@@ -76,15 +78,24 @@ Sin diseño previo las tres. **Presupuestos** (en el menú): límite por categor
 
 ### F10A · Eliminar mi cuenta o un espacio, y crear el primero (hecho)
 
-Desde Ajustes, «Tu cuenta». Dice qué pasa con cada espacio, ofrece guardar los movimientos, pide decidir sobre los compartidos (pasarlos o borrarlos para todos) y la contraseña. Al pedirlo se cierra la sesión; durante 14 días se puede volver a entrar solo para recuperarla. Un espacio se elimina igual, o se pasa a otro miembro en el momento. El registro ya no crea un espacio: cada quien crea el suyo eligiendo nombre y módulos, y quien llega invitado no necesita ninguno. «Cerrar sesión» está en el menú, junto con «Novedades»: lo último que cambió en el espacio.
+Desde Ajustes, «Tu cuenta». Dice qué pasa con cada espacio, ofrece guardar una copia, pide decidir sobre los compartidos (pasarlos o borrarlos para todos) y la contraseña. Al pedirlo se cierra la sesión; durante 14 días se puede volver a entrar solo para recuperarla. Un espacio se elimina igual, o se pasa a otro miembro en el momento. El registro ya no crea un espacio: cada quien crea el suyo eligiendo nombre y módulos, y quien llega invitado no necesita ninguno. «Cerrar sesión» está en el menú, junto con «Novedades»: lo último que cambió en el espacio.
 
-### F10B en adelante · Pulido y publicación
+### F10B · Menú (hecho)
 
-- **Pedido por la persona, para cuando esté todo lo demás:**
-  - Iconos en el menú de la computadora. Hoy solo los tienen el celular y la tablet.
-  - Un botón que oculte el menú de la izquierda y lo vuelva a mostrar.
-  - **Copia de seguridad:** descargar todo lo que se tiene y volver a cargarlo para verlo igual. Necesita trabajo en el backend y añadir rutas al contrato: se acuerda antes de empezar.
+Iconos en el menú de la computadora, y un botón que lo oculta y lo vuelve a mostrar, también en la tablet. Diferencia con las pantallas: el diseño lo dejaba solo con texto.
+
+### F10C · Copia de seguridad (hecho)
+
+Desde Ajustes se descarga un archivo por cada espacio propio y se vuelve a cargar. Antes de cargarlo se ve qué trae. Si ya hay un espacio con ese nombre, pregunta si se reemplaza (pide la contraseña y el de antes queda 14 días) o se crea otro. No lleva miembros, invitaciones ni historial. Sustituye al CSV en las pantallas de eliminar.
+
+Incluye un arreglo de las cuotas (ADR 0022): ya no se pagan en Cuotas. Se elige cuáles entran al pagar la tarjeta en Cuentas, o se marcan a mano, sin otro movimiento.
+
+### F10D en adelante · Pulido y publicación
+
 - Revisar el nombre «Espacio» con la persona (`01-CONTINUAR.md`, sección 5).
+- **Pedido por la persona y ya acordado, en este orden:**
+  1. **F10D · Color de la app y modo oscuro.** En Ajustes, una paleta de 6 a 8 colores ya probados (hoy es verde), sin selector libre: con uno cualquiera habría botones ilegibles. Además, claro, oscuro o como el equipo. El color se guarda en la cuenta, para verlo igual en todos los equipos: necesita un cambio aditivo en el backend. El rojo de eliminar y los colores de ingresos y egresos no cambian. Todo sale de `src/styles/_tokens.scss`, y cada color debe leerse bien en claro y en oscuro.
+  2. **F10E · Idioma.** Primero español e inglés, preparado para sumar otros. Al entrar, el del navegador; se cambia en Ajustes. Incluye los textos de la web, las fechas y los montos, y los mensajes y correos del backend. Lo que escribe la persona no se traduce. Antes hay que decidir el nombre «Espacio», para no traducirlo dos veces.
 - Modo oscuro (**por diseñar**; basta con redefinir `src/styles/_tokens.scss`), PWA instalable, cola sin conexión, revisión de accesibilidad con lector de pantalla, rendimiento, cabeceras de seguridad (CSP) y despliegue.
 
 ## 3. Vocabulario de la interfaz

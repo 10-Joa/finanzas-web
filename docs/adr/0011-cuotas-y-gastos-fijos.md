@@ -1,6 +1,6 @@
 # ADR 0011: Cuotas y gastos fijos
 
-- Estado: aceptada (paso F5).
+- Estado: aceptada (paso F5). El ADR 0022 cambia las decisiones 3 y 4.
 - Contexto: el servidor ya calcula el cronograma, anota los pagos y genera los fijos. Faltaba decidir cómo se enseña y qué se pregunta.
 - Decisión 1: la cuota se enseña antes de guardar. `estimate()` repite el cálculo de `ScheduleGenerator` del backend; si cambia allí, cambia aquí. El cronograma que se ve después es siempre el del servidor.
 - Decisión 2: con interés se pide la cuota que dijo el banco o la tasa anual, una de las dos. Casi nadie sabe su tasa.

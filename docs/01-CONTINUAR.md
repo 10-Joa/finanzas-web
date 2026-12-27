@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10A hecho (eliminar la cuenta o un espacio, y crear el primero).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10C hecho (copia de seguridad de cada espacio).
 
 ## 1. Qué es y en qué punto está
 
@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 26). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 27). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -27,7 +27,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F8 | Reportes | **Hecho** |
 | F9 | Presupuestos, importación e historial | **Hecho** |
 | F10A | Eliminar mi cuenta o un espacio, y crear el primero | **Hecho** |
-| F10B en adelante | Menú, copia de seguridad, modo oscuro y publicación | **Siguiente** |
+| F10B | Iconos en el menú y botón para ocultarlo | **Hecho** |
+| F10C | Copia de seguridad, y cuotas dentro del pago de la tarjeta | **Hecho** (necesita el paso 28 del backend) |
+| F10D en adelante | Nombre «Espacio», modo oscuro y publicación | **Siguiente** |
 
 **Al retomar:**
 
@@ -83,8 +85,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
 3. **El nombre «Espacio»** no termina de convencer a la persona. Se revisa en F10 con el diseño. Descartados: «Cuaderno» y «Bóveda»; «Espacio de finanzas» le gusta, pero es largo.
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
-5. **Para el final (F10), pedido por la persona:** iconos en el menú de la computadora, un botón para ocultarlo y copia de seguridad (descargar todo y volver a cargarlo) (`02-PLAN.md`, F10). La copia sustituirá al CSV en «Eliminar mi cuenta».
+5. **Novedades** solo las ve el dueño. Falta que la persona diga si también editores y visualizadores.
 6. **El filtro por cuenta de Reportes** solo cambia las cifras y los gráficos (ADR 0015). La persona verá con el uso si vale la pena que filtre también las categorías y el CSV: necesita un cambio aditivo en el contrato.
+7. **Acordado para después de F10C:** color de la app con modo oscuro (F10D) y luego idioma, español e inglés (F10E). Detalle en `02-PLAN.md`.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 

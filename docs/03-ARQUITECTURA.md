@@ -63,6 +63,8 @@ Qué rutas son públicas y cuáles piden espacio **sale del contrato** (`contrac
 
 `core/layout/navigation.ts` define las secciones y su módulo. La barra lateral y el riel son el mismo elemento con otro CSS. En el celular van Resumen, Semana, Metas y «Más»; si el espacio no usa Metas, Cuentas toma su lugar.
 
+«Ocultar menú» lo quita a partir de 768 px: `Shell.showMenu()` pone la clase `menu-hidden` y lo recuerda en `finanzas.menu` (ADR 0020).
+
 Sin espacio activo (quien salió de todos) se muestra todo.
 
 ## 6. Sesión
@@ -157,6 +159,8 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 |---|---|
 | `estimate()` | La cuota aproximada antes de crear el plan. Repite `ScheduleGenerator` del backend |
 | `dueUntil()` | Cuotas sin pagar hasta un día. La usan Cuotas y el Resumen |
+| `payable()`, `PaidInstallments` | Qué cuotas pueden ir en un pago de la tarjeta, y elegirlas en el formulario |
+| `cardRole()` (`core/transactions/cards.ts`) | Si un movimiento es una compra con tarjeta o el pago de una. Lo usan las listas, Semana y el formulario. `staysOnCard()`: las compras que solo se ven en la tarjeta |
 | `upcoming()`, `reloadWhileArriving()` | Los fijos que aún no son movimientos, para verlos en su día, y esperar a que el servidor anote el de hoy |
 | `totals()` | Suma por moneda: la del espacio y, aparte, las demás |
 | `Once` | Crear sin `Idempotency-Key`: tras un fallo de red mira si ya llegó |
@@ -165,7 +169,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 | `openForm()` | Abre un formulario que ya tiene sus datos |
 
 - **El plan elegido va en la dirección:** `/installments?plan=…`.
-- **Tipo de cambio al pagar:** se pregunta como se dice (soles por un dólar) y se envía como pide el contrato: moneda de la cuenta por 1 de la tarjeta.
+- **Pagar la tarjeta:** primero se guarda el pago y luego se marcan sus cuotas, con el id de ese pago (ADR 0022).
 - **Editar un fijo lo reemplaza entero:** pausar también envía lo demás, o perdería su fecha de fin.
 - **Adelantar un fijo:** se envía la fecha que se ve (`dueDate`). Repetirlo no anota el mes siguiente: da 409 `OCCURRENCE_NOT_PENDING`.
 - **Un fijo que toca hoy** lo anota el servidor en menos de un minuto, no al guardar. En las pruebas de integración, cada 3 segundos (`RECURRING_JOB_INTERVAL`).
@@ -213,7 +217,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 - **El simulador** espera 300 ms, no muestra la barra de carga (`SILENT`) y conserva el último resultado mientras llega el siguiente.
 - **La foto exige sesión:** `GoalPhoto` la pide con el cliente HTTP y suelta la memoria al cambiarla o salir.
 - **Compartido con Proyectos:** `shared/ui/master-detail.scss` (lista y detalle), `ProgressBar` y `hasWords()` (buscar sin tildes).
-- **`exchanging()`** (`core/transactions`) lleva el tipo de cambio cuando el monto y la cuenta están en monedas distintas. Lo usan «Pagar cuota» y los aportes.
+- **`exchanging()`** (`core/transactions`) lleva el tipo de cambio cuando el monto y la cuenta están en monedas distintas. Lo usan los aportes.
 
 ## 15. Reportes
 
@@ -256,7 +260,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 |---|---|
 | `DeleteAccountPage`, `RecoverAccountPage` | `/settings/delete-account` y `/recover-account`: pedirlo, y lo único que se ve después. Comparten `DeleteAccountForm` |
 | `DeleteSpacePage` | `/settings/delete-space/:workspaceId`: borrar un espacio propio en 14 días, pasarlo en el momento o invitar a alguien de fuera a quedárselo |
-| `SpaceChoiceCard`, `SaveMovementsCard` | Lo que comparten las dos páginas: elegir qué hacer con un espacio y descargar los movimientos |
+| `SpaceChoiceCard`, `SaveSpacesCard` | Lo que comparten las dos páginas: elegir qué hacer con un espacio y descargar su copia (sección 19) |
 | `LeaveSpaceDialog` | Salir de un espacio, con la contraseña |
 | `DeletionNotice` | En el marco de la app: la franja de un espacio que se borrará |
 | `Account.requestDeletion()`, `Account.recover()` | La primera vez cierra la sesión. Recuperar llega a todas las pestañas |
@@ -274,3 +278,16 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 | `News` | Los últimos cambios y cuántos hay sin ver (ADR 0019) |
 | `NewsButton`, `NewsDialog` | La campana, en el menú y en «Más», y la lista |
 | `history.ts`, `historyNames()` | En `core/history`: cuentan un cambio con palabras. Los usa también la página del historial |
+
+## 19. Copia de seguridad
+
+| Pieza | Qué hace |
+|---|---|
+| `core/backup/backup-file.ts` | Leer qué trae un archivo por su primera línea y proponer un nombre libre |
+| `SaveSpacesCard` | Descargar la copia de cada espacio propio |
+| `RestoreCard` | Elegir el archivo, ver qué trae, decidir y cargarlo |
+| `BackupPage`, `FirstBackupPage` | `/settings/backup`, y `/welcome/backup` para quien no tiene espacios |
+| `Workspaces.restore()` | Carga la copia y abre el espacio nuevo |
+
+- **El navegador no comprueba la copia:** solo reconoce que lo es. Que esté completa y sea válida lo decide el servidor (`BACKUP_INVALID`).
+- **Una tabla nueva en el backend** no cambia nada aquí. Para contarla en el resumen, se añade en `THINGS`.
