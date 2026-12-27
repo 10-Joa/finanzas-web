@@ -96,6 +96,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/welcome/welcome-page').then((m) => m.WelcomePage),
       },
       {
+        path: 'welcome/backup',
+        title: 'Cargar una copia',
+        canActivate: [noSpaceGuard],
+        loadComponent: () =>
+          import('./features/welcome/first-backup-page').then((m) => m.FirstBackupPage),
+      },
+      {
         path: 'welcome/categories',
         title: 'Elige tus categorías',
         canActivate: [spaceGuard, editorGuard],
@@ -187,6 +194,11 @@ export const routes: Routes = [
         title: 'Importar movimientos',
         canActivate: [editorGuard],
         loadComponent: () => import('./features/imports/import-page').then((m) => m.ImportPage),
+      },
+      {
+        path: 'settings/backup',
+        title: 'Copia de seguridad',
+        loadComponent: () => import('./features/backup/backup-page').then((m) => m.BackupPage),
       },
       {
         path: 'settings/delete-account',

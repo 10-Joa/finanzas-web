@@ -206,6 +206,11 @@ export function whatOf(entry: AuditEntry, names: Names): string {
       return action === 'UNDO'
         ? `deshizo la importación de «${value('fileName')}»`
         : `importó ${value('transactions')} movimientos de «${value('fileName')}»`;
+    case 'workspace':
+      if (action === 'RESTORE') {
+        return 'creó este espacio desde una copia de seguridad';
+      }
+      break;
     case 'member':
       return action === 'CREATE'
         ? `se unió al espacio como ${role}`
@@ -227,6 +232,9 @@ export function whatOf(entry: AuditEntry, names: Names): string {
       return `${action === 'CREATE' ? 'puso' : action === 'DELETE' ? 'quitó' : verb} ${category ? `el límite de «${category}»` : 'un límite'}`;
     }
     case 'installment_plan':
+      if (action === 'REOPEN') {
+        return `volvió a pendiente la cuota ${value('installment')} de «${value('description')}»`;
+      }
       if (action === 'PAY') {
         const purchase = value('description');
         return `pagó la cuota ${value('installment')} de ${purchase ? `«${purchase}»` : 'una compra'}`;

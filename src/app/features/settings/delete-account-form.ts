@@ -16,7 +16,7 @@ import { Control, Field } from '../../shared/ui/field';
 import { LoadState } from '../../shared/ui/load-state';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
-import { SaveMovementsCard } from './save-movements-card';
+import { SaveSpacesCard } from '../../core/backup/save-spaces-card';
 import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './space-choice-card';
 
 const NOTHING: Record<string, string | undefined> = {};
@@ -45,7 +45,7 @@ interface OwnSpace {
     FormRoot,
     LoadState,
     RouterLink,
-    SaveMovementsCard,
+    SaveSpacesCard,
     SpaceChoiceCard,
     SubmitButton,
   ],
@@ -80,7 +80,7 @@ interface OwnSpace {
         }
 
         @if (data.value().own.length > 0) {
-          <app-save-movements-card [spaces]="ownSpaces()" />
+          <app-save-spaces-card [spaces]="ownSpaces()" />
         }
 
         @for (own of open(); track own.space.id) {

@@ -9,9 +9,11 @@ import {
   leaveWorkspace,
   listWorkspaces,
   requestWorkspaceDeletion,
+  restoreBackup,
   transferWorkspace,
   updateSettings,
 } from '../../shared/api/functions';
+import { RestoreBackup$Params } from '../../shared/api/fn/backups/restore-backup';
 import { Member, Workspace, WorkspaceCreate, WorkspaceSettings } from '../../shared/api/models';
 import { Toaster } from '../../shared/ui/toast';
 import { Session } from '../auth/session';
@@ -88,6 +90,21 @@ export class Workspaces {
       }),
     );
     return invitation.emailSent ? null : (invitation.link ?? null);
+  }
+
+  /** Crea un espacio con lo que trae la copia y pasa a trabajar en él. */
+  async restore(body: RestoreBackup$Params['body']): Promise<void> {
+    const { id, name } = await firstValueFrom(this.api.invoke(restoreBackup, { body }));
+    // La copia ya se cargó: aunque falle leer la lista, no se debe ofrecer cargarla otra vez
+    await this.refresh();
+    const loaded = this.active.all().find((space) => space.id === id);
+    if (loaded) {
+      this.active.select(loaded);
+    }
+    this.toaster.show(
+      loaded ? `«${name}» está cargado. Ya estás en él.` : `«${name}» está cargado.`,
+    );
+    await this.router.navigateByUrl(this.home());
   }
 
   /** Sin ningún espacio no hay nada que mostrar: toca crear el primero. */

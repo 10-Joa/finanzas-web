@@ -53,6 +53,11 @@ import { SpaceCard } from './space-card';
           </section>
         }
       }
+      <section class="card wide" aria-labelledby="backup">
+        <h2 id="backup">Copia de seguridad</h2>
+        <p class="hint">Descarga un espacio entero en un archivo, o carga uno que guardaste.</p>
+        <a class="link" routerLink="/settings/backup">Descargar o cargar una copia</a>
+      </section>
       <app-account-card class="card" />
       <app-sessions-card class="card" />
     </div>
