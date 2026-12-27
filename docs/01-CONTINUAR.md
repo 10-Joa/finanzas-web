@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F9 hecho (presupuestos, importación e historial).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10A hecho (eliminar la cuenta o un espacio, y crear el primero).
 
 ## 1. Qué es y en qué punto está
 
@@ -26,7 +26,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F7 | Metas de ahorro | **Hecho** |
 | F8 | Reportes | **Hecho** |
 | F9 | Presupuestos, importación e historial | **Hecho** |
-| F10 | Pulido y publicación | **Siguiente** |
+| F10A | Eliminar mi cuenta o un espacio, y crear el primero | **Hecho** |
+| F10B en adelante | Menú, copia de seguridad, modo oscuro y publicación | **Siguiente** |
 
 **Al retomar:**
 
@@ -82,7 +83,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
 3. **El nombre «Espacio»** no termina de convencer a la persona. Se revisa en F10 con el diseño. Descartados: «Cuaderno» y «Bóveda»; «Espacio de finanzas» le gusta, pero es largo.
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
-5. **Para el final (F10), pedido por la persona:** iconos en el menú de la computadora, un botón para ocultarlo, copia de seguridad (descargar todo y volver a cargarlo) y eliminar la cuenta propia (`02-PLAN.md`, F10).
+5. **Para el final (F10), pedido por la persona:** iconos en el menú de la computadora, un botón para ocultarlo y copia de seguridad (descargar todo y volver a cargarlo) (`02-PLAN.md`, F10). La copia sustituirá al CSV en «Eliminar mi cuenta».
 6. **El filtro por cuenta de Reportes** solo cambia las cifras y los gráficos (ADR 0015). La persona verá con el uso si vale la pena que filtre también las categorías y el CSV: necesita un cambio aditivo en el contrato.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)

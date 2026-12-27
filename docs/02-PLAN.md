@@ -17,7 +17,8 @@
 | F7 | Metas de ahorro | **Hecho** (`03-ARQUITECTURA.md`, sección 14, ADR 0013 y 0014) |
 | F8 | Reportes | **Hecho** (`03-ARQUITECTURA.md`, sección 15, ADR 0015) |
 | F9 | Presupuestos, importación e historial | **Hecho** (`03-ARQUITECTURA.md`, sección 16, ADR 0016) |
-| F10 | Pulido y publicación | **Siguiente** |
+| F10A | Eliminar mi cuenta o un espacio, y crear el primero | **Hecho** (`03-ARQUITECTURA.md`, sección 17, ADR 0017 a 0019) |
+| F10B en adelante | Pulido y publicación, por partes | **Siguiente** |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
 
@@ -29,7 +30,7 @@ Cliente generado desde el contrato, interceptores (sesión, espacio, trazabilida
 
 ### F1 · Acceso (hecho)
 
-Entrar, Crear cuenta, Recuperar contraseña, Revisa tu correo y Nueva contraseña, sin menú. Cambiar contraseña (diálogo) y Cerrar sesión, desde Ajustes. Guardas que recuerdan a dónde se iba, sesión compartida entre pestañas, y las piezas que usarán todos los formularios. Dos diferencias con las pantallas: el enlace caduca a los 15 minutos (el diseño decía 1 hora) y, tras cambiar la contraseña, la app vuelve a entrar sola porque el servidor cierra también esa sesión.
+Entrar, Crear cuenta, Recuperar contraseña, Revisa tu correo y Nueva contraseña, sin menú. Cambiar contraseña (diálogo), desde Ajustes, y Cerrar sesión, desde el menú. Guardas que recuerdan a dónde se iba, sesión compartida entre pestañas, y las piezas que usarán todos los formularios. Dos diferencias con las pantallas: el enlace caduca a los 15 minutos (el diseño decía 1 hora) y, tras cambiar la contraseña, la app vuelve a entrar sola porque el servidor cierra también esa sesión.
 
 ### F2 · Espacios y ajustes (hecho)
 
@@ -73,17 +74,16 @@ Cifras, ingresos y egresos por mes, ahorro neto por mes, categorías contra su p
 
 Sin diseño previo las tres. **Presupuestos** (en el menú): límite por categoría y mes, cuánto queda, gastos sin límite, copiar los del mes anterior y crear la categoría al poner su límite. **Importar movimientos** (desde Ajustes): elegir un CSV o Excel, revisar cada fila, confirmar y deshacer. **Historial de cambios** (desde Ajustes, solo el dueño): quién hizo qué, por día, con su detalle y un filtro. También se puede cambiar el nombre propio, en Ajustes.
 
-### F10 · Pulido y publicación
+### F10A · Eliminar mi cuenta o un espacio, y crear el primero (hecho)
+
+Desde Ajustes, «Tu cuenta». Dice qué pasa con cada espacio, ofrece guardar los movimientos, pide decidir sobre los compartidos (pasarlos o borrarlos para todos) y la contraseña. Al pedirlo se cierra la sesión; durante 14 días se puede volver a entrar solo para recuperarla. Un espacio se elimina igual, o se pasa a otro miembro en el momento. El registro ya no crea un espacio: cada quien crea el suyo eligiendo nombre y módulos, y quien llega invitado no necesita ninguno. «Cerrar sesión» está en el menú, junto con «Novedades»: lo último que cambió en el espacio.
+
+### F10B en adelante · Pulido y publicación
 
 - **Pedido por la persona, para cuando esté todo lo demás:**
   - Iconos en el menú de la computadora. Hoy solo los tienen el celular y la tablet.
   - Un botón que oculte el menú de la izquierda y lo vuelva a mostrar.
   - **Copia de seguridad:** descargar todo lo que se tiene y volver a cargarlo para verlo igual. Necesita trabajo en el backend y añadir rutas al contrato: se acuerda antes de empezar.
-  - **Eliminar mi cuenta** (darse de baja), en Ajustes, «Tu cuenta». Hoy no existe. Necesita una ruta nueva en el backend. Por decidir con la persona antes de empezar:
-    - Si se borra al momento o hay unos días para arrepentirse.
-    - Qué pasa con un espacio suyo que tiene otros miembros: pasarlo a otra persona o borrarlo para todos.
-    - Qué queda en los espacios de otros: sus movimientos y su nombre en el historial.
-    - Cómo se confirma (contraseña) y si antes se ofrece descargar la copia de seguridad.
 - Revisar el nombre «Espacio» con la persona (`01-CONTINUAR.md`, sección 5).
 - Modo oscuro (**por diseñar**; basta con redefinir `src/styles/_tokens.scss`), PWA instalable, cola sin conexión, revisión de accesibilidad con lector de pantalla, rendimiento, cabeceras de seguridad (CSP) y despliegue.
 
