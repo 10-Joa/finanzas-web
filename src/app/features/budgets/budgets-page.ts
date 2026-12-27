@@ -1,8 +1,7 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, computed, inject, input, resource, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { displayable } from '../../core/forms/api-form';
-import { ApiError } from '../../core/http/api-error';
+import { ApiError, displayable } from '../../core/http/api-error';
 import { categoryChoices } from '../../core/transactions/categories';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';

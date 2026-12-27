@@ -15,8 +15,17 @@ const PATHS = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   plus: 'M12 5v14M5 12h14',
   alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+  bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',
   chevron: 'M9 6l6 6-6 6',
   close: 'M7 7l10 10M17 7L7 17',
+  leave: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  income: 'M12 5v14M6 13l6 6 6-6',
+  expense: 'M12 19V5M6 11l6-6 6 6',
+  transfer: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
+  tag: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01',
+  people:
+    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5a6 6 0 0 1 3 5.5',
+  import: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   switch: 'M8 10l4-4 4 4M8 14l4 4 4-4',
 } as const;
 

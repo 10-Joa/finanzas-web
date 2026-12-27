@@ -1,7 +1,7 @@
 import { DestroyRef, Signal, WritableSignal, computed, inject, signal } from '@angular/core';
 import { FieldTree, SchemaFn, ValidationError, form } from '@angular/forms/signals';
 import { DisplayableError } from '../../shared/ui/error-message';
-import { ApiError } from '../http/api-error';
+import { ApiError, displayable } from '../http/api-error';
 
 type FieldName<T> = Extract<keyof T, string>;
 
@@ -91,11 +91,6 @@ function reveal(errors: readonly ValidationError.WithFieldTree[]): void {
 
 function child(fields: unknown, name: string): FieldTree<unknown> {
   return (fields as Record<string, FieldTree<unknown>>)[name];
-}
-
-/** El código de soporte solo ayuda si falló el servidor; en «contraseña incorrecta» sería ruido. */
-export function displayable(error: ApiError): DisplayableError {
-  return error.status >= 500 ? error : { message: error.message };
 }
 
 /** Cuenta atrás con la hora real: un temporizador se atrasa cuando la pestaña queda en segundo plano. */

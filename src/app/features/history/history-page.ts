@@ -1,18 +1,26 @@
 import { Component, computed, inject, input, resource, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { historyNames } from '../../core/history/history-names';
+import {
+  ENTITIES,
+  Names,
+  aboutOf,
+  changesOf,
+  isEdit,
+  whatOf,
+  whoOf,
+} from '../../core/history/history';
 import { ApiError } from '../../core/http/api-error';
-import { loadNames } from '../../core/transactions/catalog';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
-import { listAudit, listGoals, listMembers } from '../../shared/api/functions';
+import { listAudit } from '../../shared/api/functions';
 import { AuditEntry } from '../../shared/api/models';
 import { formatDate, formatInstant, todayIn } from '../../shared/format/dates';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
-import { ENTITIES, Names, aboutOf, changesOf, isEdit, whatOf, whoOf } from './history';
 
 const PAGE = 50;
 
@@ -201,7 +209,7 @@ export class HistoryPage {
     loader: async ({ params: { workspaceId, entity } }) => {
       const [{ items, nextCursor }, names] = await Promise.all([
         firstValueFrom(this.api.invoke(listAudit, { entity, limit: PAGE })),
-        this.names(workspaceId),
+        historyNames(this.api, this.active, workspaceId),
       ]);
       return { items, next: nextCursor, names };
     },
@@ -233,25 +241,6 @@ export class HistoryPage {
       title: edited ? 'Qué cambió' : 'Ver el detalle',
       batch: entry.entity === 'import' ? entry.entityId : undefined,
       time: formatInstant(entry.at).split(', ')[1],
-    };
-  }
-
-  private async names(workspaceId: string): Promise<Names> {
-    const [{ accounts, names, categories, projects, types }, members, goals] = await Promise.all([
-      loadNames(this.api, this.active),
-      firstValueFrom(this.api.invoke(listMembers, { workspaceId })),
-      this.active.hasModule('SAVINGS') ? firstValueFrom(this.api.invoke(listGoals)) : [],
-    ]);
-    return {
-      base: this.active.workspace()?.baseCurrency ?? '',
-      people: new Map(members.map(({ userId, name }) => [userId, name])),
-      things: new Map([
-        ...names,
-        ...[...categories, ...projects, ...types, ...goals].map(
-          ({ id, name }): [string, string] => [id, name],
-        ),
-      ]),
-      currencies: new Map(accounts.map(({ id, currency }) => [id, currency])),
     };
   }
 
