@@ -16,8 +16,8 @@
 | F6 | Proyectos | **Hecho** (`03-ARQUITECTURA.md`, sección 13, ADR 0012) |
 | F7 | Metas de ahorro | **Hecho** (`03-ARQUITECTURA.md`, sección 14, ADR 0013 y 0014) |
 | F8 | Reportes | **Hecho** (`03-ARQUITECTURA.md`, sección 15, ADR 0015) |
-| F9 | Presupuestos, importación e historial | **Siguiente** |
-| F10 | Pulido y publicación | Pendiente |
+| F9 | Presupuestos, importación e historial | **Hecho** (`03-ARQUITECTURA.md`, sección 16, ADR 0016) |
+| F10 | Pulido y publicación | **Siguiente** |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
 
@@ -69,9 +69,9 @@ En este paso también se amplió Cuentas (ADR 0014): los movimientos de cada una
 
 Cifras, ingresos y egresos por mes, ahorro neto por mes, categorías contra su promedio, lo que viene y exportar a CSV, por periodo y por cuenta. Diferencias con las pantallas: en el celular el gráfico lleva también los egresos y están los cuatro periodos; el subtítulo dice qué suma según el ajuste de tarjetas, porque con «al pagar» sus pagos sí cuentan; «Mes» se ve por semanas; al señalar una barra salen sus montos, y hay una tabla con todos; el promedio solo usa meses terminados; «Pago de tarjetas» se abre y dice en qué se gastó; «Compromisos próximos» se llama «Lo que viene»; y el filtro por cuenta solo cambia las cifras y los gráficos.
 
-### F9 · Presupuestos, importación e historial
+### F9 · Presupuestos, importación e historial (hecho)
 
-- **Por diseñar:** las tres.
+Sin diseño previo las tres. **Presupuestos** (en el menú): límite por categoría y mes, cuánto queda, gastos sin límite, copiar los del mes anterior y crear la categoría al poner su límite. **Importar movimientos** (desde Ajustes): elegir un CSV o Excel, revisar cada fila, confirmar y deshacer. **Historial de cambios** (desde Ajustes, solo el dueño): quién hizo qué, por día, con su detalle y un filtro. También se puede cambiar el nombre propio, en Ajustes.
 
 ### F10 · Pulido y publicación
 
@@ -79,6 +79,11 @@ Cifras, ingresos y egresos por mes, ahorro neto por mes, categorías contra su p
   - Iconos en el menú de la computadora. Hoy solo los tienen el celular y la tablet.
   - Un botón que oculte el menú de la izquierda y lo vuelva a mostrar.
   - **Copia de seguridad:** descargar todo lo que se tiene y volver a cargarlo para verlo igual. Necesita trabajo en el backend y añadir rutas al contrato: se acuerda antes de empezar.
+  - **Eliminar mi cuenta** (darse de baja), en Ajustes, «Tu cuenta». Hoy no existe. Necesita una ruta nueva en el backend. Por decidir con la persona antes de empezar:
+    - Si se borra al momento o hay unos días para arrepentirse.
+    - Qué pasa con un espacio suyo que tiene otros miembros: pasarlo a otra persona o borrarlo para todos.
+    - Qué queda en los espacios de otros: sus movimientos y su nombre en el historial.
+    - Cómo se confirma (contraseña) y si antes se ofrece descargar la copia de seguridad.
 - Revisar el nombre «Espacio» con la persona (`01-CONTINUAR.md`, sección 5).
 - Modo oscuro (**por diseñar**; basta con redefinir `src/styles/_tokens.scss`), PWA instalable, cola sin conexión, revisión de accesibilidad con lector de pantalla, rendimiento, cabeceras de seguridad (CSP) y despliegue.
 
@@ -90,5 +95,4 @@ Espacio (no «workspace»), Proyectos (no «obras»), Dueño, Editor y Visualiza
 
 | Pantalla | Paso |
 |---|---|
-| Presupuestos, Importación, Historial | F9 |
 | Modo oscuro | F10 |
