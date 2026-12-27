@@ -151,3 +151,17 @@ test('si no se pueden traer, el resto sigue y al abrirlas se dice', async ({ pag
   const dialog = page.getByRole('dialog', { name: 'Novedades' });
   await expect(dialog.getByRole('button', { name: 'Reintentar' })).toBeVisible();
 });
+
+test('con el menú oculto, el botón para mostrarlo dice si hay novedades', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 768, 'No tiene menú lateral');
+  let items = [change(1, 'Banco')];
+  await signedIn(page, { 'GET /audit-log': (route) => ok({ items })(route) });
+  await page.goto('/summary');
+  await page.getByRole('button', { name: 'Ocultar menú' }).click();
+  const show = page.getByRole('button', { name: /^Mostrar menú/ });
+  await expect(show).toHaveAccessibleName('Mostrar menú');
+  items = [change(2, 'Ahorro'), ...items];
+  await page.reload();
+  await expect(show).toHaveAccessibleName(/con novedades/);
+  await expect(show.locator('.dot')).toBeVisible();
+});

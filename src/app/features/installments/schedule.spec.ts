@@ -1,5 +1,5 @@
 import { Installment, InstallmentPlan } from '../../shared/api/models';
-import { dueUntil } from '../../core/installments/due';
+import { dueUntil, outsideInstallments, payable } from '../../core/installments/due';
 import { byUrgency, estimate, paidCount } from './schedule';
 
 const installment = (number: number, dueDate: string, paid = false): Installment => ({
@@ -73,5 +73,28 @@ describe('cuotas que vencen', () => {
 
   it('con `from` quedan fuera las anteriores', () => {
     expect(numbers({ from: '2027-01-01', to: '2027-01-31', today: '2026-12-10' })).toEqual(['a4']);
+  });
+});
+
+describe('cuotas de un pago de la tarjeta', () => {
+  const late = plan('late', [installment(1, '2026-11-15'), installment(2, '2027-01-15')]);
+  const later = plan('later', [installment(1, '2027-02-15'), installment(2, '2027-03-15')]);
+  const offered = (plans: InstallmentPlan[], outside: number) =>
+    payable(plans, { to: '2026-12-31', today: '2026-12-24', outside }).map(
+      ({ due, likely }) => `${due.plan.id} ${due.installment.number}${likely ? ' sí' : ''}`,
+    );
+
+  it('propone lo que vence hasta fin de mes, y ofrece la siguiente de los demás', () => {
+    expect(offered([late, later], 0)).toEqual(['late 1 sí', 'later 1']);
+  });
+
+  it('adelanta la siguiente solo si no hay nada más que pagar', () => {
+    expect(offered([later], 0)).toEqual(['later 1 sí']);
+    expect(offered([later], 120)).toEqual(['later 1']);
+  });
+
+  it('fuera de cuotas queda lo que no es de ningún plan, nunca menos de cero', () => {
+    expect(outsideInstallments(-720.1, [late, later])).toBe(120.1);
+    expect(outsideInstallments(-100, [late, later])).toBe(0);
   });
 });

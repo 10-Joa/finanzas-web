@@ -34,8 +34,16 @@ nav a {
   }
 }
 
-.side {
+.side,
+.show-menu {
   display: none;
+}
+
+.dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
 }
 
 .bottom {
@@ -59,11 +67,7 @@ nav a {
   }
 
   .dot {
-    inline-size: 8px;
-    block-size: 8px;
     margin-inline-start: 4px;
-    border-radius: 50%;
-    background: var(--color-primary);
   }
 
   .add {
@@ -133,7 +137,43 @@ nav a {
     }
   }
 
+  .hide-menu {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    min-block-size: var(--touch);
+    padding: 0;
+    border: 1px solid var(--color-primary-border);
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-primary-strong);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-primary-soft);
+    }
+  }
+
+  // Oculto del todo: la página ocupa el ancho entero
+  :host(.menu-hidden) {
+    display: block;
+
+    .side {
+      display: none;
+    }
+
+    .show-menu {
+      display: inline-flex;
+      margin: var(--space-4) var(--space-7) 0;
+    }
+
+    main {
+      padding-block-start: var(--space-4);
+    }
+  }
+
   .brand {
+    display: block;
     padding-block: var(--space-2);
     font-size: var(--text-sm);
     font-weight: 700;
@@ -153,20 +193,27 @@ nav a {
     > button {
       flex-direction: row;
       justify-content: flex-start;
+      gap: var(--space-2);
       min-block-size: var(--touch);
       padding-inline: 10px;
       font-size: var(--text-base);
       text-align: start;
     }
+  }
 
-    // Como en el diseño: en escritorio el menú es solo texto
-    app-icon {
-      display: none;
-    }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-end: var(--space-1);
+  }
+
+  .hide-menu {
+    inline-size: var(--touch);
   }
 
   .brand {
-    padding: var(--space-2) 10px var(--space-3);
+    padding: 0 10px;
     font-size: 1rem;
     text-align: start;
   }

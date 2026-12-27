@@ -16,7 +16,7 @@ import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
-import { SaveMovementsCard } from './save-movements-card';
+import { SaveSpacesCard } from '../../core/backup/save-spaces-card';
 import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './space-choice-card';
 
 /** Borrar un espacio propio dentro de 14 días, pasarlo a otro miembro en el momento o invitar a alguien de fuera a quedárselo. */
@@ -31,7 +31,7 @@ import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './spac
     LoadState,
     PageHeader,
     RouterLink,
-    SaveMovementsCard,
+    SaveSpacesCard,
     SpaceChoiceCard,
     SubmitButton,
   ],
@@ -83,7 +83,7 @@ import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './spac
                 <li>Las invitaciones pendientes dejarán de servir.</li>
               </ul>
             </section>
-            <app-save-movements-card [spaces]="[own]" />
+            <app-save-spaces-card [spaces]="[own]" />
             <app-space-choice-card
               [space]="own"
               [others]="others()"

@@ -84,6 +84,9 @@ describe('historial en una frase', () => {
     const file = { fileName: { after: 'banco.csv' }, transactions: { after: 12 } };
     expect(what('import', 'CONFIRM', file)).toBe('importó 12 movimientos de «banco.csv»');
     expect(what('import', 'UNDO', file)).toBe('deshizo la importación de «banco.csv»');
+    expect(what('workspace', 'RESTORE', { name: { after: 'Casa' } })).toBe(
+      'creó este espacio desde una copia de seguridad',
+    );
     expect(what('budget', 'CREATE', { categoryId: { after: 'food' } })).toBe(
       'puso el límite de «Comida»',
     );
@@ -92,6 +95,9 @@ describe('historial en una frase', () => {
     );
     const paid = { installment: { after: 2 }, description: { after: 'Celular' } };
     expect(what('installment_plan', 'PAY', paid)).toBe('pagó la cuota 2 de «Celular»');
+    expect(what('installment_plan', 'REOPEN', paid)).toBe(
+      'volvió a pendiente la cuota 2 de «Celular»',
+    );
     expect(what('contribution', 'CREATE', { goalId: { after: 'trip' } })).toBe(
       'anotó un aporte a «Viaje»',
     );

@@ -1,11 +1,15 @@
 import {
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   linkedSignal,
+  signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -16,11 +20,14 @@ import { loginUrl } from '../auth/guards';
 import { Session } from '../auth/session';
 import { News } from '../history/news';
 import { NewsButton } from '../history/news-button';
+import { readStored, writeStored } from '../storage/browser-storage';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { SpaceSwitcher } from '../workspace/space-switcher';
 import { DeletionNotice } from './deletion-notice';
 import { EmailNotice } from './email-notice';
 import { Navigation } from './navigation';
+
+const MENU = 'finanzas.menu';
 
 /** Marco de la app: barra lateral (≥ 1024 px), riel (768 a 1023) o barra inferior (< 768). */
 @Component({
@@ -37,6 +44,7 @@ import { Navigation } from './navigation';
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
+  host: { '[class.menu-hidden]': 'menuHidden()' },
 })
 export class Shell {
   private readonly router = inject(Router);
@@ -45,6 +53,8 @@ export class Shell {
   protected readonly news = inject(News);
   protected readonly workspace = inject(ActiveWorkspace);
   private readonly session = inject(Session);
+  private readonly injector = inject(Injector);
+  private readonly toggles = viewChildren<ElementRef<HTMLElement>>('toggle');
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
 
   private readonly path$ = this.router.events.pipe(
@@ -61,6 +71,9 @@ export class Shell {
     source: this.workspace.id,
     computation: (id, previous) => id ?? previous?.value ?? null,
   });
+
+  /** Se recuerda en cada equipo. En el celular no hay menú lateral que ocultar. */
+  protected readonly menuHidden = signal(readStored('local', MENU) === 'hidden');
 
   protected readonly bottomStart = computed(() => this.navigation.bottom().slice(0, 2));
   protected readonly bottomEnd = computed(() => this.navigation.bottom().slice(2));
@@ -87,6 +100,13 @@ export class Shell {
         this.focusContent();
         this.news.refresh();
       });
+  }
+
+  /** El botón que se pulsó desaparece: el foco pasa al que hace lo contrario. */
+  protected showMenu(visible: boolean): void {
+    this.menuHidden.set(!visible);
+    writeStored('local', MENU, visible ? null : 'hidden');
+    afterNextRender(() => this.toggles().at(0)?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected focusContent(): void {

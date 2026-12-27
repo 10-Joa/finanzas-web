@@ -29,7 +29,12 @@ export interface Installment {
   number: number;
 
   /**
-   * Movimiento que registró el pago.
+   * Solo en una cuota pagada. `true` si tiene su propio pago (`POST …/pay`), que se deshace borrando ese movimiento.
+   */
+  paidSeparately?: boolean;
+
+  /**
+   * Movimiento con el que se pagó. Puede ser el pago de la tarjeta entera, el mismo en varias cuotas. Falta si la cuota solo se marcó como pagada.
    */
   paymentTransactionId?: string;
 

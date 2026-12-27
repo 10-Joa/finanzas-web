@@ -47,6 +47,60 @@ test('la navegación corresponde al tamaño de la pantalla', async ({ page }, { 
   }
 });
 
+test('en el menú cada sección lleva su icono', async ({ page }, { project }) => {
+  test.skip(project.name === 'movil', 'No tiene menú lateral');
+  await page.goto('/');
+  const side = page.getByRole('navigation', { name: 'Secciones', exact: true });
+  const links = side.getByRole('link');
+  await expect(links).not.toHaveCount(0);
+  for (const link of await links.all()) {
+    await expect(link.locator('svg')).toBeVisible();
+    // Texto en una línea: el icono no lo parte
+    if (project.name === 'escritorio') expect((await link.boundingBox())?.height).toBe(44);
+  }
+  await expect(side.getByRole('button', { name: 'Cerrar sesión' }).locator('svg')).toBeVisible();
+});
+
+test('el menú se oculta y se vuelve a mostrar, y se recuerda', async ({ page }, { project }) => {
+  test.skip(project.name === 'movil', 'No tiene menú lateral');
+  await page.goto('/settings');
+  const side = page.getByRole('navigation', { name: 'Secciones', exact: true });
+  const main = page.getByRole('main');
+  const hide = page.getByRole('button', { name: 'Ocultar menú' });
+  const show = page.getByRole('button', { name: 'Mostrar menú' });
+  await expect(show).toHaveCount(0);
+  await hide.focus();
+  await page.keyboard.press('Enter');
+  await expect(side).toBeHidden();
+  await expect(show).toBeFocused();
+  expect((await main.boundingBox())?.width).toBe(page.viewportSize()?.width);
+  await expectSound(page);
+
+  // Sigue oculto al recargar y al cambiar de página
+  await page.reload();
+  await expect(show).toBeVisible();
+  await page.goto('/accounts');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cuentas' })).toBeVisible();
+  await expect(side).toBeHidden();
+
+  await show.focus();
+  await page.keyboard.press('Enter');
+  await expect(side).toBeVisible();
+  await expect(hide).toBeFocused();
+  await expect(show).toHaveCount(0);
+  await page.reload();
+  await expect(side).toBeVisible();
+  await expect(show).toHaveCount(0);
+});
+
+test('con el menú oculto en el equipo, el celular sigue igual', async ({ page }, { project }) => {
+  test.skip(project.name !== 'movil', 'Solo el celular');
+  await page.addInitScript(() => localStorage.setItem('finanzas.menu', 'hidden'));
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'Secciones principales' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mostrar menú' })).toHaveCount(0);
+});
+
 test('se llega a Proyectos desde el menú', async ({ page }, { project }) => {
   await page.goto('/');
   if (project.name === 'movil') {

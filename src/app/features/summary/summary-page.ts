@@ -7,6 +7,7 @@ import { dueUntil } from '../../core/installments/due';
 import { savedInAll } from '../../core/savings/saved';
 import { loadNames } from '../../core/transactions/catalog';
 import { NewTransactionButton } from '../../core/transactions/new-transaction-button';
+import { staysOnCard } from '../../core/transactions/cards';
 import { TransactionList } from '../../core/transactions/transaction-list';
 import { SettleTitle } from '../../core/transactions/settle-title';
 import { Transactions } from '../../core/transactions/transactions';
@@ -76,7 +77,8 @@ const LATEST = 10;
       <app-figures [items]="figures()" />
       @if (cardNote()) {
         <p class="hint note">
-          Las compras con tarjeta no están en los egresos: cuentan cuando pagas la tarjeta.
+          Las compras con tarjeta no están aquí: serán un egreso cuando pagues la tarjeta. Las ves
+          en Cuentas, dentro de la tarjeta.
         </p>
       }
       <div class="columns">
@@ -135,7 +137,7 @@ const LATEST = 10;
                           <span class="tag">Se anota en un minuto</span>
                         }
                       </div>
-                      <strong [class]="row.transaction.type">{{ row.amount }}</strong>
+                      <strong [class]="row.tone">{{ row.amount }}</strong>
                     </li>
                   }
                 </ul>
@@ -336,7 +338,7 @@ export class SummaryPage {
           firstValueFrom(this.api.invoke(monthlyReport, range)),
           firstValueFrom(this.api.invoke(byCategoryReport, range)),
           firstValueFrom(
-            this.api.invoke(listTransactions, { ...range, status: 'POSTED', limit: LATEST }),
+            this.api.invoke(listTransactions, { ...range, status: 'POSTED', limit: 100 }),
           ),
           // En el mes en curso salen todos: también lo atrasado y lo que vence después
           firstValueFrom(
@@ -355,7 +357,13 @@ export class SummaryPage {
         balances,
         month: totals.months.at(0),
         categories: categories.rows,
-        latest: latest.items,
+        // Se piden de más: las compras con tarjeta se ven en la tarjeta, y sin ellas quedarían pocos
+        latest: latest.items
+          .filter(
+            (one) =>
+              !staysOnCard(one, catalog.accounts, this.active.workspace()?.cardAccountingMode),
+          )
+          .slice(0, LATEST),
         pending: pending.items,
         rules,
         plans,
@@ -378,7 +386,13 @@ export class SummaryPage {
     const { from, to } = monthRange(this.shown());
     const today = todayIn(this.active.workspace()?.timezone ?? 'UTC');
     const range = { from: this.isCurrent() ? undefined : from, to, today };
-    return upcoming(rules, range, catalog, this.base());
+    return upcoming(
+      rules,
+      range,
+      catalog,
+      this.base(),
+      this.active.workspace()?.cardAccountingMode,
+    );
   });
   /** Las que vencen ese mes; en el mes en curso, también las atrasadas. */
   protected readonly due = computed(() => {

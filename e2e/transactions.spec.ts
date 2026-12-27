@@ -484,7 +484,9 @@ test.describe('lista y edición', () => {
     await expect(latest.nth(1)).toContainText('Casa');
     await expect(latest.nth(1)).toContainText('100.00');
     await expect(latest.nth(2)).toContainText('Mi efectivo → Visa');
-    await expect(latest.nth(2).locator('strong')).toHaveText('50.00');
+    // Pagar la tarjeta es el egreso: la compra no se contó
+    await expect(latest.nth(2)).toContainText('Pago de tarjeta');
+    await expect(latest.nth(2).locator('strong')).toHaveText('−50.00');
     const pending = page.getByRole('region', { name: 'Pendientes' }).getByRole('listitem');
     await expect(pending.nth(0)).toContainText('Agua');
     await expect(pending.nth(1)).toContainText('Luz');

@@ -126,6 +126,25 @@ test.describe('Resumen', () => {
     await expectSound(page);
   });
 
+  test('las compras con tarjeta no salen entre los últimos movimientos', async ({ page }) => {
+    const card = (i: number) => ({ ...MOVE, id: `c-${i}`, accountId: 'visa', note: `Compra ${i}` });
+    const items = [...Array.from({ length: 12 }, (_, i) => card(i)), MOVE];
+    await signedIn(page, {
+      ...DATA,
+      'GET /transactions': (route) =>
+        ok({
+          items:
+            query(route).get('status') === 'PLANNED'
+              ? []
+              : items.slice(0, Number(query(route).get('limit'))),
+        })(route),
+    });
+    await page.goto('/summary');
+    // Aunque las compras sean más recientes, lo demás no se queda fuera
+    await expect(region(page, 'Últimos movimientos').getByRole('listitem')).toHaveCount(1);
+    await expect(page.getByText('Compra 1')).toHaveCount(0);
+  });
+
   test('lo que queda en total suma las cuentas, sin las tarjetas', async ({ page }) => {
     const money = [balance('cash', 1300), balance('usd', 10, { currency: 'USD', balanceBase: 37 })];
     const visa = balance('visa', -50, { type: 'CREDIT_CARD', debt: 50 });
@@ -293,16 +312,21 @@ test.describe('Semana', () => {
       'Vie 25',
       'Sáb 26',
       'Dom 27',
+      'Compras con tarjeta de esta semana',
     ]);
     await expect(figure(page, 'Neto de la semana')).toHaveText('−S/ 49.70');
     await expect(figure(page, 'Gasto diario promedio')).toHaveText('S/ 61.39');
     await expect(region(page, 'Lun 21')).toContainText('+380.00');
-    await expect(region(page, 'Mar 22')).toContainText('Con tarjeta');
-    await expect(region(page, 'Mar 22')).toContainText('Casa');
+    // La compra con tarjeta no es un egreso todavía: se ve en la tarjeta
+    await expect(region(page, 'Mar 22')).toHaveText(/Sin movimientos/);
+    const cards = region(page, 'Compras con tarjeta de esta semana');
+    await expect(cards.getByRole('link', { name: 'Visa (1)' })).toHaveAttribute(
+      'href',
+      '/accounts/visa',
+    );
     await expect(region(page, 'Mié 23')).toContainText('Pago de tarjeta');
     await expect(region(page, 'Vie 25')).toHaveText(/Sin movimientos/);
     await expect(region(page, 'Sáb 26')).toContainText('Pendiente');
-    await expect(page.getByText('no suma en los totales; cuenta cuando pagas')).toBeVisible();
     // Siete columnas en la pantalla grande; en las demás, una agenda
     const [first, last] = [region(page, 'Lun 21'), region(page, 'Dom 27')];
     const [a, b] = [await first.boundingBox(), await last.boundingBox()];
@@ -310,8 +334,28 @@ test.describe('Semana', () => {
     await expectSound(page);
     // Lo pendiente se confirma al tocarlo; lo demás se edita
     await expect(page.getByRole('button', { name: /Toca para confirmar/ })).toHaveCount(1);
+    await page.getByRole('button', { name: /^Editar Pago de Visa/ }).click();
+    // Pagar la tarjeta es un egreso, no una transferencia más
+    const dialog = page.getByRole('dialog', { name: 'Editar pago de tarjeta' });
+    await expect(dialog.getByText('es un egreso. Baja lo que debes en Visa.')).toBeVisible();
+    await expect(dialog.getByRole('radio')).toHaveCount(0);
+    await expect(dialog.getByLabel('Monto', { exact: true })).toHaveClass(/expense/);
+    await expectSound(page);
+  });
+
+  test('con «al comprar» la compra sale en su día y es el egreso', async ({ page }) => {
+    await signedIn(page, {
+      ...DATA,
+      'GET /workspaces': ok([{ ...WORKSPACE, cardAccountingMode: 'ON_PURCHASE' }]),
+    });
+    await page.goto('/week');
+    await expect(region(page, 'Mar 22')).toContainText('Casa');
+    await expect(page.getByText('Compras con tarjeta de esta semana')).toHaveCount(0);
     await page.getByRole('button', { name: /^Editar Zapatos/ }).click();
-    await expect(page.getByLabel('Nota (opcional)')).toHaveValue('Zapatos');
+    const dialog = page.getByRole('dialog', { name: 'Editar compra con tarjeta' });
+    await expect(dialog.getByLabel('Nota (opcional)')).toHaveValue('Zapatos');
+    await expect(dialog.getByRole('radio')).toHaveCount(0);
+    await expect(dialog.getByLabel('Monto', { exact: true })).toHaveClass(/expense/);
   });
 
   test('pasa de una semana a otra, también al cambiar de año', async ({ page }) => {
@@ -337,7 +381,7 @@ test.describe('Semana', () => {
     await expect(region(page, 'Lun 4')).toBeVisible();
     await page.getByRole('link', { name: 'Hoy' }).click();
     await expect(title).toHaveText('Semana 21 – 27 dic');
-    await expect(page.getByText('no suma en los totales; cuenta')).toBeVisible();
+    await expect(page.getByText('No son un egreso todavía')).toBeVisible();
   });
 
   test('por mes muestra cada semana, y se entra en ella', async ({ page }) => {
@@ -356,7 +400,7 @@ test.describe('Semana', () => {
   test('quien solo consulta la ve sin poder tocarla', async ({ page }) => {
     await signedIn(page, { ...DATA, 'GET /workspaces': ok([{ ...WORKSPACE, role: 'VIEWER' }]) });
     await page.goto('/week');
-    await expect(page.getByText('Zapatos')).toBeVisible();
+    await expect(page.getByText('Pago de Visa')).toBeVisible();
     await expect(page.getByRole('button', { name: /Editar|Toca/ })).toHaveCount(0);
   });
 

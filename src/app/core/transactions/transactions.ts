@@ -12,11 +12,14 @@ import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { LOADING_DIALOG } from '../../shared/ui/dialog-frame';
 import { Toaster } from '../../shared/ui/toast';
 import { ApiError } from '../http/api-error';
+import { CardRole } from './cards';
 
 /** Con qué se abre el formulario. */
 export interface TransactionStart {
   /** El que se edita. Sin él se registra uno nuevo. */
   original?: Transaction;
+  /** Se edita una compra con tarjeta o el pago de una: así se llama, y el tipo queda fijo. */
+  card?: CardRole;
   /** Título propio, como «Pagar Visa». El tipo queda fijo. */
   heading?: string;
   /** Con título propio, decir igual qué hace ese tipo. */
@@ -57,9 +60,9 @@ export class Transactions {
   }
 
   /** Pregunta antes de eliminar. `done`: después de hacerlo. */
-  askToRemove(transaction: Transaction, done?: () => void): void {
+  askToRemove(transaction: Transaction, done?: () => void, card?: CardRole): void {
     const { note, amount, currency, date, type } = transaction;
-    const what = note ? `«${note}»` : TX_TYPE_LABELS[type];
+    const what = note ? `«${note}»` : card === 'payment' ? 'Pago de tarjeta' : TX_TYPE_LABELS[type];
     askToConfirm(this.dialog, {
       heading: '¿Eliminar este movimiento?',
       message: `${what}, ${formatMoney(amount, currency)}, del ${formatDate(date)}. Dejará de contar en tus saldos.`,

@@ -21,7 +21,9 @@ async function account(page: Page, name: string, amount: string): Promise<void> 
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-test('una compra en cuotas: crear, pagar de más, deshacer y eliminar', async ({ page }) => {
+test('una compra en cuotas: crear, pagar con la tarjeta, marcar a mano, deshacer y eliminar', async ({
+  page,
+}) => {
   await register(page);
   await page.goto('/accounts');
   await account(page, 'Banco', '1000');
@@ -61,32 +63,62 @@ test('una compra en cuotas: crear, pagar de más, deshacer y eliminar', async ({
   await expect(rows.last()).toContainText('566.65');
   await expect(page.getByText('Debes en tarjetas').locator('..')).toContainText('3,400.00');
 
-  // Pagar de más: la tarjeta baja solo el capital y el resto es interés
-  await page.getByRole('button', { name: 'Pagar cuota 1', exact: true }).click();
-  await page.getByLabel(/Monto que pagaste/).fill('580');
-  await page.getByRole('button', { name: 'Pagar cuota', exact: true }).click();
-  await expect(page.getByText('Cuota pagada.')).toBeVisible();
-  await expect(rows.first()).toContainText('580.00');
+  // La cuota va dentro del pago de la tarjeta: un solo movimiento, por el total
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'Pagar Visa' }).click();
+  await expect(page.getByRole('checkbox', { name: /Celular · cuota 1 de 6/ })).toBeChecked();
+  await expect(page.getByLabel('Monto', { exact: true })).toHaveValue('566.67');
+  await page.getByLabel('Desde').selectOption('Banco');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Movimiento guardado.')).toBeVisible();
+  await expect(balance(page, 'Banco')).toContainText('433.33');
+  await page.goto('/installments');
+  await expect(rows.first()).toContainText('Pagada');
+  await expect(rows.nth(1)).toContainText('Pendiente');
+  await expect(page.getByText('Debes en tarjetas').locator('..')).toContainText('2,833.33');
+
+  // A mano y con interés: no mueve dinero, y lo de más sube la deuda
+  await page.getByRole('button', { name: 'Marcar pagada la cuota 2' }).click();
+  await page.getByLabel(/Cuánto cobró el banco/).fill('580');
+  await page.getByRole('button', { name: 'Marcar como pagada', exact: true }).click();
+  await expect(page.getByText('Cuota marcada como pagada.')).toBeVisible();
+  await expect(rows.nth(1)).toContainText('580.00');
+  await expect(page.getByText('Debes en tarjetas').locator('..')).toContainText('2,846.66');
+
+  // En el mes cuenta una vez: el pago, no la compra ni la cuota marcada
+  await page.goto('/summary');
+  await expect(page.getByText('Egresos', { exact: true }).first().locator('..')).toContainText(
+    '566.67',
+  );
+  const latest = page.getByRole('region', { name: 'Últimos movimientos' }).getByRole('listitem');
+  await expect(latest).toHaveCount(1);
+  await expect(latest.filter({ hasText: 'Pago de Visa' })).toContainText('−566.67');
+  await page.goto('/week');
+  await expect(page.getByRole('button', { name: /^Editar Pago de Visa/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Editar Celular/ })).toHaveCount(0);
+  await page.getByRole('link', { name: /^Visa \(/ }).click();
+  await expect(page.getByRole('button', { name: /^Editar Celular/ })).toBeVisible();
+
+  // Volver a pendiente quita el interés; borrar el pago devuelve el dinero y reabre su cuota
+  await page.goto('/installments');
+  await page.getByRole('button', { name: 'Marcar pendiente la cuota 2' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Volver a pendiente' }).click();
+  await expect(page.getByText('La cuota vuelve a estar pendiente.')).toBeVisible();
   await expect(page.getByText('Debes en tarjetas').locator('..')).toContainText('2,833.33');
   await page.goto('/summary');
-  await expect(page.getByRole('region', { name: 'Gastos por categoría' })).toContainText(
-    'Intereses y comisiones',
-  );
-
-  // En Banco quedan 420: la segunda no se puede pagar
-  await page.goto('/installments');
-  await page.getByRole('button', { name: 'Pagar cuota 2' }).click();
-  await page.getByRole('button', { name: 'Pagar cuota', exact: true }).click();
-  await expect(page.getByText('tienes S/ 420.00: no alcanza')).toBeVisible();
-  await page.getByRole('button', { name: 'Cancelar' }).click();
-
-  // Deshacer devuelve todo, también el interés; y sin pagos, el plan se puede eliminar
-  await page.getByRole('button', { name: 'Deshacer el pago de la cuota 1' }).click();
-  await page.getByRole('button', { name: 'Deshacer pago' }).click();
-  await expect(page.getByText('Pago deshecho.')).toBeVisible();
+  await page.getByRole('button', { name: /^Editar Pago de Visa/ }).click();
+  await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: '¿Eliminar este movimiento?' })
+    .getByRole('button', { name: 'Eliminar' })
+    .click();
+  // Con el cuadro abierto lo de detrás no se encuentra: hay que esperar a que se borre
+  await expect(page.getByText('Movimiento eliminado.')).toBeVisible();
+  await expect(latest).toHaveCount(0);
   await page.goto('/accounts');
   await expect(balance(page, 'Banco')).toContainText('1,000.00');
   await page.goto('/installments');
+  await expect(rows.first()).not.toContainText('Pagada');
   await page.getByRole('button', { name: 'Eliminar plan' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar plan' }).click();
   await expect(page.getByText('Aún no tienes compras en cuotas')).toBeVisible();

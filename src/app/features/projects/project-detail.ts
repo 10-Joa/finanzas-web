@@ -315,7 +315,7 @@ export class ProjectDetail {
     const planned = [...plannedPayments].sort((a, b) => a.date.localeCompare(b.date));
     const names = numbered([...planned, ...this.paid()]);
     const row = (transaction: Transaction) => {
-      const one = describe(transaction, this.catalog(), this.base());
+      const one = describe(transaction, this.catalog(), this.base(), 'ON_PURCHASE');
       const item = this.items().find(({ item }) => item.id === transaction.projectItemId);
       const account = this.catalog().names.get(transaction.accountId);
       const title = transaction.note ?? item?.item.name ?? 'Pago del proyecto';

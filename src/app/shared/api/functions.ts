@@ -145,6 +145,8 @@ export type { GetPlan$Params as GetPlan$Params } from './fn/installments/get-pla
 export { getPlan as getPlan } from './fn/installments/get-plan';
 export type { DeletePlan$Params as DeletePlan$Params } from './fn/installments/delete-plan';
 export { deletePlan as deletePlan } from './fn/installments/delete-plan';
+export type { MarkInstallment$Params as MarkInstallment$Params } from './fn/installments/mark-installment';
+export { markInstallment as markInstallment } from './fn/installments/mark-installment';
 export type { PayInstallment$Params as PayInstallment$Params } from './fn/installments/pay-installment';
 export { payInstallment as payInstallment } from './fn/installments/pay-installment';
 export type { ListProjects$Params as ListProjects$Params } from './fn/projects/list-projects';
@@ -255,5 +257,9 @@ export type { UndoImport$Params as UndoImport$Params } from './fn/imports/undo-i
 export { undoImport as undoImport } from './fn/imports/undo-import';
 export type { ConfirmImport$Params as ConfirmImport$Params } from './fn/imports/confirm-import';
 export { confirmImport as confirmImport } from './fn/imports/confirm-import';
+export type { DownloadBackup$Params as DownloadBackup$Params } from './fn/backups/download-backup';
+export { downloadBackup as downloadBackup } from './fn/backups/download-backup';
+export type { RestoreBackup$Params as RestoreBackup$Params } from './fn/backups/restore-backup';
+export { restoreBackup as restoreBackup } from './fn/backups/restore-backup';
 export type { ListAudit$Params as ListAudit$Params } from './fn/audit/list-audit';
 export { listAudit as listAudit } from './fn/audit/list-audit';

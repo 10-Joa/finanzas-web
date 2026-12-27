@@ -308,7 +308,9 @@
                             [attr.aria-label]="
                               'Editar ' + row.title + ', ' + row.day + ', ' + row.amount
                             "
-                            (click)="transactions.open({ original: row.transaction })"
+                            (click)="
+                              transactions.open({ original: row.transaction, card: row.card })
+                            "
                           >
                             Editar
                           </button>

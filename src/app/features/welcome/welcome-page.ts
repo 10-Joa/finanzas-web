@@ -1,6 +1,6 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormField, FormRoot, maxLength, validate } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Account } from '../../core/auth/account';
 import { loginUrl } from '../../core/auth/guards';
@@ -41,6 +41,7 @@ interface FirstSteps extends SpaceData {
     FormRoot,
     ModuleChoice,
     PageHeader,
+    RouterLink,
     SpaceFields,
     SubmitButton,
   ],
@@ -83,6 +84,7 @@ interface FirstSteps extends SpaceData {
       <p class="hint">
         ¿Te invitaron a un espacio? No necesitas crear uno: abre el enlace de la invitación.
       </p>
+      <a class="btn" routerLink="/welcome/backup">Tengo una copia de seguridad</a>
       <button
         type="button"
         class="btn"
