@@ -19,6 +19,7 @@ const PAGES = [
   '/settings/categories',
   '/settings/import',
   '/settings/history',
+  '/settings/delete-account',
   '/more',
   '/transactions/new',
   '/no-existe',

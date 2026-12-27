@@ -69,9 +69,11 @@ test('de cuenta nueva a compartir un espacio, y salir de él', async ({
   await joining.getByRole('button', { name: 'Crear cuenta y unirme' }).click();
   await expect(joining.getByRole('heading', { name: /^Confirma tu correo para/ })).toBeVisible();
 
-  // Al confirmar en otra pestaña del mismo navegador, se une sola
+  // Confirma en otra pestaña del mismo navegador y desde ahí entra
   const guestMail = await guestContext.newPage();
   await guestMail.goto(await linkFor(guest, 'verify-email'));
+  await expect(guestMail.getByRole('heading', { name: 'Correo confirmado' })).toBeVisible();
+  await guestMail.getByRole('button', { name: 'Entrar al espacio compartido' }).click();
   await expect(guestMail.getByText('Ya formas parte de «Hogar».')).toBeVisible();
   await expect(guestMail).toHaveURL('/summary');
   await joining.close();
@@ -89,13 +91,21 @@ test('de cuenta nueva a compartir un espacio, y salir de él', async ({
   await guestMail.goto('/transactions/new');
   await expect(guestMail).toHaveURL('/summary');
 
-  // Sale, y queda en su propio espacio
+  // Sale. Nunca tuvo un espacio propio: ahora crea el primero
   await guestMail.goto('/settings');
-  await guestMail.getByRole('button', { name: 'Salir de Hogar' }).click();
+  await guestMail.getByRole('button', { name: 'Salir del espacio' }).click();
+  await guestMail.getByLabel('Tu contraseña').fill(PASSWORD);
   await guestMail.getByRole('dialog').getByRole('button', { name: 'Salir' }).click();
+  await expect(guestMail).toHaveURL('/welcome');
+  await guestMail.getByLabel('Nombre del espacio').fill('Lo mío');
+  await guestMail.getByLabel('Proyectos').uncheck();
+  await guestMail.getByRole('button', { name: 'Continuar' }).click();
+  await guestMail.getByRole('button', { name: 'Empezar' }).click();
   await expect(guestMail).toHaveURL('/summary');
+  await expect(guestMail.getByRole('link', { name: 'Reportes' })).toBeVisible();
+  await expect(guestMail.getByRole('link', { name: 'Proyectos' })).toHaveCount(0);
   await guestMail.goto('/settings');
-  await expect(guestMail.getByText('Espacio: Mis finanzas', { exact: true })).toBeVisible();
+  await expect(guestMail.getByText('Espacio: Lo mío', { exact: true })).toBeVisible();
 
   // El enlace ya se usó
   const late = await (await browser.newContext()).newPage();

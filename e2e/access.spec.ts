@@ -68,8 +68,8 @@ test('una contraseña incorrecta lo dice; demasiados intentos, cuánto esperar',
   await expectSound(page);
 });
 
-test('crear cuenta entra directamente y manda la zona horaria', async ({ page }) => {
-  await api(page, { 'POST /auth/register': ok(TOKENS, 201) });
+test('crear cuenta entra directamente y toca crear el primer espacio', async ({ page }) => {
+  await api(page, { 'POST /auth/register': ok(TOKENS, 201), 'GET /workspaces': ok([]) });
   await page.goto('/login');
   await page.getByRole('link', { name: 'Crear cuenta' }).click();
   await page.getByLabel('Tu nombre').fill('Ana');
@@ -78,15 +78,13 @@ test('crear cuenta entra directamente y manda la zona horaria', async ({ page })
   await page.getByLabel('Repetir contraseña').fill('MiClave2026');
   const request = page.waitForRequest('**/auth/register');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  const body = (await request).postDataJSON() as Record<string, string>;
-  expect(Object.keys(body).sort()).toEqual([
-    'baseCurrency',
-    'email',
-    'name',
-    'password',
-    'timezone',
-  ]);
-  expect(body['timezone']).toBeTruthy();
+  // Nada se crea sin preguntar
+  expect((await request).postDataJSON()).toEqual({
+    name: 'Ana',
+    email: 'ana@correo.com',
+    password: 'MiClave2026',
+    createWorkspace: false,
+  });
   await expect(page).toHaveURL('/welcome');
 });
 
@@ -206,7 +204,9 @@ test('cerrar sesión en una pestaña la cierra en las demás', async ({ context 
   for (const page of [first, second]) {
     await signedIn(page, { 'POST /auth/logout': ok() });
   }
-  await first.goto('/settings');
+  // En el celular está en «Más»; desde la tablet, al final del menú, en todas las páginas
+  await first.goto((first.viewportSize()?.width ?? 0) < 768 ? '/more' : '/summary');
+  await expectSound(first);
   await second.goto('/settings');
   await second.getByRole('button', { name: 'Cambiar contraseña' }).click();
   await first.getByRole('button', { name: 'Cerrar sesión' }).click();

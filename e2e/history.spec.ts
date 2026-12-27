@@ -41,7 +41,8 @@ const OLDER = entry(2, '2026-12-01T14:00:00Z', 'goal', 'CREATE', { name: { after
 const asked: string[] = [];
 const audit: Answer = (route) => {
   const query = new URL(route.request().url()).searchParams;
-  asked.push([query.get('entity'), query.get('cursor')].join('|'));
+  // La campana del menú también pregunta, por los 20 últimos
+  if (query.get('limit') !== '20') asked.push([query.get('entity'), query.get('cursor')].join('|'));
   return query.get('cursor')
     ? ok({ items: [OLDER] })(route)
     : ok({
