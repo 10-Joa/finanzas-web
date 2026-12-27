@@ -66,6 +66,9 @@ export async function api(page: Page, answers: Record<string, Answer> = {}): Pro
     'GET /reports/monthly': ok({ averageIncome: 0, averageExpense: 0, months: [] }),
     'GET /reports/by-category': ok({ rows: [] }),
     'GET /reports/weekly': ok({ weeks: [], days: [] }),
+    'GET /reports/card-purchases-by-category': ok({ rows: [] }),
+    'GET /budgets': ok([]),
+    'GET /audit-log': ok({ items: [] }),
     'GET /reports/commitments': ok({ months: [] }),
     ...answers,
   };

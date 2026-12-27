@@ -72,7 +72,7 @@ test('crear cuenta entra directamente y manda la zona horaria', async ({ page })
   await api(page, { 'POST /auth/register': ok(TOKENS, 201) });
   await page.goto('/login');
   await page.getByRole('link', { name: 'Crear cuenta' }).click();
-  await page.getByLabel('Nombre').fill('Ana');
+  await page.getByLabel('Tu nombre').fill('Ana');
   await page.getByLabel('Correo').fill('ana@correo.com');
   await page.getByLabel('Contraseña (mínimo 8 caracteres)').fill('MiClave2026');
   await page.getByLabel('Repetir contraseña').fill('MiClave2026');
@@ -168,6 +168,37 @@ test('cambiar la contraseña: el foco no sale del diálogo y la sesión sigue', 
   await expect(page.getByText('Contraseña cambiada.')).toBeVisible();
   await expect(page).toHaveURL('/settings');
   expect(await savedToken(page)).toBe('r2');
+});
+
+test('cambiar el nombre lo cambia en todas las pestañas', async ({ context }) => {
+  const [page, other] = [await context.newPage(), await context.newPage()];
+  let sent: unknown;
+  for (const one of [page, other]) {
+    await signedIn(one, {
+      'PUT /me': (route) => {
+        sent = route.request().postDataJSON();
+        return ok({ ...PERSON, name: 'Ana Torres' })(route);
+      },
+    });
+    await one.goto('/settings');
+  }
+  await page.getByRole('button', { name: 'Cambiar nombre' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cambiar nombre' });
+  const name = dialog.getByLabel('Tu nombre');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Ana');
+  await expectSound(page);
+  await name.fill('  ');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog.getByText('Escribe tu nombre.')).toBeVisible();
+  expect(sent).toBeUndefined();
+  await name.fill(' Ana Torres ');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sent).toEqual({ name: 'Ana Torres' });
+  for (const one of [page, other]) {
+    await expect(one.getByRole('region', { name: 'Tu cuenta' })).toContainText('Ana Torres');
+  }
 });
 
 test('cerrar sesión en una pestaña la cierra en las demás', async ({ context }) => {
