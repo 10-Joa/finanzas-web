@@ -13,6 +13,7 @@ const PATHS = {
   reports: 'M4 20h16M7 20v-7M12 20V5M17 20v-10',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 5h4v4h-4zM7 15h4v4H7z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  sidebar: 'M4 5h16v14H4zM9.5 5v14',
   plus: 'M12 5v14M5 12h14',
   alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
   bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',

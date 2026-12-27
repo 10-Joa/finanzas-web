@@ -1,7 +1,30 @@
 <button type="button" class="skip-link btn" (click)="focusContent()">Saltar al contenido</button>
 
+@if (menuHidden()) {
+  <button #toggle type="button" class="show-menu btn" (click)="showMenu(true)">
+    <app-icon name="sidebar" />
+    Mostrar menú
+    @if (news.unseen() > 0) {
+      <span class="dot"></span>
+      <span class="visually-hidden">, con novedades</span>
+    }
+  </button>
+}
+
 <nav class="side" aria-label="Secciones">
-  <span class="brand">Finanzas</span>
+  <div class="top">
+    <span class="brand">Finanzas</span>
+    <button
+      #toggle
+      type="button"
+      class="hide-menu"
+      aria-label="Ocultar menú"
+      title="Ocultar menú"
+      (click)="showMenu(false)"
+    >
+      <app-icon name="sidebar" />
+    </button>
+  </div>
   <app-space-switcher class="in-menu" />
   <app-news-button class="in-menu" />
   @for (item of navigation.items(); track item.path) {
