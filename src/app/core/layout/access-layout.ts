@@ -2,7 +2,6 @@ import { Component, ElementRef, effect, inject, signal, viewChild } from '@angul
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
-import { Account } from '../auth/account';
 import { returnUrl } from '../auth/guards';
 import { Session } from '../auth/session';
 
@@ -50,19 +49,12 @@ export class AccessLayout {
     const router = inject(Router);
     const route = inject(ActivatedRoute);
     const session = inject(Session);
-    const account = inject(Account);
 
-    // Al entrar, aquí o en otra pestaña, se sigue hacia donde se iba. Con una cuenta nueva, primero se configura el espacio
+    // Al entrar, aquí o en otra pestaña, se sigue hacia donde se iba. Si aún no hay ningún espacio, `spaceGuard` lleva a crearlo
     effect(() => {
       if (session.active() && route.snapshot.data['guestsOnly'] === true) {
         const wanted = route.snapshot.queryParamMap.get('returnUrl');
-        void router.navigateByUrl(
-          account.isNew()
-            ? router.createUrlTree(['/welcome'], {
-                queryParams: wanted ? { returnUrl: wanted } : {},
-              })
-            : returnUrl(router, wanted),
-        );
+        void router.navigateByUrl(returnUrl(router, wanted));
       }
     });
     router.events

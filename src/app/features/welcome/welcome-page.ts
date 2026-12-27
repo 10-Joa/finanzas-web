@@ -1,10 +1,14 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormField, FormRoot, maxLength, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { Account } from '../../core/auth/account';
+import { loginUrl } from '../../core/auth/guards';
+import { Session } from '../../core/auth/session';
 import { apiForm } from '../../core/forms/api-form';
 import { ApiError } from '../../core/http/api-error';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { MODULES, ModuleChoice } from '../../core/workspace/module-choice';
 import { SpaceData, SpaceFields, spaceData, spaceRules } from '../../core/workspace/space-fields';
 import { Workspaces } from '../../core/workspace/workspaces';
 import { Api } from '../../shared/api/api';
@@ -26,7 +30,7 @@ interface FirstSteps extends SpaceData {
   openingBalance: string;
 }
 
-/** Tras crear la cuenta. El espacio ya existe con valores por defecto: salir de aquí sin guardar no rompe nada. */
+/** Para quien no tiene ningún espacio: recién registrado, o salió del único que compartía. */
 @Component({
   selector: 'app-welcome-page',
   imports: [
@@ -35,17 +39,19 @@ interface FirstSteps extends SpaceData {
     Field,
     FormField,
     FormRoot,
+    ModuleChoice,
     PageHeader,
     SpaceFields,
     SubmitButton,
   ],
   template: `
     <app-page-header
-      heading="Configura tu espacio"
-      subtitle="Paso 1 de 2. Todo se puede cambiar luego en Ajustes."
+      heading="Crea tu primer espacio"
+      subtitle="Paso 1 de 2. Ponle nombre y elige qué usar. Todo se puede cambiar luego en Ajustes."
     />
     <form class="form" [formRoot]="form.fields">
       <app-space-fields [fields]="form.fields" [initial]="initial" [brandNew]="true" />
+      <app-module-choice [(selected)]="modules" [disabled]="form.busy()" />
       <app-field label="Tu primera cuenta (opcional, nómbrala como quieras)">
         <input
           appControl
@@ -74,6 +80,17 @@ interface FirstSteps extends SpaceData {
       }
       <app-error-message [error]="form.error()" />
       <app-submit-button label="Continuar" [busy]="form.busy()" [wait]="form.wait()" />
+      <p class="hint">
+        ¿Te invitaron a un espacio? No necesitas crear uno: abre el enlace de la invitación.
+      </p>
+      <button
+        type="button"
+        class="btn"
+        [attr.aria-disabled]="account.signingOut() || null"
+        (click)="account.signOut()"
+      >
+        {{ account.signingOut() ? 'Cerrando…' : 'Cerrar sesión' }}
+      </button>
     </form>
   `,
 })
@@ -81,14 +98,16 @@ export class WelcomePage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly workspaces = inject(Workspaces);
-  private readonly workspace = inject(ActiveWorkspace).workspace();
+  private readonly active = inject(ActiveWorkspace);
+  protected readonly account = inject(Account);
+  protected readonly modules = signal(MODULES);
   /** De la dirección: a dónde se iba antes de crear la cuenta. */
   readonly returnUrl = input<string>();
 
   /** Las tarjetas piden más datos: se crean en Cuentas. */
   protected readonly accountTypes: readonly FirstType[] = ['CASH', 'SAVINGS'];
   protected readonly typeLabels = ACCOUNT_TYPE_LABELS;
-  protected readonly initial = spaceData(this.workspace ?? undefined);
+  protected readonly initial = spaceData();
 
   protected readonly form = apiForm<FirstSteps>({
     initial: { ...this.initial, accountName: '', accountType: 'CASH', openingBalance: '' },
@@ -105,10 +124,21 @@ export class WelcomePage {
     send: (value) => this.save(value),
   });
 
+  constructor() {
+    // Fuera del marco con menú nadie más lleva a Entrar cuando la sesión termina, aquí o en otra pestaña
+    const session = inject(Session);
+    effect(() => {
+      if (!session.active()) {
+        void this.router.navigateByUrl(loginUrl(this.router, null));
+      }
+    });
+  }
+
   private async save({ accountName, accountType, openingBalance, ...space }: FirstSteps) {
-    if (this.workspace) {
-      await this.workspaces.save(this.workspace.id, { ...space, name: space.name.trim() });
-    }
+    const data = { ...space, name: space.name.trim(), enabledModules: [...this.modules()] };
+    // Si lo que falló fue la cuenta, el espacio ya existe: reintentar no crea otro
+    const created = this.active.id();
+    await (created ? this.workspaces.save(created, data) : this.workspaces.add(data));
     if (accountName.trim()) {
       await this.createAccount({
         name: accountName.trim(),

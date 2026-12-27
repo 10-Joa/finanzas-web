@@ -1,6 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Component, inject, signal } from '@angular/core';
-import { Account } from '../../core/auth/account';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Session } from '../../core/auth/session';
 import { FORM_DIALOG } from '../../shared/ui/dialog-frame';
 import { ChangePasswordDialog } from './change-password-dialog';
@@ -8,6 +8,7 @@ import { RenameDialog } from './rename-dialog';
 
 @Component({
   selector: 'app-account-card',
+  imports: [RouterLink],
   host: { role: 'region', 'aria-labelledby': 'account' },
   template: `
     <h2 id="account">Tu cuenta</h2>
@@ -16,14 +17,7 @@ import { RenameDialog } from './rename-dialog';
     <div class="buttons">
       <button type="button" class="btn" (click)="rename()">Cambiar nombre</button>
       <button type="button" class="btn" (click)="changePassword()">Cambiar contraseña</button>
-      <button
-        type="button"
-        class="btn"
-        [attr.aria-disabled]="leaving() || null"
-        (click)="signOut()"
-      >
-        {{ leaving() ? 'Cerrando…' : 'Cerrar sesión' }}
-      </button>
+      <a class="btn btn-danger" routerLink="/settings/delete-account">Eliminar mi cuenta</a>
     </div>
   `,
   styles: `
@@ -40,9 +34,7 @@ import { RenameDialog } from './rename-dialog';
 })
 export class AccountCard {
   private readonly dialog = inject(Dialog);
-  private readonly account = inject(Account);
   protected readonly session = inject(Session);
-  protected readonly leaving = signal(false);
 
   protected rename(): void {
     this.dialog.open(RenameDialog, FORM_DIALOG);
@@ -50,13 +42,5 @@ export class AccountCard {
 
   protected changePassword(): void {
     this.dialog.open(ChangePasswordDialog, FORM_DIALOG);
-  }
-
-  /** `Shell` lleva a Entrar en cuanto la sesión se cierra. */
-  protected signOut(): void {
-    if (!this.leaving()) {
-      this.leaving.set(true);
-      void this.account.signOut();
-    }
   }
 }

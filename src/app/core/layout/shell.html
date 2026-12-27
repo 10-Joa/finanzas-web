@@ -3,15 +3,25 @@
 <nav class="side" aria-label="Secciones">
   <span class="brand">Finanzas</span>
   <app-space-switcher class="in-menu" />
+  <app-news-button class="in-menu" />
   @for (item of navigation.items(); track item.path) {
     <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
       <app-icon [name]="item.icon" />
       <span>{{ item.label }}</span>
     </a>
   }
+  <button
+    type="button"
+    [attr.aria-disabled]="account.signingOut() || null"
+    (click)="account.signOut()"
+  >
+    <app-icon name="leave" />
+    <span>{{ account.signingOut() ? 'Cerrando…' : 'Cerrar sesión' }}</span>
+  </button>
 </nav>
 
 <main #content tabindex="-1">
+  <app-deletion-notice />
   <app-email-notice />
   @for (key of [pageKey()]; track key) {
     <router-outlet />
@@ -38,6 +48,10 @@
     routerLink="/more"
     [class.active]="moreActive()"
     [attr.aria-current]="moreActive() ? 'page' : null"
-    >Más</a
-  >
+    >Más
+    @if (news.unseen() > 0) {
+      <span class="dot"></span>
+      <span class="visually-hidden">, con novedades</span>
+    }
+  </a>
 </nav>

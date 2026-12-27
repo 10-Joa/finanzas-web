@@ -3,7 +3,6 @@ import { FormField, FormRoot, maxLength, required } from '@angular/forms/signals
 import { Account } from '../../core/auth/account';
 import { apiForm } from '../../core/forms/api-form';
 import { newPassword } from '../../core/forms/password-rules';
-import { deviceRegion } from '../../shared/format/zone-currency';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
@@ -73,7 +72,6 @@ export class JoinForm {
         name: name.trim(),
         email: this.email(),
         password,
-        ...deviceRegion(),
       });
     },
   });

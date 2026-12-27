@@ -2,8 +2,16 @@ import { HttpContext } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, throwError, timeout } from 'rxjs';
 import { Api } from '../../shared/api/api';
-import { changePassword, login, logout, register, updateMe } from '../../shared/api/functions';
-import { LoginRequest, RegisterRequest } from '../../shared/api/models';
+import {
+  cancelAccountDeletion,
+  changePassword,
+  login,
+  logout,
+  register,
+  requestAccountDeletion,
+  updateMe,
+} from '../../shared/api/functions';
+import { AccountDeletionRequest, LoginRequest, RegisterRequest } from '../../shared/api/models';
 import { ApiError, networkError } from '../http/api-error';
 import { NO_RENEWAL } from './auth.interceptor';
 import { Session } from './session';
@@ -19,20 +27,21 @@ export class Account {
   private readonly session = inject(Session);
   private readonly refresher = inject(TokenRefresher);
   private readonly lock = inject(SessionLock);
-  private readonly created = signal(false);
 
-  /** Acaba de crear su cuenta en esta pestaña: aún no configuró su espacio. */
-  readonly isNew = this.created.asReadonly();
+  private readonly leaving = signal(false);
+
+  /** Se está cerrando la sesión. */
+  readonly signingOut = this.leaving.asReadonly();
 
   async login(credentials: LoginRequest): Promise<void> {
     const tokens = await firstValueFrom(this.api.invoke(login, { body: credentials }));
-    this.created.set(false);
     this.session.open(tokens);
   }
 
-  async register(person: RegisterRequest): Promise<void> {
-    const tokens = await firstValueFrom(this.api.invoke(register, { body: person }));
-    this.created.set(true);
+  /** La cuenta nace sin espacio: cada quien crea el suyo, o entra al de quien lo invitó. */
+  async register(person: Pick<RegisterRequest, 'name' | 'email' | 'password'>): Promise<void> {
+    const body = { ...person, createWorkspace: false };
+    const tokens = await firstValueFrom(this.api.invoke(register, { body }));
     this.session.open(tokens);
   }
 
@@ -41,9 +50,29 @@ export class Account {
     this.session.rename(user.name);
   }
 
+  /** La primera vez el servidor cierra todas las sesiones, también esta. Después solo cambia lo elegido. */
+  async requestDeletion(body: AccountDeletionRequest): Promise<void> {
+    const again = !!this.session.user()?.deletionAt;
+    await firstValueFrom(this.api.invoke(requestAccountDeletion, { body }));
+    if (!again) {
+      this.session.close('person');
+    }
+  }
+
+  /** `prepare`: lo que debe estar al día antes de volver a la app. */
+  async recover(prepare: () => Promise<void>): Promise<void> {
+    await firstValueFrom(this.api.invoke(cancelAccountDeletion));
+    await prepare();
+    this.session.cancelDeletion();
+  }
+
   /** En este navegador se cierra siempre, aunque el servidor no responda. */
-  signOut(): Promise<void> {
-    return this.lock.run(async () => {
+  async signOut(): Promise<void> {
+    if (this.leaving()) {
+      return;
+    }
+    this.leaving.set(true);
+    await this.lock.run(async () => {
       try {
         await this.renewingIfExpired((context) =>
           firstValueFrom(
@@ -63,6 +92,7 @@ export class Account {
         }
       } finally {
         this.session.close('person');
+        this.leaving.set(false);
       }
     });
   }

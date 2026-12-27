@@ -7,7 +7,8 @@ import { Component, computed, input } from '@angular/core';
     <button
       type="submit"
       class="btn"
-      [class.btn-primary]="!secondary()"
+      [class.btn-primary]="!secondary() && !danger()"
+      [class.btn-danger]="danger()"
       [attr.aria-disabled]="blocked() || null"
     >
       {{ text() }}
@@ -22,6 +23,8 @@ import { Component, computed, input } from '@angular/core';
 export class SubmitButton {
   readonly label = input.required<string>();
   readonly secondary = input(false);
+  /** Borra algo que no se puede recuperar. */
+  readonly danger = input(false);
   readonly busy = input(false);
   /** Segundos que faltan para poder volver a intentarlo. */
   readonly wait = input(0);

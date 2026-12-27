@@ -1,11 +1,7 @@
-import { Dialog } from '@angular/cdk/dialog';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { SpaceSwitcher } from '../../core/workspace/space-switcher';
-import { Workspaces } from '../../core/workspace/workspaces';
-import { Workspace } from '../../shared/api/models';
-import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../shared/ui/page-header';
 import { AccountCard } from './account-card';
 import { MembersCard } from './members-card';
@@ -59,19 +55,6 @@ import { SpaceCard } from './space-card';
       }
       <app-account-card class="card" />
       <app-sessions-card class="card" />
-      @if (active.workspace(); as workspace) {
-        @if (workspace.role !== 'OWNER') {
-          <section class="card wide" aria-labelledby="leave">
-            <h2 id="leave">Salir del espacio</h2>
-            <p class="hint">
-              Dejarás de ver «{{ workspace.name }}». Tus otros espacios no cambian.
-            </p>
-            <button type="button" class="btn btn-danger" (click)="leave(workspace)">
-              Salir de {{ workspace.name }}
-            </button>
-          </section>
-        }
-      }
     </div>
   `,
   styles: `
@@ -101,24 +84,8 @@ import { SpaceCard } from './space-card';
         display: none;
       }
     }
-    .btn-danger {
-      max-inline-size: 100%;
-      margin-block-start: var(--space-3);
-    }
   `,
 })
 export class SettingsPage {
-  private readonly dialog = inject(Dialog);
-  private readonly workspaces = inject(Workspaces);
   protected readonly active = inject(ActiveWorkspace);
-
-  protected leave(workspace: Workspace): void {
-    askToConfirm(this.dialog, {
-      heading: `Salir de «${workspace.name}»`,
-      message:
-        'Para volver tendrán que invitarte otra vez. Lo que registraste se queda en el espacio.',
-      action: 'Salir',
-      run: () => this.workspaces.leave(workspace),
-    });
-  }
 }

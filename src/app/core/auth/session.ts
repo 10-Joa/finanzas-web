@@ -68,6 +68,10 @@ export class Session {
     this.update({ name });
   }
 
+  cancelDeletion(): void {
+    this.update({ deletionAt: undefined });
+  }
+
   /** En todas las pestañas. Tras recargar ya lo dice el servidor. */
   private update(change: Partial<User>): void {
     const [accessToken, person] = [this.token(), this.currentUser()];

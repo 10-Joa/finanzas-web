@@ -4,6 +4,9 @@ import { readStored, writeStored } from '../storage/browser-storage';
 
 const KEY = 'finanzas.workspace';
 
+/** Su dueño lo eliminó a propósito, sin eliminar su cuenta. */
+export const isBeingDeleted = (workspace: Workspace) => workspace.deletionReason === 'SPACE';
+
 /**
  * Los espacios de la persona y con cuál se trabaja, que da la moneda, la zona horaria, los módulos y el rol. Cada pestaña
  * conserva el suyo al recargar; una pestaña nueva abre el último que se usó.
@@ -54,6 +57,14 @@ export class ActiveWorkspace {
       all.some(({ id }) => id === workspace.id)
         ? all.map((known) => (known.id === workspace.id ? workspace : known))
         : [...all, workspace],
+    );
+  }
+
+  /** Si es suyo y le queda otro, propio o compartido: el servidor no deja borrar el único. */
+  canDelete(workspace: Workspace): boolean {
+    return (
+      workspace.role === 'OWNER' &&
+      this.list().some((other) => other.id !== workspace.id && !other.deletionAt)
     );
   }
 

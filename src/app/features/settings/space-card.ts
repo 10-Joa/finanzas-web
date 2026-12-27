@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { RouterLink } from '@angular/router';
+import { ActiveWorkspace, isBeingDeleted } from '../../core/workspace/active-workspace';
 import { currencyChoices, timezoneChoices } from '../../shared/format/regional';
 import { Workspace } from '../../shared/api/models';
 import { SpaceForm } from './space-form';
@@ -7,12 +8,26 @@ import { SpaceForm } from './space-form';
 /** Datos del espacio: el dueño los edita, los demás los consultan. */
 @Component({
   selector: 'app-space-card',
-  imports: [SpaceForm],
+  imports: [RouterLink, SpaceForm],
   host: { role: 'region', 'aria-labelledby': 'space' },
   template: `
     <h2 id="space">Espacio</h2>
     @if (active.isOwner()) {
       <app-space-form />
+      @if (!deleting(workspace())) {
+        <div class="delete">
+          @if (active.canDelete(workspace())) {
+            <p class="hint">También puedes pasarlo a otro miembro.</p>
+            <a class="btn btn-danger" [routerLink]="['/settings/delete-space', workspace().id]">
+              Eliminar {{ workspace().name }}
+            </a>
+          } @else {
+            <p class="hint">
+              Es tu único espacio, y necesitas al menos uno. Para eliminarlo, crea otro antes.
+            </p>
+          }
+        </div>
+      }
     } @else {
       <dl>
         @for (row of summary(); track row.label) {
@@ -28,6 +43,18 @@ import { SpaceForm } from './space-form';
   styles: `
     h2 {
       margin-block-end: var(--space-2);
+    }
+    .delete {
+      display: grid;
+      justify-items: start;
+      gap: var(--space-2);
+      margin-block-start: var(--space-4);
+      padding-block-start: var(--space-4);
+      border-block-start: 1px solid var(--color-border);
+
+      .btn {
+        max-inline-size: 100%;
+      }
     }
     dl {
       display: grid;
@@ -45,6 +72,7 @@ import { SpaceForm } from './space-form';
 })
 export class SpaceCard {
   protected readonly active = inject(ActiveWorkspace);
+  protected readonly deleting = isBeingDeleted;
   readonly workspace = input.required<Workspace>();
 
   protected readonly summary = computed(() => {

@@ -13,6 +13,7 @@ import { ActiveWorkspace } from '../workspace/active-workspace';
 import { ApiError } from './api-error';
 import { API_URL } from './api-url';
 import { isPublicRoute, needsWorkspace } from './contract-routes';
+import { FOR_WORKSPACE } from './workspace.interceptor';
 import { SILENT } from './loading.interceptor';
 import { LoadingTracker } from './loading-tracker';
 import { provideApi } from './provide-api';
@@ -84,6 +85,17 @@ describe('Cliente del API', () => {
       expect(second.request.headers.get('X-Request-Id')).not.toBe(
         first.request.headers.get('X-Request-Id'),
       );
+    });
+
+    it('puede pedir algo de otro espacio sin cambiar el activo', () => {
+      openSession();
+      TestBed.inject(ActiveWorkspace).select(aWorkspace({ id: 'espacio-1' }));
+      track(
+        http.get(`${API}/accounts`, { context: new HttpContext().set(FOR_WORKSPACE, 'espacio-2') }),
+      );
+      const { request } = backend.expectOne(`${API}/accounts`);
+      expect(request.headers.get('X-Workspace-Id')).toBe('espacio-2');
+      expect(TestBed.inject(ActiveWorkspace).id()).toBe('espacio-1');
     });
 
     it('no manda el token a las rutas públicas ni el espacio a las que no lo piden', () => {

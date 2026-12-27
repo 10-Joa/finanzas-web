@@ -1,6 +1,7 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { ApiError } from '../../core/http/api-error';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { MODULES } from '../../core/workspace/module-choice';
 import { Workspaces } from '../../core/workspace/workspaces';
 import { ModuleName, Workspace } from '../../shared/api/models';
 import { MODULE_LABELS } from '../../shared/format/labels';
@@ -62,12 +63,7 @@ export class ModulesCard {
   private readonly workspaces = inject(Workspaces);
   protected readonly active = inject(ActiveWorkspace);
   readonly workspace = input.required<Workspace>();
-  protected readonly modules: readonly ModuleName[] = [
-    'INSTALLMENTS',
-    'SAVINGS',
-    'PROJECTS',
-    'REPORTS',
-  ];
+  protected readonly modules = MODULES;
   protected readonly labels = MODULE_LABELS;
   protected readonly error = signal<ApiError | null>(null);
 

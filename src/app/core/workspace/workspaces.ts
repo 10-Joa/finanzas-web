@@ -3,12 +3,16 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../shared/api/api';
 import {
+  cancelWorkspaceDeletion,
+  createInvitation,
   createWorkspace,
+  leaveWorkspace,
   listWorkspaces,
-  removeMember,
+  requestWorkspaceDeletion,
+  transferWorkspace,
   updateSettings,
 } from '../../shared/api/functions';
-import { Workspace, WorkspaceCreate, WorkspaceSettings } from '../../shared/api/models';
+import { Member, Workspace, WorkspaceCreate, WorkspaceSettings } from '../../shared/api/models';
 import { Toaster } from '../../shared/ui/toast';
 import { Session } from '../auth/session';
 import { ApiError } from '../http/api-error';
@@ -30,9 +34,13 @@ export class Workspaces {
     await this.router.navigateByUrl('/summary');
   }
 
+  async add(workspace: WorkspaceCreate): Promise<void> {
+    this.active.select(await firstValueFrom(this.api.invoke(createWorkspace, { body: workspace })));
+  }
+
   /** El espacio nuevo empieza por elegir sus categorías. */
   async create(workspace: WorkspaceCreate): Promise<void> {
-    this.active.select(await firstValueFrom(this.api.invoke(createWorkspace, { body: workspace })));
+    await this.add(workspace);
     await this.router.navigateByUrl('/welcome/categories');
   }
 
@@ -43,12 +51,55 @@ export class Workspaces {
     );
   }
 
-  async leave(workspace: Workspace): Promise<void> {
-    const userId = this.session.user()?.id ?? '';
-    await firstValueFrom(this.api.invoke(removeMember, { workspaceId: workspace.id, userId }));
+  async leave(workspace: Workspace, password: string): Promise<void> {
+    await firstValueFrom(
+      this.api.invoke(leaveWorkspace, { workspaceId: workspace.id, body: { password } }),
+    );
+    await this.forget(workspace, `Saliste de «${workspace.name}».`);
+  }
+
+  /** El espacio sigue funcionando hasta la fecha que diga el servidor. */
+  async requestDeletion({ id: workspaceId }: Workspace, password: string): Promise<void> {
+    const body = { password };
+    this.active.update(
+      await firstValueFrom(this.api.invoke(requestWorkspaceDeletion, { workspaceId, body })),
+    );
+  }
+
+  async keep({ id: workspaceId }: Workspace): Promise<void> {
+    this.active.update(
+      await firstValueFrom(this.api.invoke(cancelWorkspaceDeletion, { workspaceId })),
+    );
+  }
+
+  /** En el momento: esa persona es la dueña y quien lo pasa ya no está. */
+  async transfer(workspace: Workspace, heir: Member, password: string): Promise<void> {
+    const body = { password, newOwnerId: heir.userId };
+    await firstValueFrom(this.api.invoke(transferWorkspace, { workspaceId: workspace.id, body }));
+    await this.forget(workspace, `«${workspace.name}» ahora es de ${heir.name}.`);
+  }
+
+  /** Sigue siendo suyo hasta que esa persona acepte. Devuelve el enlace si el correo no salió. */
+  async offer(workspace: Workspace, email: string, password: string): Promise<string | null> {
+    const invitation = await firstValueFrom(
+      this.api.invoke(createInvitation, {
+        workspaceId: workspace.id,
+        body: { email, role: 'OWNER', password },
+      }),
+    );
+    return invitation.emailSent ? null : (invitation.link ?? null);
+  }
+
+  /** Sin ningún espacio no hay nada que mostrar: toca crear el primero. */
+  private home(): string {
+    return this.active.all().length > 0 ? '/summary' : '/welcome';
+  }
+
+  private async forget(workspace: Workspace, message: string): Promise<void> {
+    const current = this.active.id() === workspace.id;
     this.active.show(this.active.all().filter(({ id }) => id !== workspace.id));
-    this.toaster.show(`Saliste de «${workspace.name}».`);
-    await this.router.navigateByUrl('/summary');
+    this.toaster.show(message);
+    await this.router.navigateByUrl(current ? this.home() : '/settings');
   }
 
   /** Vuelve a pedir la lista: alguien quitó a la persona de un espacio, o cambió su rol. */
@@ -75,7 +126,7 @@ export class Workspaces {
     this.active.show(workspaces);
     if (before && !workspaces.some(({ id }) => id === before.id)) {
       this.toaster.show(`Ya no perteneces a «${before.name}».`);
-      await this.router.navigateByUrl('/summary');
+      await this.router.navigateByUrl(this.home());
     }
   }
 }

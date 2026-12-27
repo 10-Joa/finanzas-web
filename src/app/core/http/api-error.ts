@@ -1,3 +1,4 @@
+import { DisplayableError } from '../../shared/ui/error-message';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Problem } from '../../shared/api/models';
 
@@ -99,4 +100,9 @@ function fieldErrors(problem: Problem | null): FieldError[] {
 
 function seconds(value: string | null): number | null {
   return value !== null && /^\d+$/.test(value) ? Number(value) : null;
+}
+
+/** El código de soporte solo ayuda si falló el servidor; en «contraseña incorrecta» sería ruido. */
+export function displayable(error: ApiError): DisplayableError {
+  return error.status >= 500 ? error : { message: error.message };
 }

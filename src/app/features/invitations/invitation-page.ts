@@ -13,8 +13,8 @@ import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Workspaces } from '../../core/workspace/workspaces';
 import { Api } from '../../shared/api/api';
 import { acceptInvitation, declineInvitation, previewInvitation } from '../../shared/api/functions';
-import { InviteRole } from '../../shared/api/models';
-import { formatExpiry } from '../../shared/format/dates';
+import { InvitationPreview, Role } from '../../shared/api/models';
+import { formatExpiry, formatInstant } from '../../shared/format/dates';
 import { ROLE_LABELS } from '../../shared/format/labels';
 import { liveNow } from '../../shared/format/live-now';
 import { askToConfirm } from '../../shared/ui/confirm-dialog';
@@ -24,7 +24,9 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
 import { JoinForm } from './join-form';
 
-const ABILITIES: Record<InviteRole, string> = {
+const ABILITIES: Record<Role, string> = {
+  OWNER:
+    'El espacio será tuyo, con todo lo que contiene: decides quién entra y qué se hace con él.',
   EDITOR: 'Podrás registrar y editar movimientos. No podrás gestionar miembros.',
   VIEWER: 'Podrás consultar saldos y reportes. No podrás registrar ni editar.',
 };
@@ -63,9 +65,9 @@ const ABILITIES: Record<InviteRole, string> = {
           <app-page-header
             [heading]="'Únete a ' + invited.workspaceName"
             [subtitle]="
-              invited.invitedBy +
-              ' te invitó como ' +
-              roles[invited.role] +
+              (invited.role === 'OWNER'
+                ? invited.invitedBy + ' quiere pasarte este espacio'
+                : invited.invitedBy + ' te invitó como ' + roles[invited.role]) +
               '. Crea tu cuenta para entrar.'
             "
           />
@@ -74,7 +76,8 @@ const ABILITIES: Record<InviteRole, string> = {
           }
           <app-join-form [email]="invited.email" (joining)="intend(true)" />
           <p class="hint">
-            También tendrás tu propio espacio de finanzas, aparte de {{ invited.workspaceName }}.
+            No necesitas crear nada más. Si luego quieres un espacio solo tuyo, lo creas en «Tus
+            espacios».
           </p>
           <button type="button" class="link" (click)="decline()">Rechazar la invitación</button>
         }
@@ -99,7 +102,6 @@ const ABILITIES: Record<InviteRole, string> = {
                 La invitación {{ expiry(invited.expiresAt, now()).toLowerCase() }}.
               </p>
             }
-            <a class="link" routerLink="/welcome">Configurar mi espacio mientras tanto</a>
           </div>
         }
         @case ('other') {
@@ -124,17 +126,27 @@ const ABILITIES: Record<InviteRole, string> = {
         @default {
           <app-page-header
             heading="Te invitaron"
-            [subtitle]="invited.invitedBy + ' quiere compartir un espacio contigo'"
+            [subtitle]="
+              invited.invitedBy +
+              (invited.role === 'OWNER'
+                ? invited.otherWorkspaces
+                  ? ' quiere pasarte sus espacios'
+                  : ' quiere pasarte un espacio'
+                : ' quiere compartir un espacio contigo')
+            "
           />
           <div class="form">
             <div class="card">
               <dl>
-                <dt>Espacio</dt>
-                <dd>{{ invited.workspaceName }}</dd>
+                <dt>{{ invited.otherWorkspaces ? 'Espacios' : 'Espacio' }}</dt>
+                <dd>{{ spaces(invited) }}</dd>
                 <dt>Tu rol</dt>
                 <dd>{{ roles[invited.role] }}</dd>
               </dl>
               <p class="hint">{{ abilities[invited.role] }}</p>
+              @if (invited.role === 'OWNER') {
+                <p>{{ since(invited) }}</p>
+              }
               @if (!expired()) {
                 <p>{{ expiry(invited.expiresAt, now()) }}.</p>
               }
@@ -163,7 +175,7 @@ const ABILITIES: Record<InviteRole, string> = {
               Rechazar
             </button>
             <p class="hint">
-              Tus propias finanzas siguen aparte. Podrás cambiar de espacio cuando quieras.
+              Si tienes otros espacios, siguen aparte. Podrás cambiar entre ellos cuando quieras.
             </p>
           </div>
         }
@@ -276,6 +288,18 @@ export class InvitationPage {
     });
   }
 
+  /** El enlace responde por todos. */
+  protected spaces({ workspaceName, otherWorkspaces }: InvitationPreview): string {
+    return new Intl.ListFormat('es').format([workspaceName, ...(otherWorkspaces ?? [])]);
+  }
+
+  /** Desde cuándo sería suyo. */
+  protected since({ invitedBy, handoverAt, otherWorkspaces }: InvitationPreview): string {
+    return handoverAt
+      ? `Entrarás como editor y ${otherWorkspaces ? 'serán tuyos' : 'será tuyo'} el ${formatInstant(handoverAt, { time: false })}, cuando se elimine la cuenta de ${invitedBy}, salvo que cambie de idea.`
+      : `Será tuyo al aceptar, y ${invitedBy} saldrá.`;
+  }
+
   protected intend(accept: boolean): void {
     const token = this.token();
     if (token) {
@@ -312,7 +336,11 @@ export class InvitationPage {
         this.api.invoke(acceptInvitation, { body: { token } }),
       );
       this.finish();
-      this.toaster.show(`Ya formas parte de «${workspace.name}».`);
+      this.toaster.show(
+        workspace.role === 'OWNER'
+          ? `«${workspace.name}» ahora es tuyo.`
+          : `Ya formas parte de «${workspace.name}».`,
+      );
       await this.workspaces.open(workspace);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;

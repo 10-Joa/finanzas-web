@@ -11,23 +11,38 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { distinctUntilChanged, filter, map, skip } from 'rxjs';
 import { Icon } from '../../shared/ui/icon';
+import { Account } from '../auth/account';
 import { loginUrl } from '../auth/guards';
 import { Session } from '../auth/session';
+import { News } from '../history/news';
+import { NewsButton } from '../history/news-button';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { SpaceSwitcher } from '../workspace/space-switcher';
+import { DeletionNotice } from './deletion-notice';
 import { EmailNotice } from './email-notice';
 import { Navigation } from './navigation';
 
 /** Marco de la app: barra lateral (≥ 1024 px), riel (768 a 1023) o barra inferior (< 768). */
 @Component({
   selector: 'app-shell',
-  imports: [EmailNotice, Icon, RouterLink, RouterLinkActive, RouterOutlet, SpaceSwitcher],
+  imports: [
+    DeletionNotice,
+    EmailNotice,
+    Icon,
+    NewsButton,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    SpaceSwitcher,
+  ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
 export class Shell {
   private readonly router = inject(Router);
   protected readonly navigation = inject(Navigation);
+  protected readonly account = inject(Account);
+  protected readonly news = inject(News);
   protected readonly workspace = inject(ActiveWorkspace);
   private readonly session = inject(Session);
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
@@ -68,7 +83,10 @@ export class Shell {
     // semana a otra no es cambiar de página: el foco se queda en la flecha
     this.path$
       .pipe(distinctUntilChanged(), skip(this.router.navigated ? 0 : 1), takeUntilDestroyed())
-      .subscribe(() => this.focusContent());
+      .subscribe(() => {
+        this.focusContent();
+        this.news.refresh();
+      });
   }
 
   protected focusContent(): void {
