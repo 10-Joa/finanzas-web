@@ -48,4 +48,9 @@ export interface AuditEntry {
    * Quién hizo el cambio. No aparece si no tenía sesión (rechazar una invitación con su enlace).
    */
   userId?: string;
+
+  /**
+   * Cómo se llama hoy quien hizo el cambio, aunque ya no sea miembro. Falta cuando falta `userId`.
+   */
+  userName?: string;
 }

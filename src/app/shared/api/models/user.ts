@@ -8,6 +8,11 @@
 export interface User {
 
   /**
+   * Cuándo se elimina la cuenta. Solo aparece si lo pidió.
+   */
+  deletionAt?: string;
+
+  /**
    * Correo electrónico. Único por usuario, sin distinguir mayúsculas.
    */
   email: string;
