@@ -8,7 +8,7 @@
 export interface AuditEntry {
 
   /**
-   * Qué ocurrió: CREATE, UPDATE, DELETE, CONFIRM, RESTORE, PAY o UNDO.
+   * Qué ocurrió: CREATE, UPDATE, DELETE, CONFIRM, RESTORE, PAY, REOPEN o UNDO.
    */
   action: string;
 

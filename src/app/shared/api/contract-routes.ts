@@ -51,6 +51,7 @@ export const WORKSPACE_ROUTES: readonly string[] = [
   'POST /installment-plans',
   'GET /installment-plans/{planId}',
   'DELETE /installment-plans/{planId}',
+  'PUT /installment-plans/{planId}/installments/{number}/paid',
   'POST /installment-plans/{planId}/installments/{number}/pay',
   'GET /projects',
   'POST /projects',
@@ -104,5 +105,6 @@ export const WORKSPACE_ROUTES: readonly string[] = [
   'GET /imports/{batchId}',
   'DELETE /imports/{batchId}',
   'POST /imports/{batchId}/confirm',
+  'GET /backups',
   'GET /audit-log',
 ];
