@@ -49,7 +49,7 @@ test('eliminar la cuenta y pasar el espacio a quien lo compartía', async ({ bro
   await page.goto('/settings/delete-account');
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: /^Descargar/ }).click();
-  expect(readFileSync(await (await file).path(), 'utf8')).toContain('fecha');
+  expect(readFileSync(await (await file).path(), 'utf8')).toContain('finanzas-backup');
   await ask('Borrarlo para todos');
   await luis.reload();
   await expect(luis.getByRole('complementary', { name: 'Este espacio se borrará' })).toBeVisible();

@@ -169,33 +169,25 @@ test('a quien también va a eliminar su cuenta no se le puede pasar', async ({ p
   await expect(page.getByText('Falta elegir qué hacer con «Hogar».')).toBeVisible();
 });
 
-test('antes de irse descarga los movimientos de cada espacio suyo', async ({ page }) => {
-  const asked: { space?: string; days: number }[] = [];
+test('antes de irse descarga la copia de cada espacio suyo', async ({ page }) => {
+  const asked: (string | undefined)[] = [];
   await signedIn(page, {
     ...SPACES,
-    'GET /reports/export.csv': async (route) => {
-      const { searchParams } = new URL(route.request().url());
-      const [from, to] = ['from', 'to'].map((name) => Date.parse(searchParams.get(name) ?? ''));
-      asked.push({
-        space: route.request().headers()['x-workspace-id'],
-        days: Math.round((to - from) / 864e5),
-      });
-      await route.fulfill({ contentType: 'text/csv', body: 'fecha,nota\n2026-12-01,Café' });
+    'GET /backups': async (route) => {
+      asked.push(route.request().headers()['x-workspace-id']);
+      await route.fulfill({ contentType: 'application/octet-stream', body: '{"nota":"Café"}\n' });
     },
   });
   await page.goto('/settings/delete-account');
+  await expect(page.getByRole('heading', { name: 'Antes, guarda una copia' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Descargar/ })).toHaveCount(2);
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargar «Hogar»' }).click();
   const saved = await file;
-  expect(saved.suggestedFilename()).toBe('Hogar - movimientos.csv');
-  expect(readFileSync(await saved.path(), 'utf8')).toContain('Café');
+  expect(saved.suggestedFilename()).toMatch(/^Copia de Hogar - \d{4}-\d\d-\d\d\.finanzas$/);
+  expect(readFileSync(await saved.path(), 'utf8')).toBe('{"nota":"Café"}\n');
   await expect(page.getByText('Descargado: «Hogar».')).toBeVisible();
-  expect(asked).toHaveLength(1);
-  expect(asked[0].space).toBe('w-2');
-  // Diez años, lo máximo que admite el servidor
-  expect(asked[0].days).toBeGreaterThan(3640);
-  expect(asked[0].days).toBeLessThan(3660);
+  expect(asked).toEqual(['w-2']);
 });
 
 test('sola en sus espacios no tiene que decidir nada', async ({ page }) => {

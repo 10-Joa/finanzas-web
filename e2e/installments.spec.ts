@@ -17,7 +17,9 @@ const plan = (id: string, description: string, months: string[], paid = 0, more 
     dueDate: `${month}-15`,
     estimatedAmount: i === 5 ? 566.65 : 566.67,
     status: i < paid ? 'PAID' : 'PENDING',
-    ...(i < paid ? { actualAmount: 580, paymentTransactionId: `pago-${i + 1}` } : {}),
+    ...(i < paid
+      ? { actualAmount: 580, paymentTransactionId: `pago-${i + 1}`, paidSeparately: true }
+      : {}),
   })),
   ...more,
 });
@@ -39,8 +41,8 @@ const DATA: Record<string, Answer> = {
   'GET /accounts/balances': ok([
     { accountId: 'bank', balance: 600 },
     { accountId: 'usd', balance: 500 },
-    { accountId: 'visa', balance: -3000 },
-    { accountId: 'amex', balance: -200 },
+    { accountId: 'visa', balance: -3000, debt: 3000 },
+    { accountId: 'amex', balance: -200, debt: 200 },
   ]),
   'GET /categories': ok([{ id: 'tech', name: 'Tecnología', kind: 'EXPENSE', archived: false }]),
   'GET /exchange-rates': ok([
@@ -81,6 +83,9 @@ test('muestra cuánto falta, primero el plan que vence antes, y su cronograma', 
   await expect(rows.nth(0)).toContainText('580.00');
   await expect(rows.nth(1)).toContainText('Vencida');
   await expect(rows.nth(2)).not.toContainText('Vencida');
+  await expect(rows.nth(2)).toContainText('Pendiente');
+  // Aquí no se paga: eso es en Cuentas
+  await expect(page.getByRole('button', { name: /^Pagar/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Eliminar plan' })).toHaveCount(0);
   await expectSound(page);
 
@@ -101,75 +106,146 @@ test('explica qué cuenta como egreso según el ajuste del espacio', async ({ pa
   });
   await page.goto('/installments');
   const how = page.getByRole('region', { name: 'Cómo se registra' });
-  await expect(how).toContainText('cuenta cada cuota que pagas');
+  await expect(how).toContainText('cuenta el pago de la tarjeta, no la compra ni cada cuota');
+  await expect(how.getByRole('link', { name: 'Cuentas' })).toHaveAttribute('href', '/accounts');
   cardAccountingMode = 'ON_PURCHASE';
   await page.reload();
   await expect(how).toContainText('cuenta la compra entera');
 });
 
-test('paga una cuota con el monto real', async ({ page }) => {
+test('marca una cuota como pagada: solo cambia su estado', async ({ page }) => {
   const sent: unknown[] = [];
   await signedIn(page, {
     ...DATA,
-    'POST /installment-plans/phone/installments/2/pay': capture(sent, ok(PHONE.installments[1])),
+    'PUT /installment-plans/phone/installments/2/paid': capture(sent, ok(PHONE.installments[1])),
   });
   await page.goto('/installments');
-  await page.getByRole('button', { name: 'Pagar cuota 2' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Pagar cuota 2 de 6' });
-  await expect(dialog.getByLabel(/Monto que pagaste/)).toHaveValue('566.67');
-  await expect(dialog.getByLabel(/Tipo de cambio/)).toHaveCount(0);
-  await expect(dialog.getByLabel('Desde').getByRole('option', { name: /Visa/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Marcar pagada la cuota 2' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cuota 2 de 6 pagada' });
+  await expect(dialog).toContainText('No mueve dinero.');
+  await expect(dialog.getByLabel('Desde')).toHaveCount(0);
+  await expect(dialog.getByLabel(/Cuánto cobró el banco/)).toHaveValue('566.67');
+  await expectSound(page);
+  await dialog.getByLabel(/Cuánto cobró el banco/).fill('0');
+  await dialog.getByRole('button', { name: 'Marcar como pagada' }).click();
+  await expect(dialog).toBeVisible();
+  expect(sent).toEqual([]);
+  await dialog.getByLabel(/Cuánto cobró el banco/).fill('575');
+  await dialog.getByRole('button', { name: 'Marcar como pagada' }).click();
+  await expect(page.getByText('Cuota marcada como pagada.')).toBeVisible();
+  expect(sent).toEqual([{ paid: true, actualAmount: 575 }]);
+});
+
+test('una cuota marcada vuelve a pendiente sin tocar ningún movimiento', async ({ page }) => {
+  const sent: unknown[] = [];
+  const marked = {
+    ...PHONE,
+    installments: PHONE.installments.map((one) =>
+      one.number === 1 ? { ...one, paidSeparately: false } : one,
+    ),
+  };
+  await signedIn(page, {
+    ...DATA,
+    'GET /installment-plans': ok([marked]),
+    'PUT /installment-plans/phone/installments/1/paid': capture(sent, ok(PHONE.installments[1])),
+  });
+  await page.goto('/installments');
+  await page.getByRole('button', { name: 'Marcar pendiente la cuota 1' }).click();
+  await expect(page.getByRole('dialog')).toContainText('El pago de la tarjeta, si lo anotaste, no');
+  expect(sent).toEqual([]);
+  await page.getByRole('dialog').getByRole('button', { name: 'Volver a pendiente' }).click();
+  await expect(page.getByText('La cuota vuelve a estar pendiente.')).toBeVisible();
+  expect(sent).toEqual([{ paid: false }]);
+});
+
+/** Las cuentas y el pago de la Visa: debe 3,000, y 2,833.33 son de «Celular». */
+async function payVisa(page: Page, more: Record<string, Answer> = {}, plans = [TRIP, PHONE]) {
+  const sent: { path: string; body: unknown }[] = [];
+  const note =
+    (answer: Answer): Answer =>
+    (route) => {
+      const { pathname } = new URL(route.request().url());
+      sent.push({
+        path: pathname.replace('/api/v1', ''),
+        body: route.request().postDataJSON() as unknown,
+      });
+      return answer(route);
+    };
+  await signedIn(page, {
+    ...DATA,
+    'GET /installment-plans': ok(plans),
+    'GET /transactions': ok({ items: [] }),
+    'GET /account-types': ok([]),
+    'POST /transactions': note(ok({ id: 'pago' }, 201)),
+    'PUT /installment-plans/phone/installments/2/paid': note(ok(PHONE.installments[1])),
+    ...Object.fromEntries(Object.entries(more).map(([key, answer]) => [key, note(answer)])),
+  });
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'Pagar Visa' }).click();
+  return { sent, dialog: page.getByRole('dialog', { name: 'Pagar Visa' }) };
+}
+
+test('al pagar la tarjeta se eligen sus cuotas: un solo movimiento', async ({ page }) => {
+  const { sent, dialog } = await payVisa(page, {}, [TRIP, { ...PHONE, pendingPrincipal: 2900 }]);
+  const group = dialog.getByRole('group', { name: '¿Qué cuotas entran en este pago?' });
+  // Solo las de esta tarjeta que vencen hasta fin de mes
+  await expect(group.getByRole('checkbox')).toHaveCount(1);
+  await expect(group.getByRole('checkbox', { name: /Celular · cuota 2 de 6/ })).toBeChecked();
+  await expect(group).toContainText('venció el 15 dic');
+  await expect(group).toContainText('Además debes S/ 100.00 fuera de cuotas.');
+  await expect(dialog.getByLabel('Monto')).toHaveValue('666.67');
   await expectSound(page);
 
-  // No se paga con dinero que la cuenta no tiene
-  await dialog.getByLabel(/Monto que pagaste/).fill('600.01');
-  await dialog.getByRole('button', { name: 'Pagar cuota' }).click();
-  await expect(dialog.getByText(/no alcanza/)).toBeVisible();
-  expect(sent).toEqual([]);
+  // Sin la cuota, solo lo demás; con el mes siguiente, también la de enero
+  await group.getByRole('checkbox').uncheck();
+  await expect(dialog.getByLabel('Monto')).toHaveValue('100.00');
+  await group.getByRole('checkbox').check();
+  await dialog.getByLabel('Monto').fill('590');
+  await group.getByRole('checkbox').uncheck();
+  await group.getByRole('checkbox').check();
+  await expect(dialog.getByLabel('Monto')).toHaveValue('590');
 
-  await dialog.getByLabel(/Monto que pagaste/).fill('575');
-  await dialog.getByRole('button', { name: 'Pagar cuota' }).click();
-  await expect(page.getByText('Cuota pagada.')).toBeVisible();
-  expect(sent).toEqual([{ actualAmount: 575, fromAccountId: 'bank', date: '2026-12-24' }]);
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Movimiento guardado.')).toBeVisible();
+  expect(sent.map(({ path }) => path)).toEqual([
+    '/transactions',
+    '/installment-plans/phone/installments/2/paid',
+  ]);
+  expect(sent[0].body).toMatchObject({ type: 'TRANSFER', amount: 590, toAccountId: 'visa' });
+  expect(sent[1].body).toEqual({ paid: true, paymentTransactionId: 'pago' });
 });
 
-test('una cuenta en otra moneda pide el tipo de cambio y dice cuánto saldrá', async ({ page }) => {
-  const sent: unknown[] = [];
-  const rates: unknown[] = [];
-  await signedIn(page, {
-    ...DATA,
-    'POST /installment-plans/phone/installments/2/pay': capture(sent, ok(PHONE.installments[1])),
-    'POST /installment-plans/trip/installments/1/pay': capture(sent, ok(TRIP.installments[0])),
-    'PUT /exchange-rates': capture(rates, ok({})),
-    'POST /exchange-rates': capture(rates, ok({})),
+test('sin cuotas de este mes propone la siguiente, y un pago pendiente no marca ninguna', async ({
+  page,
+}) => {
+  const later = { ...PHONE, ...plan('phone', 'Celular', MONTHS.slice(2)), pendingPrincipal: 3000 };
+  const { sent, dialog } = await payVisa(page, {}, [later]);
+  const boxes = dialog.getByRole('checkbox', { name: /Celular · cuota/ });
+  await expect(boxes).toHaveCount(1);
+  await expect(boxes).toBeChecked();
+  await expect(dialog.getByLabel('Monto')).toHaveValue('566.67');
+  await dialog.getByLabel('Pendiente (aún no pagado)').check();
+  await expect(boxes).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Movimiento guardado.')).toBeVisible();
+  expect(sent.map(({ path }) => path)).toEqual(['/transactions']);
+});
+
+test('si una cuota no se pudo marcar, el pago no se repite', async ({ page }) => {
+  const { sent, dialog } = await payVisa(page, {
+    'PUT /installment-plans/phone/installments/2/paid': problem(500, 'INTERNAL_ERROR', 'Falló'),
   });
-  await page.goto('/installments');
-  await page.getByRole('button', { name: 'Pagar cuota 2' }).click();
-  await page.getByLabel('Desde').selectOption('usd');
-  const rate = page.getByLabel('Tipo de cambio: PEN por 1 USD');
-  await expect(rate).toHaveValue('3.7');
-  await rate.fill('4');
-  await expect(page.getByText(/^Saldrán .*141\.67/)).toBeVisible();
-  await page.getByRole('button', { name: 'Pagar cuota', exact: true }).click();
-  await expect(page.getByText('Cuota pagada.')).toBeVisible();
-  expect(sent.at(-1)).toMatchObject({ fromAccountId: 'usd', exchangeRate: 0.25 });
-  expect(rates.at(-1)).toMatchObject({ fromCurrency: 'USD', toCurrency: 'PEN', rate: 4 });
-
-  // Tarjeta en dólares: desde soles, soles por dólar; desde dólares, nada que cambiar
-  await page.goto('/installments?plan=trip');
-  await page.getByRole('button', { name: 'Pagar cuota 1' }).click();
-  await expect(page.getByLabel('Desde')).toHaveValue('usd');
-  await expect(rate).toHaveValue('3.7');
-  await expect(page.getByText(/^Saldrán/)).toHaveCount(0);
-  await page.getByLabel(/Monto que pagaste/).fill('100');
-  await page.getByLabel('Desde').selectOption('bank');
-  await expect(page.getByText(/^Saldrán .*370\.00/)).toBeVisible();
-  await page.getByRole('button', { name: 'Pagar cuota', exact: true }).click();
-  await expect(page.getByText('Cuota pagada.')).toBeVisible();
-  expect(sent.at(-1)).toMatchObject({ fromAccountId: 'bank', exchangeRate: 3.7 });
+  await expect(dialog.getByLabel('Monto')).toHaveValue('733.34');
+  await dialog.getByLabel('Monto').fill('590');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Márcalas en Cuotas.')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(sent.filter(({ path }) => path === '/transactions')).toHaveLength(1);
 });
 
-test('deshace un pago y elimina un plan, siempre preguntando', async ({ page }) => {
+test('una cuota con su propio pago se deshace borrándolo, y un plan se elimina preguntando', async ({
+  page,
+}) => {
   const asked: string[] = [];
   await signedIn(page, {
     ...DATA,
@@ -177,7 +253,8 @@ test('deshace un pago y elimina un plan, siempre preguntando', async ({ page }) 
     'DELETE /installment-plans/trip': (route) => (asked.push('plan'), ok()(route)),
   });
   await page.goto('/installments');
-  await page.getByRole('button', { name: 'Deshacer el pago de la cuota 1' }).click();
+  await page.getByRole('button', { name: 'Marcar pendiente la cuota 1' }).click();
+  await expect(page.getByRole('dialog')).toContainText('el dinero, a tu cuenta');
   expect(asked).toEqual([]);
   await expectSound(page);
   await page.getByRole('button', { name: 'Deshacer pago' }).click();
@@ -284,7 +361,7 @@ test('sin tarjeta lleva a Cuentas, y quien solo mira no ve acciones', async ({ p
   cards = true;
   await page.reload();
   await expect(schedule(page).getByRole('listitem')).toHaveCount(6);
-  await expect(page.getByRole('button', { name: /Pagar|Deshacer|Nueva compra/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Marcar|Nueva compra/ })).toHaveCount(0);
 });
 
 test('el Resumen avisa de las cuotas del mes y las vencidas', async ({ page }) => {
@@ -306,18 +383,18 @@ test('el Resumen avisa de las cuotas del mes y las vencidas', async ({ page }) =
   await expect(page).toHaveURL('/installments?plan=phone');
 });
 
-test('un pago que ya había llegado no se cobra dos veces', async ({ page }) => {
+test('una cuota que ya se había marcado desde otro equipo no da error', async ({ page }) => {
   await signedIn(page, {
     ...DATA,
-    'POST /installment-plans/phone/installments/2/pay': problem(
+    'PUT /installment-plans/phone/installments/2/paid': problem(
       409,
       'INSTALLMENT_ALREADY_PAID',
       'La cuota ya está pagada',
     ),
   });
   await page.goto('/installments');
-  await page.getByRole('button', { name: 'Pagar cuota 2' }).click();
-  await page.getByRole('button', { name: 'Pagar cuota', exact: true }).click();
+  await page.getByRole('button', { name: 'Marcar pagada la cuota 2' }).click();
+  await page.getByRole('button', { name: 'Marcar como pagada', exact: true }).click();
   await expect(page.getByText('Esa cuota ya estaba pagada.')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
