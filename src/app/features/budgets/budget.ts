@@ -1,4 +1,16 @@
 import { Budget, Category, CategoryReport } from '../../shared/api/models';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    deletedCategory: 'Categoría eliminada',
+    archived: (name: Value) => `${name} (archivada)`,
+  },
+  en: {
+    deletedCategory: 'Deleted category',
+    archived: (name: Value) => `${name} (archived)`,
+  },
+});
 
 /** Desde qué porcentaje se avisa de que queda poco. */
 const NEAR = 80;
@@ -36,8 +48,8 @@ export function spentBy(...reports: readonly CategoryReport[]): Map<string, numb
 export function pathOf(id: string, categories: readonly Category[]): string {
   const own = categories.find((one) => one.id === id);
   const parent = categories.find((one) => one.id === own?.parentId);
-  const name = parent ? `${parent.name} · ${own?.name}` : (own?.name ?? 'Categoría eliminada');
-  return own?.archived ? `${name} (archivada)` : name;
+  const name = parent ? `${parent.name} · ${own?.name}` : (own?.name ?? TEXT.deletedCategory);
+  return own?.archived ? TEXT.archived(name) : name;
 }
 
 /** Cada límite con lo gastado en su categoría y en sus subcategorías. Primero las que más cerca están de su límite. */

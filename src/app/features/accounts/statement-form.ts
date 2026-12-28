@@ -15,6 +15,46 @@ import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { usualDates } from './card-dates';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    paidOn: (paid: Value) => `Pagado el ${paid}.`,
+    closingDate: 'Fecha de corte',
+    dueDate: 'Fecha de pago',
+    statementAmountOptional: 'Monto del estado (opcional)',
+    minimumPaymentOptional: 'Pago mínimo (opcional)',
+    cancel: 'Cancelar',
+    save: 'Guardar',
+    statementAmount: 'Monto del estado',
+    minimumPayment: 'Pago mínimo',
+    chooseTheClosingDate: 'Elige la fecha de corte.',
+    chooseTheDueDate: 'Elige la fecha de pago.',
+    theDueDateCantBe: 'El pago no puede ser antes del corte.',
+    theseAreTheUsualDates: (closingDay: Value, dueDay: Value) =>
+      `Son las fechas de siempre: corte el día ${closingDay} y pago el día ${dueDay}. Guarda solo si este mes cambian o quieres anotar los montos.`,
+    thisCardHasNoFixed: 'Esta tarjeta no tiene días de corte y pago fijos. Se añaden al editarla.',
+    statementSaved: 'Estado de cuenta guardado.',
+  },
+  en: {
+    paidOn: (paid: Value) => `Paid on ${paid}.`,
+    closingDate: 'Closing date',
+    dueDate: 'Due date',
+    statementAmountOptional: 'Statement balance (optional)',
+    minimumPaymentOptional: 'Minimum payment (optional)',
+    cancel: 'Cancel',
+    save: 'Save',
+    statementAmount: 'Statement balance',
+    minimumPayment: 'Minimum payment',
+    chooseTheClosingDate: 'Choose the closing date.',
+    chooseTheDueDate: 'Choose the due date.',
+    theDueDateCantBe: 'The due date can’t be before the closing date.',
+    theseAreTheUsualDates: (closingDay: Value, dueDay: Value) =>
+      `These are the usual dates: it closes on day ${closingDay} and is due on day ${dueDay}. Save only if they change this month or you want to add the amounts.`,
+    thisCardHasNoFixed: 'This card has no set closing and due days. Edit the card to add them.',
+    statementSaved: 'Statement saved.',
+  },
+});
 
 /** Un mes del estado de cuenta. Se crea de nuevo al cambiar de mes. */
 @Component({
@@ -31,18 +71,18 @@ import { usualDates } from './card-dates';
   ],
   template: `
     @if (statement()?.paidAt; as paid) {
-      <p class="hint">Pagado el {{ day(paid) }}.</p>
+      <p class="hint">{{ t.paidOn(day(paid)) }}</p>
     }
     @if (active.canEdit()) {
       <form class="form" [formRoot]="form.fields">
         <div class="pair">
-          <app-field label="Fecha de corte">
+          <app-field [label]="t.closingDate">
             <input appControl type="date" [formField]="form.fields.closingDate" />
           </app-field>
-          <app-field label="Fecha de pago">
+          <app-field [label]="t.dueDate">
             <input appControl type="date" [formField]="form.fields.dueDate" />
           </app-field>
-          <app-field label="Monto del estado (opcional)">
+          <app-field [label]="t.statementAmountOptional">
             <input
               appControl
               inputmode="decimal"
@@ -51,7 +91,7 @@ import { usualDates } from './card-dates';
               [formField]="form.fields.statementAmount"
             />
           </app-field>
-          <app-field label="Pago mínimo (opcional)">
+          <app-field [label]="t.minimumPaymentOptional">
             <input
               appControl
               inputmode="decimal"
@@ -72,20 +112,20 @@ import { usualDates } from './card-dates';
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
-          <app-submit-button label="Guardar" [busy]="form.busy()" [wait]="form.wait()" />
+          <app-submit-button [label]="t.save" [busy]="form.busy()" [wait]="form.wait()" />
         </div>
       </form>
     } @else {
       <dl>
-        <dt>Fecha de corte</dt>
+        <dt>{{ t.closingDate }}</dt>
         <dd>{{ form.model().closingDate | businessDate: 'full' }}</dd>
-        <dt>Fecha de pago</dt>
+        <dt>{{ t.dueDate }}</dt>
         <dd>{{ form.model().dueDate | businessDate: 'full' }}</dd>
-        <dt>Monto del estado</dt>
+        <dt>{{ t.statementAmount }}</dt>
         <dd>{{ statement()?.statementAmount | money: card().currency }}</dd>
-        <dt>Pago mínimo</dt>
+        <dt>{{ t.minimumPayment }}</dt>
         <dd>{{ statement()?.minimumPayment | money: card().currency }}</dd>
       </dl>
     }
@@ -105,6 +145,7 @@ import { usualDates } from './card-dates';
   `,
 })
 export class StatementForm implements OnInit {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   protected readonly active = inject(ActiveWorkspace);
@@ -119,11 +160,11 @@ export class StatementForm implements OnInit {
   protected readonly form = apiForm({
     initial: { closingDate: '', dueDate: '', statementAmount: '', minimumPayment: '' },
     rules: (path) => {
-      required(path.closingDate, { message: 'Elige la fecha de corte.' });
-      required(path.dueDate, { message: 'Elige la fecha de pago.' });
+      required(path.closingDate, { message: TEXT.chooseTheClosingDate });
+      required(path.dueDate, { message: TEXT.chooseTheDueDate });
       validate(path.dueDate, ({ value, valueOf }) =>
         value() && value() < valueOf(path.closingDate)
-          ? { kind: 'order', message: 'El pago no puede ser antes del corte.' }
+          ? { kind: 'order', message: TEXT.theDueDateCantBe }
           : undefined,
       );
       optionalAmount(path.statementAmount);
@@ -148,8 +189,8 @@ export class StatementForm implements OnInit {
     });
     this.usual =
       closingDay && dueDay
-        ? `Son las fechas de siempre: corte el día ${closingDay} y pago el día ${dueDay}. Guarda solo si este mes cambian o quieres anotar los montos.`
-        : 'Esta tarjeta no tiene días de corte y pago fijos. Se añaden al editarla.';
+        ? TEXT.theseAreTheUsualDates(closingDay, dueDay)
+        : TEXT.thisCardHasNoFixed;
   }
 
   protected cancel(): void {
@@ -176,7 +217,7 @@ export class StatementForm implements OnInit {
         },
       }),
     );
-    this.toaster.show('Estado de cuenta guardado.');
+    this.toaster.show(TEXT.statementSaved);
     this.done.emit();
   }
 }

@@ -22,6 +22,87 @@ import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
 import { RuleDialog, RuleDialogData } from './rule-dialog';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    recurringExpensesAndIncome: 'Gastos e ingresos fijos',
+    whatRepeatsEveryMonthInternet: 'Lo que se repite cada mes: internet, alquiler, sueldo…',
+    newRecurringItem: '+ Nuevo fijo',
+    youDontHaveAnyRecurring: 'Aún no tienes gastos ni ingresos fijos',
+    createAnAccountFirst: 'Primero crea una cuenta',
+    goToAccounts: 'Ir a Cuentas',
+    confirmOne: 'Confirmar ',
+    confirm: 'Confirmar',
+    editOne: 'Editar ',
+    edit: 'Editar',
+    pauseOne: 'Pausar ',
+    reactivateOne: 'Reactivar ',
+    pause: 'Pausar',
+    reactivate: 'Reactivar',
+    deleteOne: 'Eliminar ',
+    deleteIt: 'Eliminar',
+    recurringExpenses: 'Gastos fijos',
+    recurringIncome: 'Ingresos fijos',
+    recurringIncomePerMonth: 'Ingresos fijos al mes',
+    recurringExpensesPerMonth: 'Gastos fijos al mes',
+    whatsLeftAfterRecurringItems: 'Te queda después de lo fijo',
+    eachMonthForEverythingElse: 'Cada mes, para todo lo demás.',
+    staysPending: 'queda pendiente',
+    recordedAutomatically: 'se anota solo',
+    paused: 'En pausa',
+    done: 'Terminado',
+    everyMonthOnDay: (dayOfMonth: Value) => `Cada día ${dayOfMonth}`,
+    next: (nextRun: Value, how: Value) => `Próximo: ${nextRun}, ${how}`,
+    pausedItWontBeRecorded: 'En pausa: no se anotará hasta que lo reactives.',
+    reactivatedFromThisMonth: 'Reactivado desde este mes.',
+    deleteThisRecurringItem: '¿Eliminar este fijo?',
+    wontBeRecordedAgainWhats: (name: Value) =>
+      `«${name}» no se volverá a anotar. Lo que ya se anotó se conserva.`,
+    deleted: 'Eliminado.',
+    recordThemOnce:
+      'Anótalos una vez y cada mes aparecerán solos en su día, sin volver a escribirlos.',
+    needsAnAccount: 'Cada gasto o ingreso sale de una cuenta o entra en ella.',
+  },
+  en: {
+    recurringExpensesAndIncome: 'Recurring transactions',
+    whatRepeatsEveryMonthInternet: 'What repeats every month: internet, rent, your paycheck…',
+    newRecurringItem: '+ New recurring transaction',
+    youDontHaveAnyRecurring: 'You don’t have any recurring transactions yet',
+    createAnAccountFirst: 'Create an account first',
+    goToAccounts: 'Go to Accounts',
+    confirmOne: 'Confirm ',
+    confirm: 'Confirm',
+    editOne: 'Edit ',
+    edit: 'Edit',
+    pauseOne: 'Pause ',
+    reactivateOne: 'Resume ',
+    pause: 'Pause',
+    reactivate: 'Resume',
+    deleteOne: 'Delete ',
+    deleteIt: 'Delete',
+    recurringExpenses: 'Recurring expenses',
+    recurringIncome: 'Recurring income',
+    recurringIncomePerMonth: 'Monthly recurring income',
+    recurringExpensesPerMonth: 'Monthly recurring expenses',
+    whatsLeftAfterRecurringItems: 'Left after recurring transactions',
+    eachMonthForEverythingElse: 'Each month, for everything else.',
+    staysPending: 'waits for you to confirm',
+    recordedAutomatically: 'added automatically',
+    paused: 'Paused',
+    done: 'Done',
+    everyMonthOnDay: (dayOfMonth: Value) => `Monthly on day ${dayOfMonth}`,
+    next: (nextRun: Value, how: Value) => `Next: ${nextRun}, ${how}`,
+    pausedItWontBeRecorded: 'Paused. It won’t be added until you resume it.',
+    reactivatedFromThisMonth: 'Resumed, starting this month.',
+    deleteThisRecurringItem: 'Delete this recurring transaction?',
+    wontBeRecordedAgainWhats: (name: Value) =>
+      `“${name}” won’t be added again. Past transactions are kept.`,
+    deleted: 'Deleted.',
+    recordThemOnce: 'Add them once and they’ll show up on their day every month.',
+    needsAnAccount: 'Income and expenses need an account.',
+  },
+});
 
 /** Gastos e ingresos que se repiten cada mes. El servidor los anota cuando llega su día. */
 @Component({
@@ -29,27 +110,23 @@ import { RuleDialog, RuleDialogData } from './rule-dialog';
   imports: [EmptyState, ErrorMessage, Figures, LoadState, PageHeader, RouterLink],
   template: `
     <app-page-header
-      heading="Gastos e ingresos fijos"
-      subtitle="Lo que se repite cada mes: internet, alquiler, sueldo…"
+      [heading]="t.recurringExpensesAndIncome"
+      [subtitle]="t.whatRepeatsEveryMonthInternet"
     >
       @if (active.canEdit() && hasAccounts()) {
-        <button type="button" class="btn btn-primary" (click)="open()">+ Nuevo fijo</button>
+        <button type="button" class="btn btn-primary" (click)="open()">
+          {{ t.newRecurringItem }}
+        </button>
       }
     </app-page-header>
     <app-load-state [of]="data" />
     @if (data.hasValue()) {
       @if (rules().length === 0) {
         @if (hasAccounts()) {
-          <app-empty-state
-            heading="Aún no tienes gastos ni ingresos fijos"
-            description="Anótalos una vez y cada mes aparecerán solos en su día, sin volver a escribirlos."
-          />
+          <app-empty-state [heading]="t.youDontHaveAnyRecurring" [description]="t.recordThemOnce" />
         } @else {
-          <app-empty-state
-            heading="Primero crea una cuenta"
-            description="Cada gasto o ingreso sale de una cuenta o entra en ella."
-          >
-            <a class="btn btn-primary" routerLink="/accounts">Ir a Cuentas</a>
+          <app-empty-state [heading]="t.createAnAccountFirst" [description]="t.needsAnAccount">
+            <a class="btn btn-primary" routerLink="/accounts">{{ t.goToAccounts }}</a>
           </app-empty-state>
         }
       } @else {
@@ -79,39 +156,39 @@ import { RuleDialog, RuleDialogData } from './rule-dialog';
                           <button
                             type="button"
                             class="btn"
-                            [attr.aria-label]="'Confirmar ' + early.title + ', ' + early.day"
+                            [attr.aria-label]="t.confirmOne + early.title + ', ' + early.day"
                             [attr.aria-disabled]="settle.opening() || null"
                             (click)="settle.open(early)"
                           >
-                            Confirmar
+                            {{ t.confirm }}
                           </button>
                         }
                         <button
                           type="button"
                           class="btn"
-                          [attr.aria-label]="'Editar ' + row.rule.name"
+                          [attr.aria-label]="t.editOne + row.rule.name"
                           (click)="open(row.rule)"
                         >
-                          Editar
+                          {{ t.edit }}
                         </button>
                         <button
                           type="button"
                           class="btn"
                           [attr.aria-label]="
-                            (row.rule.active ? 'Pausar ' : 'Reactivar ') + row.rule.name
+                            (row.rule.active ? t.pauseOne : t.reactivateOne) + row.rule.name
                           "
                           [attr.aria-disabled]="busy() || null"
                           (click)="toggle(row.rule)"
                         >
-                          {{ row.rule.active ? 'Pausar' : 'Reactivar' }}
+                          {{ row.rule.active ? t.pause : t.reactivate }}
                         </button>
                         <button
                           type="button"
                           class="btn btn-danger"
-                          [attr.aria-label]="'Eliminar ' + row.rule.name"
+                          [attr.aria-label]="t.deleteOne + row.rule.name"
                           (click)="remove(row.rule)"
                         >
-                          Eliminar
+                          {{ t.deleteIt }}
                         </button>
                       </div>
                     }
@@ -163,6 +240,7 @@ import { RuleDialog, RuleDialogData } from './rule-dialog';
   `,
 })
 export class RecurringPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
@@ -191,8 +269,8 @@ export class RecurringPage {
 
   protected readonly groups = computed(() =>
     [
-      { id: 'expenses', heading: 'Gastos fijos', type: 'EXPENSE' },
-      { id: 'incomes', heading: 'Ingresos fijos', type: 'INCOME' },
+      { id: 'expenses', heading: TEXT.recurringExpenses, type: 'EXPENSE' },
+      { id: 'incomes', heading: TEXT.recurringIncome, type: 'INCOME' },
     ]
       .map(({ type, ...group }) => ({
         ...group,
@@ -218,13 +296,13 @@ export class RecurringPage {
     const left = Math.round((income.total - expense.total) * 100) / 100;
     return [
       {
-        label: 'Ingresos fijos al mes',
+        label: TEXT.recurringIncomePerMonth,
         value: money(income.total),
         tone: 'income',
         detail: income.others || undefined,
       },
       {
-        label: 'Gastos fijos al mes',
+        label: TEXT.recurringExpensesPerMonth,
         value: money(expense.total),
         tone: 'expense',
         detail: expense.others || undefined,
@@ -234,10 +312,10 @@ export class RecurringPage {
         ? []
         : [
             {
-              label: 'Te queda después de lo fijo',
+              label: TEXT.whatsLeftAfterRecurringItems,
               value: money(left),
               tone: left < 0 ? ('expense' as const) : undefined,
-              note: 'Cada mes, para todo lo demás.',
+              note: TEXT.eachMonthForEverythingElse,
             },
           ]),
     ];
@@ -256,7 +334,7 @@ export class RecurringPage {
     const catalog = this.data.hasValue() ? this.data.value().catalog : undefined;
     const currency = this.currencyOf(rule);
     const category = catalog?.categories.find(({ id }) => id === rule.categoryId)?.name;
-    const how = rule.isEstimated ? 'queda pendiente' : 'se anota solo';
+    const how = rule.isEstimated ? TEXT.staysPending : TEXT.recordedAutomatically;
     const today = todayIn(this.active.workspace()?.timezone ?? 'UTC');
     // Solo el de este mes: justo después de marcarlo, el siguiente invitaría a marcarlo otra vez
     const early =
@@ -266,11 +344,11 @@ export class RecurringPage {
     return {
       rule,
       early: early?.arriving ? undefined : early,
-      state: !rule.active ? 'En pausa' : !rule.nextRun ? 'Terminado' : null,
-      detail: [`Cada día ${rule.dayOfMonth}`, catalog?.names.get(rule.accountId), category]
+      state: !rule.active ? TEXT.paused : !rule.nextRun ? TEXT.done : null,
+      detail: [TEXT.everyMonthOnDay(rule.dayOfMonth), catalog?.names.get(rule.accountId), category]
         .filter(Boolean)
         .join(' · '),
-      next: rule.nextRun ? `Próximo: ${formatDate(rule.nextRun, 'short')}, ${how}` : '',
+      next: rule.nextRun ? TEXT.next(formatDate(rule.nextRun, 'short'), how) : '',
       amount: formatMoney(rule.type === 'EXPENSE' ? -rule.amount : rule.amount, currency, {
         signed: true,
         symbol: currency !== this.base(),
@@ -300,9 +378,7 @@ export class RecurringPage {
         ...{ startDate, endDate, active: !active },
       };
       await firstValueFrom(this.api.invoke(updateRule, { ruleId: rule.id, body }));
-      this.toaster.show(
-        active ? 'En pausa: no se anotará hasta que lo reactives.' : 'Reactivado desde este mes.',
-      );
+      this.toaster.show(active ? TEXT.pausedItWontBeRecorded : TEXT.reactivatedFromThisMonth);
       this.transactions.notify();
     } catch (error) {
       this.error.set(error as Error);
@@ -313,12 +389,12 @@ export class RecurringPage {
 
   protected remove({ id, name }: RecurringRule): void {
     askToConfirm(this.dialog, {
-      heading: '¿Eliminar este fijo?',
-      message: `«${name}» no se volverá a anotar. Lo que ya se anotó se conserva.`,
-      action: 'Eliminar',
+      heading: TEXT.deleteThisRecurringItem,
+      message: TEXT.wontBeRecordedAgainWhats(name),
+      action: TEXT.deleteIt,
       run: async () => {
         await firstValueFrom(this.api.invoke(deleteRule, { ruleId: id }));
-        this.toaster.show('Eliminado.');
+        this.toaster.show(TEXT.deleted);
         this.transactions.notify();
       },
     });

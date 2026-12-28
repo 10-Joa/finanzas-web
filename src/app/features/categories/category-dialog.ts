@@ -13,6 +13,60 @@ import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { possibleParents } from '../../shared/format/category-tree';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    nameIt: 'Nombre',
+    eGTransport: 'Ej.: Transporte',
+    eGSalary: 'Ej.: Sueldo',
+    inside: 'Dentro de',
+    noneItsAMainCategory: 'Ninguna: es una categoría principal',
+    youAlreadyHaveButIts: (name: Value, part: Value) =>
+      `Ya tienes «${name}», pero está archivada. Usa otro nombre ${part}`,
+    orReactivateItFromArchived: 'o reactívala desde «Archivadas».',
+    orReactivateIt: 'o reactívala.',
+    reactivateIt: 'Reactivarla',
+    cancel: 'Cancelar',
+    save: 'Guardar',
+    createCategory: 'Crear categoría',
+    move: (name: Value) => `Mover «${name}»`,
+    editCategory: 'Editar categoría',
+    newCategory: (part: Value) => `Nueva categoría de ${part}`,
+    expense: 'egresos',
+    income: 'ingresos',
+    enterTheCategoryName: 'Escribe el nombre de la categoría.',
+    useUpTo80Characters: 'Usa hasta 80 caracteres.',
+    changesSaved: 'Cambios guardados.',
+    isReady: (name: Value) => `«${name}» está lista.`,
+    isActiveAgain: (name: Value) => `«${name}» vuelve a estar activa.`,
+  },
+  en: {
+    nameIt: 'Name',
+    eGTransport: 'e.g., Transportation',
+    eGSalary: 'e.g., Salary',
+    inside: 'Parent category',
+    noneItsAMainCategory: 'None (main category)',
+    youAlreadyHaveButIts: (name: Value, part: Value) =>
+      `You already have “${name}”, but it’s archived. Use another name ${part}`,
+    orReactivateItFromArchived: 'or unarchive it under “Archived”.',
+    orReactivateIt: 'or unarchive it.',
+    reactivateIt: 'Unarchive it',
+    cancel: 'Cancel',
+    save: 'Save',
+    createCategory: 'Create category',
+    move: (name: Value) => `Move “${name}”`,
+    editCategory: 'Edit category',
+    newCategory: (part: Value) => `New ${part} category`,
+    expense: 'expense',
+    income: 'income',
+    enterTheCategoryName: 'Enter a category name.',
+    useUpTo80Characters: 'Use up to 80 characters.',
+    changesSaved: 'Changes saved.',
+    isReady: (name: Value) => `“${name}” is ready.`,
+    isActiveAgain: (name: Value) => `“${name}” is no longer archived.`,
+  },
+});
 
 export interface CategoryDialogData {
   kind: CategoryKind;
@@ -33,19 +87,19 @@ export interface CategoryDialogData {
     <app-dialog-frame [heading]="heading" [busy]="busy()">
       <form class="form" [formRoot]="form.fields">
         @if (!data.move) {
-          <app-field label="Nombre">
+          <app-field [label]="t.nameIt">
             <input
               appControl
               autocomplete="off"
-              [placeholder]="data.kind === 'EXPENSE' ? 'Ej.: Transporte' : 'Ej.: Sueldo'"
+              [placeholder]="data.kind === 'EXPENSE' ? t.eGTransport : t.eGSalary"
               [formField]="form.fields.name"
             />
           </app-field>
         }
         @if (parents.length > 0) {
-          <app-field label="Dentro de">
+          <app-field [label]="t.inside">
             <select appControl [formField]="form.fields.parentId">
-              <option value="">Ninguna: es una categoría principal</option>
+              <option value="">{{ t.noneItsAMainCategory }}</option>
               @for (parent of parents; track parent.id) {
                 <option [value]="parent.id">{{ parent.name }}</option>
               }
@@ -56,11 +110,17 @@ export interface CategoryDialogData {
           @if (twin(); as archived) {
             <div class="notice">
               <p>
-                Ya tienes «{{ archived.name }}», pero está archivada. Usa otro nombre
-                {{ data.category ? 'o reactívala desde «Archivadas».' : 'o reactívala.' }}
+                {{
+                  t.youAlreadyHaveButIts(
+                    archived.name,
+                    data.category ? t.orReactivateItFromArchived : t.orReactivateIt
+                  )
+                }}
               </p>
               @if (!data.category) {
-                <button type="button" class="btn" (click)="restore(archived)">Reactivarla</button>
+                <button type="button" class="btn" (click)="restore(archived)">
+                  {{ t.reactivateIt }}
+                </button>
               }
             </div>
           }
@@ -73,10 +133,10 @@ export interface CategoryDialogData {
             [attr.aria-disabled]="busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="data.category ? 'Guardar' : 'Crear categoría'"
+            [label]="data.category ? t.save : t.createCategory"
             [busy]="busy()"
             [wait]="form.wait()"
           />
@@ -95,6 +155,7 @@ export interface CategoryDialogData {
   `,
 })
 export class CategoryDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject<DialogRef>(DialogRef);
   private readonly toaster = inject(Toaster);
@@ -102,9 +163,9 @@ export class CategoryDialog {
 
   protected readonly heading = this.data.category
     ? this.data.move
-      ? `Mover «${this.data.category.name}»`
-      : 'Editar categoría'
-    : `Nueva categoría de ${this.data.kind === 'EXPENSE' ? 'egresos' : 'ingresos'}`;
+      ? TEXT.move(this.data.category.name)
+      : TEXT.editCategory
+    : TEXT.newCategory(this.data.kind === 'EXPENSE' ? TEXT.expense : TEXT.income);
   protected readonly parents = possibleParents(this.data.all, this.data.kind, this.data.category);
 
   private readonly archivedTwin = signal<Category | null>(null);
@@ -113,8 +174,8 @@ export class CategoryDialog {
   protected readonly form = apiForm({
     initial: { name: this.data.category?.name ?? '', parentId: this.initialParent() },
     rules: (path) => {
-      required(path.name, { message: 'Escribe el nombre de la categoría.' });
-      maxLength(path.name, 80, { message: 'Usa hasta 80 caracteres.' });
+      required(path.name, { message: TEXT.enterTheCategoryName });
+      maxLength(path.name, 80, { message: TEXT.useUpTo80Characters });
     },
     // Al mover no se ve el nombre: lo que choca es el sitio
     fieldOfCode: { CATEGORY_NAME_TAKEN: this.data.move ? 'parentId' : 'name' },
@@ -166,7 +227,7 @@ export class CategoryDialog {
       this.archivedTwin.set(twin);
       return;
     }
-    this.toaster.show(category ? 'Cambios guardados.' : `«${body.name}» está lista.`);
+    this.toaster.show(category ? TEXT.changesSaved : TEXT.isReady(body.name));
     this.dialog.close();
   }
 
@@ -178,7 +239,7 @@ export class CategoryDialog {
     this.error.set(null);
     try {
       await firstValueFrom(this.api.invoke(restoreCategory, { categoryId: archived.id }));
-      this.toaster.show(`«${archived.name}» vuelve a estar activa.`);
+      this.toaster.show(TEXT.isActiveAgain(archived.name));
       this.dialog.close();
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;

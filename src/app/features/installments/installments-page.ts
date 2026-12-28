@@ -27,19 +27,138 @@ import { Toaster } from '../../shared/ui/toast';
 import { MarkDialog, MarkDialogData } from './mark-dialog';
 import { PlanDialog, PlanDialogData } from './plan-dialog';
 import { byUrgency, paidCount } from './schedule';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    installmentPurchases: 'Compras en cuotas',
+    theAmountsAreEstimatesThey:
+      'Los montos son estimados: pueden variar por desgravamen o intereses.',
+    newInstallmentPurchase: '+ Nueva compra en cuotas',
+    youDontHaveAnyInstallment: 'Aún no tienes compras en cuotas',
+    createACreditCardFirst: 'Primero crea una tarjeta de crédito',
+    goToAccounts: 'Ir a Cuentas',
+    ofPaid: (principalAmount: Value, plan: Value, installmentsCount: Value) =>
+      `${principalAmount} · ${plan} de ${installmentsCount} pagadas`,
+    finished: 'Terminada',
+    scheduleIn: (principalAmount: Value, installmentsCount: Value, part: Value) =>
+      `Cronograma: ${principalAmount} en ${installmentsCount} ${part}`,
+    installment: 'cuota',
+    installments: 'cuotas',
+    ofThePurchaseLeftTo: (pendingPrincipal: Value) =>
+      `Falta pagar ${pendingPrincipal} de la compra, sin contar intereses.`,
+    paid: 'Pagada',
+    overdue: 'Vencida',
+    pending: 'Pendiente',
+    estimated: (estimatedAmount: Value) => `Estimado ${estimatedAmount}`,
+    markAsPaidInstallment: 'Marcar pagada la cuota ',
+    markAsPaid: 'Marcar pagada',
+    markAsPendingInstallment: 'Marcar pendiente la cuota ',
+    markAsPending: 'Marcar pendiente',
+    deletePlan: 'Eliminar plan',
+    howItsRecorded: 'Cómo se registra',
+    thePurchaseIsRecordedOnce:
+      'La compra se anota una vez, el día que la haces, y sube lo que debes en la tarjeta. El banco te cobra la tarjeta entera, con las cuotas dentro: págala en Cuentas y elige qué cuotas entran en ese pago. Aquí solo ves cómo van; marcar una a mano no mueve dinero.',
+    yourExpensesForTheMonth:
+      'En tus egresos del mes cuenta el pago de la tarjeta, no la compra ni cada cuota.',
+    yourExpensesCountTheWhole:
+      'En tus egresos cuenta la compra entera, el día que la haces; ni el pago ni las cuotas se suman otra vez.',
+    payTheCardInAccounts: 'Pagar la tarjeta en Cuentas',
+    youOweOnCards: 'Debes en tarjetas',
+    inInstallments: 'En cuotas',
+    whatsLeftOfThesePurchases: 'Lo que falta de estas compras.',
+    outsideInstallments: 'Fuera de cuotas',
+    yourOtherCardPurchases: 'Tus demás compras con tarjeta.',
+    dueThisMonthApprox: 'Por pagar este mes (aprox.)',
+    includesOverdueInstallments: 'Incluye cuotas vencidas.',
+    backToPending: '¿Volver a pendiente?',
+    installmentOfWillNoLonger: (number: Value, description: Value) =>
+      `La cuota ${number} de «${description}» deja de estar pagada. El pago de la tarjeta, si lo anotaste, no cambia. Si se sumó un interés, se quita.`,
+    setBackToPending: 'Volver a pendiente',
+    theInstallmentIsPendingAgain: 'La cuota vuelve a estar pendiente.',
+    undoThisPayment: '¿Deshacer este pago?',
+    installmentOfIsPendingAgain: (number: Value, description: Value) =>
+      `La cuota ${number} de «${description}» vuelve a estar pendiente, y el dinero, a tu cuenta. Si se anotó un interés, también se borra.`,
+    undoPayment: 'Deshacer pago',
+    paymentUndone: 'Pago deshecho.',
+    deleteThisPlan: '¿Eliminar este plan?',
+    theScheduleOfIsDeleted: (description: Value) =>
+      `Se borra el cronograma de «${description}». La compra, si la anotaste, se conserva: para borrarla también, búscala en Semana.`,
+    planDeleted: 'Plan eliminado.',
+    recordACardPurchase:
+      'Anota una compra con tarjeta y verás cuánto pagas cada mes y cuánto falta.',
+    installmentsNeedACard: 'Las cuotas se pagan a una tarjeta. Créala en Cuentas y vuelve aquí.',
+  },
+  en: {
+    installmentPurchases: 'Installment plans',
+    theAmountsAreEstimatesThey: 'Amounts are estimates: interest or insurance can change them.',
+    newInstallmentPurchase: '+ New installment plan',
+    youDontHaveAnyInstallment: 'You don’t have any installment plans yet',
+    createACreditCardFirst: 'Create a credit card first',
+    goToAccounts: 'Go to Accounts',
+    ofPaid: (principalAmount: Value, plan: Value, installmentsCount: Value) =>
+      `${principalAmount} · ${plan} of ${installmentsCount} paid`,
+    finished: 'Paid off',
+    scheduleIn: (principalAmount: Value, installmentsCount: Value, part: Value) =>
+      `Schedule: ${principalAmount} in ${installmentsCount} ${part}`,
+    installment: 'installment',
+    installments: 'installments',
+    ofThePurchaseLeftTo: (pendingPrincipal: Value) =>
+      `${pendingPrincipal} left to pay, not counting interest.`,
+    paid: 'Paid',
+    overdue: 'Overdue',
+    pending: 'Pending',
+    estimated: (estimatedAmount: Value) => `Estimated ${estimatedAmount}`,
+    markAsPaidInstallment: 'Mark as paid: installment ',
+    markAsPaid: 'Mark as paid',
+    markAsPendingInstallment: 'Mark as pending: installment ',
+    markAsPending: 'Mark as pending',
+    deletePlan: 'Delete plan',
+    howItsRecorded: 'How it works',
+    thePurchaseIsRecordedOnce:
+      'The purchase is added once, on the day you make it, and adds to what you owe on the card. The bank bills you for the whole card, installments included: pay it in Accounts and choose which installments the payment covers. This page just tracks your progress; marking an installment by hand doesn’t move money.',
+    yourExpensesForTheMonth:
+      'Your monthly expenses count the card payment, not the purchase or each installment.',
+    yourExpensesCountTheWhole:
+      'Your expenses count the whole purchase on the day you make it. The payment and the installments aren’t counted again.',
+    payTheCardInAccounts: 'Pay the card in Accounts',
+    youOweOnCards: 'You owe on your cards',
+    inInstallments: 'In installments',
+    whatsLeftOfThesePurchases: 'Left to pay on these purchases.',
+    outsideInstallments: 'Not in installments',
+    yourOtherCardPurchases: 'Your other card purchases.',
+    dueThisMonthApprox: 'Due this month (approx.)',
+    includesOverdueInstallments: 'Includes overdue installments.',
+    backToPending: 'Mark as pending?',
+    installmentOfWillNoLonger: (number: Value, description: Value) =>
+      `Installment ${number} of “${description}” will no longer be marked as paid. The card payment, if you added it, won’t change. Any interest added will be removed.`,
+    setBackToPending: 'Mark as pending',
+    theInstallmentIsPendingAgain: 'The installment is pending again.',
+    undoThisPayment: 'Undo this payment?',
+    installmentOfIsPendingAgain: (number: Value, description: Value) =>
+      `Installment ${number} of “${description}” will go back to pending, and the money will return to your account. Any interest added will be deleted too.`,
+    undoPayment: 'Undo payment',
+    paymentUndone: 'Payment undone.',
+    deleteThisPlan: 'Delete this plan?',
+    theScheduleOfIsDeleted: (description: Value) =>
+      `The schedule for “${description}” will be deleted. The purchase itself, if you added it, stays: to delete it too, find it in Week.`,
+    planDeleted: 'Plan deleted.',
+    recordACardPurchase:
+      'Add a card purchase to see how much you pay each month and how much is left.',
+    installmentsNeedACard:
+      'You pay installments through a credit card. Create one in Accounts, then come back here.',
+  },
+});
 
 /** Compras en cuotas: cuánto falta, y el cronograma de la elegida, que va en la dirección. */
 @Component({
   selector: 'app-installments-page',
   imports: [EmptyState, Figures, LoadState, MoneyPipe, PageHeader, RouterLink],
   template: `
-    <app-page-header
-      heading="Compras en cuotas"
-      subtitle="Los montos son estimados: pueden variar por desgravamen o intereses."
-    >
+    <app-page-header [heading]="t.installmentPurchases" [subtitle]="t.theAmountsAreEstimatesThey">
       @if (active.canEdit() && hasCards()) {
         <button type="button" class="btn btn-primary" (click)="create()">
-          + Nueva compra en cuotas
+          {{ t.newInstallmentPurchase }}
         </button>
       }
     </app-page-header>
@@ -48,15 +167,15 @@ import { byUrgency, paidCount } from './schedule';
       @if (plans().length === 0) {
         @if (hasCards()) {
           <app-empty-state
-            heading="Aún no tienes compras en cuotas"
-            description="Anota una compra con tarjeta y verás cuánto pagas cada mes y cuánto falta."
+            [heading]="t.youDontHaveAnyInstallment"
+            [description]="t.recordACardPurchase"
           />
         } @else {
           <app-empty-state
-            heading="Primero crea una tarjeta de crédito"
-            description="Las cuotas se pagan a una tarjeta. Créala en Cuentas y vuelve aquí."
+            [heading]="t.createACreditCardFirst"
+            [description]="t.installmentsNeedACard"
           >
-            <a class="btn btn-primary" routerLink="/accounts">Ir a Cuentas</a>
+            <a class="btn btn-primary" routerLink="/accounts">{{ t.goToAccounts }}</a>
           </app-empty-state>
         }
       } @else {
@@ -71,27 +190,35 @@ import { byUrgency, paidCount } from './schedule';
             >
               <strong>{{ plan.description }} · {{ cardName(plan) }}</strong>
               <span class="hint">
-                {{ plan.principalAmount | money: currencyOf(plan) }} · {{ paid(plan) }} de
-                {{ plan.installmentsCount }} pagadas
+                {{
+                  t.ofPaid(
+                    plan.principalAmount | money: currencyOf(plan),
+                    paid(plan),
+                    plan.installmentsCount
+                  )
+                }}
               </span>
               <span class="track">
                 <span [style.inline-size.%]="(paid(plan) / plan.installmentsCount) * 100"></span>
               </span>
               @if (plan.status === 'DONE') {
-                <span class="tag">Terminada</span>
+                <span class="tag">{{ t.finished }}</span>
               }
             </a>
             @if (plan.id === selected()?.id) {
               <section class="card schedule" aria-labelledby="schedule">
                 <h2 id="schedule">
-                  Cronograma: {{ plan.principalAmount | money: currencyOf(plan) }} en
-                  {{ plan.installmentsCount }}
-                  {{ plan.installmentsCount === 1 ? 'cuota' : 'cuotas' }}
+                  {{
+                    t.scheduleIn(
+                      plan.principalAmount | money: currencyOf(plan),
+                      plan.installmentsCount,
+                      plan.installmentsCount === 1 ? t.installment : t.installments
+                    )
+                  }}
                 </h2>
                 @if (plan.status === 'ACTIVE') {
                   <p class="hint">
-                    Falta pagar {{ plan.pendingPrincipal | money: currencyOf(plan) }} de la compra,
-                    sin contar intereses.
+                    {{ t.ofThePurchaseLeftTo(plan.pendingPrincipal | money: currencyOf(plan)) }}
                   </p>
                 }
                 <ul class="rows">
@@ -101,19 +228,22 @@ import { byUrgency, paidCount } from './schedule';
                         <p>
                           {{ one.number }} · {{ short(one.dueDate) }}
                           @if (one.status === 'PAID') {
-                            <span class="tag">Pagada</span>
+                            <span class="tag">{{ t.paid }}</span>
                           } @else if (one.dueDate < today()) {
-                            <span class="tag late">Vencida</span>
+                            <span class="tag late">{{ t.overdue }}</span>
                           } @else {
-                            <span class="tag quiet">Pendiente</span>
+                            <span class="tag quiet">{{ t.pending }}</span>
                           }
                         </p>
                         @if (one.actualAmount && one.actualAmount !== one.estimatedAmount) {
                           <p class="hint">
-                            Estimado
                             {{
-                              one.estimatedAmount
-                                | money: currencyOf(plan) : { symbol: currencyOf(plan) !== base() }
+                              t.estimated(
+                                one.estimatedAmount
+                                  | money
+                                    : currencyOf(plan)
+                                    : { symbol: currencyOf(plan) !== base() }
+                              )
                             }}
                           </p>
                         }
@@ -127,19 +257,19 @@ import { byUrgency, paidCount } from './schedule';
                           <button
                             type="button"
                             class="btn"
-                            [attr.aria-label]="'Marcar pagada la cuota ' + one.number"
+                            [attr.aria-label]="t.markAsPaidInstallment + one.number"
                             (click)="mark(plan, one)"
                           >
-                            Marcar pagada
+                            {{ t.markAsPaid }}
                           </button>
                         } @else {
                           <button
                             type="button"
                             class="btn"
-                            [attr.aria-label]="'Marcar pendiente la cuota ' + one.number"
+                            [attr.aria-label]="t.markAsPendingInstallment + one.number"
                             (click)="undo(plan, one)"
                           >
-                            Marcar pendiente
+                            {{ t.markAsPending }}
                           </button>
                         }
                       }
@@ -148,7 +278,7 @@ import { byUrgency, paidCount } from './schedule';
                 </ul>
                 @if (active.canEdit() && paid(plan) === 0) {
                   <button type="button" class="btn btn-danger" (click)="remove(plan)">
-                    Eliminar plan
+                    {{ t.deletePlan }}
                   </button>
                 }
               </section>
@@ -156,19 +286,16 @@ import { byUrgency, paidCount } from './schedule';
           }
         </div>
         <section class="notice" aria-labelledby="how">
-          <h2 id="how">Cómo se registra</h2>
+          <h2 id="how">{{ t.howItsRecorded }}</h2>
           <p>
-            La compra se anota una vez, el día que la haces, y sube lo que debes en la tarjeta. El
-            banco te cobra la tarjeta entera, con las cuotas dentro: págala en Cuentas y elige qué
-            cuotas entran en ese pago. Aquí solo ves cómo van; marcar una a mano no mueve dinero.
+            {{ t.thePurchaseIsRecordedOnce }}
             @if (countsOnPayment()) {
-              En tus egresos del mes cuenta el pago de la tarjeta, no la compra ni cada cuota.
+              {{ t.yourExpensesForTheMonth }}
             } @else {
-              En tus egresos cuenta la compra entera, el día que la haces; ni el pago ni las cuotas
-              se suman otra vez.
+              {{ t.yourExpensesCountTheWhole }}
             }
           </p>
-          <a class="link" routerLink="/accounts">Pagar la tarjeta en Cuentas</a>
+          <a class="link" routerLink="/accounts">{{ t.payTheCardInAccounts }}</a>
         </section>
       }
     }
@@ -176,6 +303,7 @@ import { byUrgency, paidCount } from './schedule';
   styleUrl: './installments-page.scss',
 })
 export class InstallmentsPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
@@ -243,31 +371,31 @@ export class InstallmentsPage {
       currency: this.currencyOf(plan),
     }));
     return [
-      figure('Debes en tarjetas', debts),
+      figure(TEXT.youOweOnCards, debts),
       {
         ...figure(
-          'En cuotas',
+          TEXT.inInstallments,
           this.plans().map((plan) => ({
             amount: plan.pendingPrincipal,
             currency: this.currencyOf(plan),
           })),
         ),
-        note: 'Lo que falta de estas compras.',
+        note: TEXT.whatsLeftOfThesePurchases,
       },
       {
         ...figure(
-          'Fuera de cuotas',
+          TEXT.outsideInstallments,
           debts.map(({ id, currency, amount }) => ({
             currency,
             amount: Math.max(0, amount - pending(id)),
           })),
         ),
-        note: 'Tus demás compras con tarjeta.',
+        note: TEXT.yourOtherCardPurchases,
       },
       {
-        ...figure('Por pagar este mes (aprox.)', month),
+        ...figure(TEXT.dueThisMonthApprox, month),
         tone: month.length > 0 ? 'expense' : undefined,
-        note: due.some(({ overdue }) => overdue) ? 'Incluye cuotas vencidas.' : undefined,
+        note: due.some(({ overdue }) => overdue) ? TEXT.includesOverdueInstallments : undefined,
       },
     ];
   });
@@ -306,14 +434,14 @@ export class InstallmentsPage {
     const { number, paidSeparately, paymentTransactionId } = installment;
     if (!paidSeparately || !paymentTransactionId) {
       askToConfirm(this.dialog, {
-        heading: '¿Volver a pendiente?',
-        message: `La cuota ${number} de «${plan.description}» deja de estar pagada. El pago de la tarjeta, si lo anotaste, no cambia. Si se sumó un interés, se quita.`,
-        action: 'Volver a pendiente',
+        heading: TEXT.backToPending,
+        message: TEXT.installmentOfWillNoLonger(number, plan.description),
+        action: TEXT.setBackToPending,
         run: async () => {
           await firstValueFrom(
             this.api.invoke(markInstallment, { planId: plan.id, number, body: { paid: false } }),
           );
-          this.toaster.show('La cuota vuelve a estar pendiente.');
+          this.toaster.show(TEXT.theInstallmentIsPendingAgain);
           this.transactions.notify();
         },
       });
@@ -321,15 +449,15 @@ export class InstallmentsPage {
     }
     // Una cuota de antes: se pagaba por separado, con su propio movimiento
     askToConfirm(this.dialog, {
-      heading: '¿Deshacer este pago?',
-      message: `La cuota ${number} de «${plan.description}» vuelve a estar pendiente, y el dinero, a tu cuenta. Si se anotó un interés, también se borra.`,
-      action: 'Deshacer pago',
+      heading: TEXT.undoThisPayment,
+      message: TEXT.installmentOfIsPendingAgain(number, plan.description),
+      action: TEXT.undoPayment,
       run: async () => {
         // Sin «Deshacer» en el aviso: el servidor no deja recuperar el pago de una cuota; se vuelve a pagar
         await firstValueFrom(
           this.api.invoke(deleteTransaction, { transactionId: paymentTransactionId }),
         );
-        this.toaster.show('Pago deshecho.');
+        this.toaster.show(TEXT.paymentUndone);
         this.transactions.notify();
       },
     });
@@ -337,12 +465,12 @@ export class InstallmentsPage {
 
   protected remove({ id, description }: InstallmentPlan): void {
     askToConfirm(this.dialog, {
-      heading: '¿Eliminar este plan?',
-      message: `Se borra el cronograma de «${description}». La compra, si la anotaste, se conserva: para borrarla también, búscala en Semana.`,
-      action: 'Eliminar plan',
+      heading: TEXT.deleteThisPlan,
+      message: TEXT.theScheduleOfIsDeleted(description),
+      action: TEXT.deletePlan,
       run: async () => {
         await firstValueFrom(this.api.invoke(deletePlan, { planId: id }));
-        this.toaster.show('Plan eliminado.');
+        this.toaster.show(TEXT.planDeleted);
         this.transactions.notify();
       },
     });

@@ -25,9 +25,10 @@ import {
   monthlyReport,
 } from '../../shared/api/functions';
 import {
-  BusinessDatePipe,
   addMonths,
+  BusinessDatePipe,
   formatDate,
+  inSentence,
   isDate,
   monthRange,
   todayIn,
@@ -40,6 +41,95 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { PeriodNav } from '../../shared/ui/period-nav';
 import { leftOver } from './left-over';
 import { topCategories } from './top-categories';
+import { PERCENT, listed, texts, Value } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    cardPurchasesArentHereTheyll:
+      'Las compras con tarjeta no están aquí: serán un egreso cuando pagues la tarjeta. Las ves en Cuentas, dentro de la tarjeta.',
+    balanceByAccount: 'Saldo por cuenta',
+    whatThereIsTodayNot: 'Lo que hay hoy, no al final de ese mes.',
+    pending: 'Pendientes',
+    theyDontChangeYourBalances: 'Aún no cambian tus saldos.',
+    upcomingRecurringItems: 'Fijos que vienen',
+    recordedInAMinute: 'Se anota en un minuto',
+    viewAllRecurringItems: 'Ver todos los fijos',
+    installmentsDue: 'Cuotas por pagar',
+    installmentOf: (number: Value, installmentsCount: Value, part: Value, dueDate: Value) =>
+      `Cuota ${number} de ${installmentsCount} · ${part} ${dueDate}`,
+    wasDueOn: 'venció el',
+    dueOn: 'vence el',
+    expensesByCategory: 'Gastos por categoría',
+    theLongestBarIsWhat: 'La barra más larga es en lo que más gastaste.',
+    andMoreFor: (others: Value, rest: Value) => `Y ${others} más, por ${rest}.`,
+    latestTransactions: 'Últimos movimientos',
+    viewByWeek: 'Ver por semanas',
+    noTransactionsIn: 'Sin movimientos en ',
+    summary: 'Resumen',
+    totalLeft: 'Te queda en total',
+    youSpent: (expense: Value, part: Value, value: Value) =>
+      `Gastaste ${expense}${part} (${value} %)`,
+    todayAccountsInAnotherCurrency: 'Hoy. Falta sumar cuentas en otra moneda.',
+    todayAddingUpAllYour: (part: Value) => `Hoy, sumando todas tus cuentas${part}.`,
+    withoutTheCards: ', sin las tarjetas',
+    income: 'Ingresos',
+    expenses: 'Egresos',
+    balanceForTheMonth: 'Balance del mes',
+    youSpentMoreThanCame: 'Gastaste más de lo que ingresó.',
+    thatsOfWhatCameIn: (toFixed: Value) => `Es el ${toFixed} % de lo que ingresó.`,
+    savedThisMonth: 'Ahorrado este mes',
+    savedThatMonth: 'Ahorrado ese mes',
+    isntIncludedTheresNoExchange: (value: Value) => `Falta sumar ${value}: no hay tipo de cambio.`,
+    youWithdrewMoreFromYour: 'Retiraste de tus metas más de lo que pusiste.',
+    inYourGoalsItIsnt: 'En tus metas. No es un gasto: sigue siendo tu dinero.',
+    viewGoals: 'Ver metas',
+    of: (total: Value) => ` de ${total}`,
+    recordAndItShowsHere: 'Anota un gasto, un ingreso o una transferencia y aparecerá aquí.',
+  },
+  en: {
+    cardPurchasesArentHereTheyll:
+      'Card purchases aren’t included: they count as expenses when you pay the card. You can see them in Accounts, under the card.',
+    balanceByAccount: 'Balance by account',
+    whatThereIsTodayNot: 'Today’s balances, not the ones at the end of that month.',
+    pending: 'Pending',
+    theyDontChangeYourBalances: 'They don’t affect your balances yet.',
+    upcomingRecurringItems: 'Upcoming recurring transactions',
+    recordedInAMinute: 'Will be added in a minute',
+    viewAllRecurringItems: 'View all recurring transactions',
+    installmentsDue: 'Installments due',
+    installmentOf: (number: Value, installmentsCount: Value, part: Value, dueDate: Value) =>
+      `Installment ${number} of ${installmentsCount} · ${part} ${dueDate}`,
+    wasDueOn: 'was due on',
+    dueOn: 'due on',
+    expensesByCategory: 'Expenses by category',
+    theLongestBarIsWhat: 'The longer the bar, the more you spent.',
+    andMoreFor: (others: Value, rest: Value) => `Plus ${others} more, for ${rest}.`,
+    latestTransactions: 'Latest transactions',
+    viewByWeek: 'View by week',
+    noTransactionsIn: 'No transactions in ',
+    summary: 'Summary',
+    totalLeft: 'Money left',
+    youSpent: (expense: Value, part: Value, value: Value) =>
+      `You spent ${expense}${part} (${value}%)`,
+    todayAccountsInAnotherCurrency: 'Today. Accounts in another currency aren’t included.',
+    todayAddingUpAllYour: (part: Value) => `Today, across all your accounts${part}.`,
+    withoutTheCards: ', not counting cards',
+    income: 'Income',
+    expenses: 'Expenses',
+    balanceForTheMonth: 'Net for the month',
+    youSpentMoreThanCame: 'You spent more than you earned.',
+    thatsOfWhatCameIn: (toFixed: Value) => `That’s ${toFixed}% of your income.`,
+    savedThisMonth: 'Saved this month',
+    savedThatMonth: 'Saved that month',
+    isntIncludedTheresNoExchange: (value: Value) =>
+      `${value} isn’t included because there’s no exchange rate.`,
+    youWithdrewMoreFromYour: 'You withdrew more from your goals than you put in.',
+    inYourGoalsItIsnt: 'In your goals. It isn’t an expense: it’s still your money.',
+    viewGoals: 'View goals',
+    of: (total: Value) => ` of ${total}`,
+    recordAndItShowsHere: 'Add an expense, income or transfer, and it will show up here.',
+  },
+});
 
 const LATEST = 10;
 
@@ -63,7 +153,7 @@ const LATEST = 10;
     <app-page-header [heading]="monthName()" [subtitle]="subtitle()">
       <div class="tools">
         <app-period-nav
-          unit="mes"
+          unit="month"
           [previous]="{ month: near(-1) }"
           [today]="{}"
           [next]="{ month: near(1) }"
@@ -77,8 +167,7 @@ const LATEST = 10;
       <app-figures [items]="figures()" />
       @if (cardNote()) {
         <p class="hint note">
-          Las compras con tarjeta no están aquí: serán un egreso cuando pagues la tarjeta. Las ves
-          en Cuentas, dentro de la tarjeta.
+          {{ t.cardPurchasesArentHereTheyll }}
         </p>
       }
       <div class="columns">
@@ -86,9 +175,9 @@ const LATEST = 10;
           <div class="side">
             @if (accounts().money.length > 0) {
               <section class="card" aria-labelledby="balances">
-                <h2 id="balances">Saldo por cuenta</h2>
+                <h2 id="balances">{{ t.balanceByAccount }}</h2>
                 @if (!isCurrent()) {
-                  <p class="hint">Lo que hay hoy, no al final de ese mes.</p>
+                  <p class="hint">{{ t.whatThereIsTodayNot }}</p>
                 }
                 <ul class="rows">
                   @for (account of accounts().money; track account.id) {
@@ -114,15 +203,15 @@ const LATEST = 10;
             }
             @if (pending().length > 0) {
               <section class="card" aria-labelledby="pending">
-                <h2 id="pending">Pendientes</h2>
-                <p class="hint">Aún no cambian tus saldos.</p>
+                <h2 id="pending">{{ t.pending }}</h2>
+                <p class="hint">{{ t.theyDontChangeYourBalances }}</p>
                 <app-transaction-list [items]="pending()" [catalog]="all.catalog" />
               </section>
             }
             @if (fixed().length > 0) {
               <section class="card" aria-labelledby="fixed">
-                <h2 id="fixed">Fijos que vienen</h2>
-                <p class="hint">Aún no cambian tus saldos.</p>
+                <h2 id="fixed">{{ t.upcomingRecurringItems }}</h2>
+                <p class="hint">{{ t.theyDontChangeYourBalances }}</p>
                 <ul class="rows">
                   @for (row of fixed(); track row.transaction.id) {
                     <li>
@@ -134,19 +223,19 @@ const LATEST = 10;
                         }
                         <p class="hint">{{ row.day }} · {{ row.detail }}</p>
                         @if (row.arriving) {
-                          <span class="tag">Se anota en un minuto</span>
+                          <span class="tag">{{ t.recordedInAMinute }}</span>
                         }
                       </div>
                       <strong [class]="row.tone">{{ row.amount }}</strong>
                     </li>
                   }
                 </ul>
-                <a class="link" routerLink="/recurring">Ver todos los fijos</a>
+                <a class="link" routerLink="/recurring">{{ t.viewAllRecurringItems }}</a>
               </section>
             }
             @if (due().length > 0) {
               <section class="card" aria-labelledby="due">
-                <h2 id="due">Cuotas por pagar</h2>
+                <h2 id="due">{{ t.installmentsDue }}</h2>
                 <ul class="rows">
                   @for (one of due(); track one.plan.id + one.installment.number) {
                     <li>
@@ -158,9 +247,14 @@ const LATEST = 10;
                           >{{ one.plan.description }}</a
                         >
                         <p class="hint">
-                          Cuota {{ one.installment.number }} de {{ one.plan.installmentsCount }} ·
-                          {{ one.overdue ? 'venció el' : 'vence el' }}
-                          {{ one.installment.dueDate | businessDate }}
+                          {{
+                            t.installmentOf(
+                              one.installment.number,
+                              one.plan.installmentsCount,
+                              one.overdue ? t.wasDueOn : t.dueOn,
+                              one.installment.dueDate | businessDate
+                            )
+                          }}
                         </p>
                       </div>
                       <strong>{{
@@ -177,8 +271,8 @@ const LATEST = 10;
         <div>
           @if (top().rows.length > 0) {
             <section class="card" aria-labelledby="categories">
-              <h2 id="categories">Gastos por categoría</h2>
-              <p class="hint">La barra más larga es en lo que más gastaste.</p>
+              <h2 id="categories">{{ t.expensesByCategory }}</h2>
+              <p class="hint">{{ t.theLongestBarIsWhat }}</p>
               <ul class="bars">
                 @for (row of top().rows; track $index) {
                   <li>
@@ -189,20 +283,20 @@ const LATEST = 10;
                 }
               </ul>
               @if (top().others > 0) {
-                <p class="hint">Y {{ top().others }} más, por {{ top().rest | money: base() }}.</p>
+                <p class="hint">{{ t.andMoreFor(top().others, top().rest | money: base()) }}</p>
               }
             </section>
           }
           @if (all.latest.length > 0) {
             <section class="card" aria-labelledby="latest">
-              <h2 id="latest">Últimos movimientos</h2>
+              <h2 id="latest">{{ t.latestTransactions }}</h2>
               <app-transaction-list [items]="all.latest" [catalog]="all.catalog" />
-              <a class="link" routerLink="/week" [queryParams]="weekParams()">Ver por semanas</a>
+              <a class="link" routerLink="/week" [queryParams]="weekParams()">{{ t.viewByWeek }}</a>
             </section>
           } @else {
             <app-empty-state
-              [heading]="'Sin movimientos en ' + monthName().toLowerCase()"
-              description="Anota un gasto, un ingreso o una transferencia y aparecerá aquí."
+              [heading]="t.noTransactionsIn + inSentence(monthName())"
+              [description]="t.recordAndItShowsHere"
             />
           }
         </div>
@@ -300,6 +394,8 @@ const LATEST = 10;
   `,
 })
 export class SummaryPage {
+  protected readonly t = TEXT;
+  protected readonly inSentence = inSentence;
   private readonly api = inject(Api);
   private readonly active = inject(ActiveWorkspace);
   private readonly router = inject(Router);
@@ -317,7 +413,7 @@ export class SummaryPage {
   protected readonly isCurrent = computed(() => this.shown() === this.thisMonth());
   protected readonly monthName = computed(() => formatDate(this.shown(), 'month'));
   protected readonly subtitle = computed(() =>
-    ['Resumen', this.active.workspace()?.name].filter(Boolean).join(' · '),
+    [TEXT.summary, this.active.workspace()?.name].filter(Boolean).join(' · '),
   );
   protected readonly near = (months: number) => addMonths(this.shown(), months);
   protected readonly weekParams = computed(() =>
@@ -432,37 +528,41 @@ export class SummaryPage {
     // Lo que hay es de hoy: solo se compara con lo gastado en el mes en curso
     const share = this.isCurrent() ? leftOver(total, expense) : undefined;
     const left: Figure = {
-      label: 'Te queda en total',
+      label: TEXT.totalLeft,
       tone: total < 0 ? 'expense' : 'income',
       ...(share
         ? {
-            value: `${share.left.toFixed(1)} %`,
+            value: `${share.left.toFixed(1)}${PERCENT}`,
             bar: {
               filled: share.spent,
               level: share.level,
-              label: `Gastaste ${money(expense)}${share.had > 0 ? ` de ${money(share.had)}` : ''} (${share.spent.toFixed(1)} %)`,
+              label: TEXT.youSpent(
+                money(expense),
+                share.had > 0 ? TEXT.of(money(share.had)) : '',
+                share.spent.toFixed(1),
+              ),
             },
             detail: money(total),
           }
         : { value: money(total) }),
       note:
         excluded.length > 0
-          ? 'Hoy. Falta sumar cuentas en otra moneda.'
-          : `Hoy, sumando todas tus cuentas${cards.length > 0 ? ', sin las tarjetas' : ''}.`,
+          ? TEXT.todayAccountsInAnotherCurrency
+          : TEXT.todayAddingUpAllYour(cards.length > 0 ? TEXT.withoutTheCards : ''),
     };
     return [
-      { label: 'Ingresos', value: money(income), tone: 'income' },
-      { label: 'Egresos', value: money(expense), tone: 'expense' },
+      { label: TEXT.income, value: money(income), tone: 'income' },
+      { label: TEXT.expenses, value: money(expense), tone: 'expense' },
       {
-        label: 'Balance del mes',
+        label: TEXT.balanceForTheMonth,
         value: money(net),
         tone: net < 0 ? 'expense' : undefined,
         note:
           net < 0
-            ? 'Gastaste más de lo que ingresó.'
+            ? TEXT.youSpentMoreThanCame
             : savingsRate === undefined
               ? undefined
-              : `Es el ${(savingsRate * 100).toFixed(1)} % de lo que ingresó.`,
+              : TEXT.thatsOfWhatCameIn((savingsRate * 100).toFixed(1)),
       },
       ...(own.length > 0 ? [left] : []),
       ...this.savedFigure(),
@@ -495,16 +595,16 @@ export class SummaryPage {
     const { amount, missing } = saved;
     return [
       {
-        label: this.isCurrent() ? 'Ahorrado este mes' : 'Ahorrado ese mes',
+        label: this.isCurrent() ? TEXT.savedThisMonth : TEXT.savedThatMonth,
         value: formatMoney(amount, this.base()),
         tone: amount < 0 ? 'expense' : 'income',
         note:
           missing.length > 0
-            ? `Falta sumar ${missing.join(' y ')}: no hay tipo de cambio.`
+            ? TEXT.isntIncludedTheresNoExchange(listed(missing))
             : amount < 0
-              ? 'Retiraste de tus metas más de lo que pusiste.'
-              : 'En tus metas. No es un gasto: sigue siendo tu dinero.',
-        action: { label: 'Ver metas', run: () => void this.router.navigate(['/goals']) },
+              ? TEXT.youWithdrewMoreFromYour
+              : TEXT.inYourGoalsItIsnt,
+        action: { label: TEXT.viewGoals, run: () => void this.router.navigate(['/goals']) },
       },
     ];
   }
