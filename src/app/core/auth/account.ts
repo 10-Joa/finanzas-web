@@ -9,9 +9,15 @@ import {
   logout,
   register,
   requestAccountDeletion,
+  updateAppearance,
   updateMe,
 } from '../../shared/api/functions';
-import { AccountDeletionRequest, LoginRequest, RegisterRequest } from '../../shared/api/models';
+import {
+  AccentColor,
+  AccountDeletionRequest,
+  LoginRequest,
+  RegisterRequest,
+} from '../../shared/api/models';
 import { ApiError, networkError } from '../http/api-error';
 import { NO_RENEWAL } from './auth.interceptor';
 import { Session } from './session';
@@ -48,6 +54,12 @@ export class Account {
   async rename(name: string): Promise<void> {
     const user = await firstValueFrom(this.api.invoke(updateMe, { body: { name } }));
     this.session.rename(user.name);
+  }
+
+  /** El color de la app, en todos sus equipos. */
+  async paint(accentColor: AccentColor): Promise<void> {
+    const user = await firstValueFrom(this.api.invoke(updateAppearance, { body: { accentColor } }));
+    this.session.paint(user.accentColor);
   }
 
   /** La primera vez el servidor cierra todas las sesiones, también esta. Después solo cambia lo elegido. */

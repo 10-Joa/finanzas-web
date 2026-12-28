@@ -1,0 +1,111 @@
+@use 'sass:list';
+
+// Los colores entre los que elige la persona (ADR 0024). De cada uno: el de los botones, uno más fuerte para textos, uno
+// suave para fondos y el de los bordes. `e2e/appearance.spec.ts` mide que todo se lea bien, en claro y en oscuro.
+$light: (
+  'GREEN': (
+    #0f7b5f,
+    #0b5f49,
+    #e4f2ec,
+    #b9d5ca,
+  ),
+  'TEAL': (
+    #0e7490,
+    #0a566b,
+    #e1f1f5,
+    #b3d4de,
+  ),
+  'BLUE': (
+    #1d5fc4,
+    #174c9c,
+    #e5eefb,
+    #b9cdee,
+  ),
+  'INDIGO': (
+    #4a4fc4,
+    #3a3e9e,
+    #ebecfa,
+    #c5c7ec,
+  ),
+  'PURPLE': (
+    #7b3fb5,
+    #613091,
+    #f3eafa,
+    #d7c2ea,
+  ),
+  'PINK': (
+    #b42d72,
+    #8f235a,
+    #fbe9f2,
+    #ebbfd4,
+  ),
+  'TERRACOTTA': (
+    #8f5a2b,
+    #704520,
+    #f7ece3,
+    #dfc6b1,
+  ),
+  'GRAPHITE': (
+    #47545f,
+    #36414a,
+    #eaedf0,
+    #c5ccd2,
+  ),
+);
+$dark: (
+  'GREEN': (
+    #4cc29a,
+    #7ad6b6,
+    #173a2f,
+    #2c5f4e,
+  ),
+  'TEAL': (
+    #4bb8d3,
+    #7fd0e4,
+    #14363f,
+    #2a5966,
+  ),
+  'BLUE': (
+    #6fa5f2,
+    #9cc1f7,
+    #1b3050,
+    #34527f,
+  ),
+  'INDIGO': (
+    #9196f0,
+    #b3b6f6,
+    #282a52,
+    #454983,
+  ),
+  'PURPLE': (
+    #b98ae6,
+    #d0afef,
+    #37264a,
+    #5c4079,
+  ),
+  'PINK': (
+    #ee86b5,
+    #f4abcb,
+    #47233a,
+    #753d58,
+  ),
+  'TERRACOTTA': (
+    #d9a273,
+    #e8c09c,
+    #40301f,
+    #69502f,
+  ),
+  'GRAPHITE': (
+    #a9b6c1,
+    #c7d0d8,
+    #2b343b,
+    #4c5963,
+  ),
+);
+
+@mixin tones($tones) {
+  --color-primary: #{list.nth($tones, 1)};
+  --color-primary-strong: #{list.nth($tones, 2)};
+  --color-primary-soft: #{list.nth($tones, 3)};
+  --color-primary-border: #{list.nth($tones, 4)};
+}

@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { Appearance } from './core/layout/appearance';
 import { LoadingBar } from './core/layout/loading-bar';
 import { Toast } from './shared/ui/toast';
 
@@ -8,4 +9,7 @@ import { Toast } from './shared/ui/toast';
   imports: [LoadingBar, RouterOutlet, Toast],
   template: '<app-loading-bar /><router-outlet /><app-toast />',
 })
-export class App {}
+export class App {
+  /** Se crea con la app: también viste las páginas de entrar. */
+  protected readonly appearance = inject(Appearance);
+}

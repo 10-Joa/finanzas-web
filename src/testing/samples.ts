@@ -22,6 +22,7 @@ export function aUser(changes: Partial<User> = {}): User {
     name: 'Ana',
     locale: 'es-PE',
     emailVerified: true,
+    accentColor: 'GREEN',
     ...changes,
   };
 }

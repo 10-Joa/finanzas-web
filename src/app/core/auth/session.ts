@@ -1,5 +1,5 @@
 import { DOCUMENT, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import { TokenResponse, User } from '../../shared/api/models';
+import { AccentColor, TokenResponse, User } from '../../shared/api/models';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { RefreshTokenStore } from './refresh-token-store';
 import { ClosedBy, SessionChannel } from './session-channel';
@@ -66,6 +66,10 @@ export class Session {
 
   rename(name: string): void {
     this.update({ name });
+  }
+
+  paint(accentColor: AccentColor): void {
+    this.update({ accentColor });
   }
 
   cancelDeletion(): void {
