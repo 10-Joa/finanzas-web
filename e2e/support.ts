@@ -7,6 +7,7 @@ export const PERSON = {
   name: 'Ana',
   locale: 'es-PE',
   emailVerified: true,
+  accentColor: 'GREEN',
 };
 export const WORKSPACE = {
   id: 'w-1',

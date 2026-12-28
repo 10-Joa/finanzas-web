@@ -55,6 +55,81 @@ test('avisa de lo que cambian los demás, lo enseña y deja de avisar', async ({
   await expect(dialog).toHaveCount(0);
 });
 
+test('avisa de los otros espacios propios, sin mezclarlos', async ({ page }) => {
+  const [home, shared, broken] = [
+    { ...WORKSPACE, id: 'w-2', name: 'Casa' },
+    { ...WORKSPACE, id: 'w-3', name: 'Oficina', role: 'EDITOR' },
+    { ...WORKSPACE, id: 'w-4', name: 'Viaje' },
+  ];
+  const items: Record<string, unknown[]> = { 'w-1': [], 'w-2': [change(1, 'Banco')] };
+  const asked = new Set<string>();
+  await signedIn(page, {
+    'GET /workspaces': ok([WORKSPACE, home, shared, broken]),
+    'GET /workspaces/w-2/members': ok([]),
+    'GET /audit-log': (route) => {
+      const id = route.request().headers()['x-workspace-id'];
+      asked.add(id);
+      return id in items
+        ? ok({ items: items[id] })(route)
+        : problem(500, 'INTERNAL_ERROR', 'Algo falló')(route);
+    },
+  });
+  const phone = (page.viewportSize()?.width ?? 0) < 768;
+  const more = page.getByRole('link', { name: /^Más/ });
+  const switcher = page.getByRole('button', { name: /^Espacio:/ }).filter({ visible: true });
+  const known = () => page.evaluate(() => localStorage.getItem('finanzas.news.p-1.w-2'));
+
+  // La primera vez, lo que ya estaba no es nuevo. Lo propio tampoco
+  await page.goto('/more');
+  await expect.poll(known).toBe('1');
+  await expect(switcher.first()).toHaveAccessibleName('Espacio: Mis finanzas. Cambiar');
+  items['w-2'] = [change(2, 'Mía', PERSON.id), ...items['w-2']];
+  const answered = page.waitForResponse(
+    (response) => response.request().headers()['x-workspace-id'] === 'w-2',
+  );
+  await page.reload();
+  await answered;
+  await expect(switcher.first()).toHaveAccessibleName('Espacio: Mis finanzas. Cambiar');
+
+  items['w-2'] = [change(3, 'Ahorro'), ...items['w-2']];
+  await page.reload();
+  await expect(switcher.first()).toHaveAccessibleName(/hay novedades en otro espacio/);
+  await expect(switcher.first().locator('.dot')).toBeVisible();
+  if (phone) await expect(more).toHaveAccessibleName(/con novedades/);
+  // La campana es solo de este espacio
+  await expect(page.getByRole('main').getByRole('button', { name: BELL })).toHaveAccessibleName(
+    'Novedades',
+  );
+  await expectSound(page);
+
+  await switcher.first().click();
+  const dialog = page.getByRole('dialog', { name: 'Tus espacios' });
+  await expect(dialog.getByText('Con novedades')).toHaveCount(1);
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Casa' })).toContainText(
+    'Con novedades',
+  );
+  await expectSound(page);
+
+  // Al mirarlas allí se deja de avisar también desde el primero
+  await dialog.getByRole('button', { name: 'Cambiar a Casa' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.goto('/more');
+  const bell = page.getByRole('main').getByRole('button', { name: BELL });
+  await expect(bell).toHaveAccessibleName(/1 sin ver/);
+  await bell.click();
+  await expect(page.getByText('Beto creó la cuenta «Ahorro»')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(bell).toHaveAccessibleName('Novedades');
+  await switcher.first().click();
+  await dialog.getByRole('button', { name: 'Cambiar a Mis finanzas' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(known).toBe('3');
+  await page.goto('/more');
+  await expect(switcher.first()).toHaveAccessibleName('Espacio: Mis finanzas. Cambiar');
+  // El que no es suyo no se pregunta: el servidor diría que no
+  expect([...asked].sort()).toEqual(['w-1', 'w-2', 'w-4']);
+});
+
 test('van por día, con su monto, y el historial siempre a mano', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-26T18:00:00Z'));
   const expense = {
