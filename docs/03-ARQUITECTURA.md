@@ -27,7 +27,7 @@ src/app
 | Datos de una página | `resource()` y `<app-load-state>`: cargando, error y reintentar |
 | Confirmar | `askToConfirm()`, para lo que no se puede deshacer y para eliminar un movimiento |
 | Avisos | `Toaster` si salió bien, con un botón si se puede deshacer. Un fallo se queda junto a lo que falló |
-| Colores y medidas | Solo variables de `styles/_tokens.scss` |
+| Colores y medidas | Solo variables de `styles/_tokens.scss`: un color escrito a mano no cambia en oscuro |
 | Botones y tarjetas | Clases `.btn`, `.btn-primary` y `.card` sobre elementos nativos |
 | Accesibilidad | Un `h1` por página, controles de 44 px o más, y nada que se distinga solo por el color |
 | Pruebas | `*.spec.ts` junto al código; `*.integration.spec.ts` contra el backend real; `e2e/` en el navegador |
@@ -275,7 +275,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 
 | Pieza | Qué hace |
 |---|---|
-| `News` | Los últimos cambios y cuántos hay sin ver (ADR 0019) |
+| `News` | Los últimos cambios y cuántos hay sin ver (ADR 0019). `elsewhere()`: los otros espacios propios con algo sin ver (ADR 0023) |
 | `NewsButton`, `NewsDialog` | La campana, en el menú y en «Más», y la lista |
 | `history.ts`, `historyNames()` | En `core/history`: cuentan un cambio con palabras. Los usa también la página del historial |
 
@@ -291,3 +291,15 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 
 - **El navegador no comprueba la copia:** solo reconoce que lo es. Que esté completa y sea válida lo decide el servidor (`BACKUP_INVALID`).
 - **Una tabla nueva en el backend** no cambia nada aquí. Para contarla en el resumen, se añade en `THINGS`.
+
+## 20. Apariencia
+
+| Pieza | Qué hace |
+|---|---|
+| `Appearance` (`core/layout`) | Pone `data-theme` y `data-color` en la página. El tema es de cada equipo; el color, de la cuenta |
+| `public/theme.js` | Lo mismo, antes de que la app arranque. **Usa las mismas claves:** si cambian, cambian en los dos |
+| `styles/_palette.scss` | Los cuatro tonos de cada color, en claro y en oscuro |
+| `AppearanceCard` | Elegirlos, en Ajustes |
+
+- **Un par nuevo de texto y fondo** se añade a `PAIRS` en `e2e/appearance.spec.ts`, que mide el contraste de los 16 juegos.
+- **Una página nueva** en `PAGES` (`e2e/layout.spec.ts`) se revisa sola en claro y en oscuro.

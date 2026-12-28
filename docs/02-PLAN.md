@@ -20,7 +20,8 @@
 | F10A | Eliminar mi cuenta o un espacio, y crear el primero | **Hecho** (`03-ARQUITECTURA.md`, sección 17, ADR 0017 a 0019) |
 | F10B | Iconos en el menú y botón para ocultarlo | **Hecho** (ADR 0020) |
 | F10C | Copia de seguridad de cada espacio | **Hecho** (ADR 0021 y 0022; backend, paso 28) |
-| F10D en adelante | Pulido y publicación, por partes | **Siguiente** |
+| F10D | Novedades de cada espacio, color de la app y modo oscuro | **Hecho** |
+| F10E en adelante | Pulido y publicación, por partes | **Siguiente** |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
 
@@ -90,13 +91,16 @@ Desde Ajustes se descarga un archivo por cada espacio propio y se vuelve a carga
 
 Incluye un arreglo de las cuotas (ADR 0022): ya no se pagan en Cuotas. Se elige cuáles entran al pagar la tarjeta en Cuentas, o se marcan a mano, sin otro movimiento.
 
-### F10D en adelante · Pulido y publicación
+### F10D · Novedades de cada espacio, color y modo oscuro (hecho)
+
+Un punto en los espacios propios que tienen cambios de otra persona sin ver (ADR 0023). En Ajustes, «Apariencia»: ocho colores, que se guardan en la cuenta, y claro, oscuro o como el equipo, que se guarda en cada equipo (ADR 0024). Sin diseño previo.
+
+### F10E en adelante · Pulido y publicación
 
 - Revisar el nombre «Espacio» con la persona (`01-CONTINUAR.md`, sección 5).
-- **Pedido por la persona y ya acordado, en este orden:**
-  1. **F10D · Color de la app y modo oscuro.** En Ajustes, una paleta de 6 a 8 colores ya probados (hoy es verde), sin selector libre: con uno cualquiera habría botones ilegibles. Además, claro, oscuro o como el equipo. El color se guarda en la cuenta, para verlo igual en todos los equipos: necesita un cambio aditivo en el backend. El rojo de eliminar y los colores de ingresos y egresos no cambian. Todo sale de `src/styles/_tokens.scss`, y cada color debe leerse bien en claro y en oscuro.
-  2. **F10E · Idioma.** Primero español e inglés, preparado para sumar otros. Al entrar, el del navegador; se cambia en Ajustes. Incluye los textos de la web, las fechas y los montos, y los mensajes y correos del backend. Lo que escribe la persona no se traduce. Antes hay que decidir el nombre «Espacio», para no traducirlo dos veces.
-- Modo oscuro (**por diseñar**; basta con redefinir `src/styles/_tokens.scss`), PWA instalable, cola sin conexión, revisión de accesibilidad con lector de pantalla, rendimiento, cabeceras de seguridad (CSP) y despliegue.
+- **Pedido por la persona y ya acordado:**
+  - **F10E · Idioma.** Primero español e inglés, preparado para sumar otros. Al entrar, el del navegador; se cambia en Ajustes. Incluye los textos de la web, las fechas y los montos, y los mensajes y correos del backend. Lo que escribe la persona no se traduce. Antes hay que decidir el nombre «Espacio», para no traducirlo dos veces.
+- PWA instalable, cola sin conexión, revisión de accesibilidad con lector de pantalla, rendimiento, cabeceras de seguridad (CSP) y despliegue.
 
 ## 3. Vocabulario de la interfaz
 
@@ -106,4 +110,3 @@ Espacio (no «workspace»), Proyectos (no «obras»), Dueño, Editor y Visualiza
 
 | Pantalla | Paso |
 |---|---|
-| Modo oscuro | F10 |
