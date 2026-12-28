@@ -10,7 +10,7 @@ import { PROJECT_STATUS } from './project';
     .IDEA,
     .CANCELLED {
       background: none;
-      box-shadow: inset 0 0 0 1px var(--color-field-border);
+      box-shadow: inset 0 0 0 1px var(--color-border);
       color: var(--color-text-muted);
     }
     .CANCELLED {

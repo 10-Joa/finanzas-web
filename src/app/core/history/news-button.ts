@@ -1,5 +1,6 @@
 import { Component, Injector, computed, inject } from '@angular/core';
 import { Icon } from '../../shared/ui/icon';
+import { NewVersion } from '../layout/new-version';
 import { News } from './news';
 import { Value, texts } from '../../shared/i18n/language';
 
@@ -122,6 +123,7 @@ const TEXT = texts({
 export class NewsButton {
   protected readonly t = TEXT;
   private readonly injector = inject(Injector);
+  private readonly version = inject(NewVersion);
   protected readonly news = inject(News);
   protected readonly count = computed(() => {
     const unseen = this.news.unseen();
@@ -129,11 +131,17 @@ export class NewsButton {
   });
 
   protected async open(): Promise<void> {
-    const [{ Dialog }, { NewsDialog }, { LOADING_DIALOG }] = await Promise.all([
-      import('@angular/cdk/dialog'),
-      import('./news-dialog'),
-      import('../../shared/ui/dialog-frame'),
-    ]);
+    const loaded = await this.version.load(() =>
+      Promise.all([
+        import('@angular/cdk/dialog'),
+        import('./news-dialog'),
+        import('../../shared/ui/dialog-frame'),
+      ]),
+    );
+    if (!loaded) {
+      return;
+    }
+    const [{ Dialog }, { NewsDialog }, { LOADING_DIALOG }] = loaded;
     this.injector.get(Dialog).open(NewsDialog, LOADING_DIALOG);
   }
 }

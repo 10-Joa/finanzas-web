@@ -167,8 +167,8 @@ export class StatementForm implements OnInit {
           ? { kind: 'order', message: TEXT.theDueDateCantBe }
           : undefined,
       );
-      optionalAmount(path.statementAmount);
-      optionalAmount(path.minimumPayment);
+      optionalAmount(path.statementAmount, () => this.card().currency);
+      optionalAmount(path.minimumPayment, () => this.card().currency);
     },
     send: (value) => this.save(value),
   });

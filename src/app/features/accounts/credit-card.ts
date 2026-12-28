@@ -2,11 +2,11 @@ import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../shared/format/money';
 import { AccountRow } from '../../core/accounts/overview';
+import { bankHost } from './bank-link';
 import { Value, texts } from '../../shared/i18n/language';
 
 const TEXT = texts({
   es: {
-    openTheBankFor: 'Abrir banco de ',
     anotherTab: ' (otra pestaña)',
     openBank: 'Abrir banco',
     payOne: 'Pagar ',
@@ -29,7 +29,6 @@ const TEXT = texts({
     day: (value: Value) => `día ${value}`,
   },
   en: {
-    openTheBankFor: 'Bank website for ',
     anotherTab: ' (opens in a new tab)',
     openBank: 'Bank website',
     payOne: 'Pay ',
@@ -61,14 +60,14 @@ const TEXT = texts({
     <header>
       <strong>{{ card().name }}</strong>
       <div class="buttons">
-        @if (card().paymentUrl; as url) {
+        @if (bank(); as host) {
           <a
             class="btn"
             target="_blank"
             rel="noopener noreferrer"
-            [href]="url"
-            [attr.aria-label]="t.openTheBankFor + card().name + t.anotherTab"
-            >{{ t.openBank }}</a
+            [href]="card().paymentUrl"
+            [attr.aria-label]="t.openBank + ' · ' + host + ', ' + card().name + t.anotherTab"
+            >{{ t.openBank }} · {{ host }}</a
           >
         }
         @if (editable()) {
@@ -192,6 +191,7 @@ const TEXT = texts({
 })
 export class CreditCard {
   protected readonly t = TEXT;
+  protected readonly bank = computed(() => bankHost(this.card().paymentUrl));
   readonly card = input.required<AccountRow>();
   readonly editable = input(false);
   readonly edit = output();

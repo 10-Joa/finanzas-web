@@ -12,6 +12,7 @@ import { TransactionList } from '../../core/transactions/transaction-list';
 import { SettleTitle } from '../../core/transactions/settle-title';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import {
   accountBalances,
@@ -24,6 +25,7 @@ import {
   listTransactions,
   monthlyReport,
 } from '../../shared/api/functions';
+import { Transaction } from '../../shared/api/models';
 import {
   addMonths,
   BusinessDatePipe,
@@ -31,11 +33,11 @@ import {
   inSentence,
   isDate,
   monthRange,
-  todayIn,
 } from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Figure, Figures } from '../../shared/ui/figures';
+import { ErrorMessage } from '../../shared/ui/error-message';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { PeriodNav } from '../../shared/ui/period-nav';
@@ -132,6 +134,7 @@ const TEXT = texts({
 });
 
 const LATEST = 10;
+const MOST_PLANNED = 2000;
 
 /** Un mes: totales, en qué se gastó, saldos de hoy, últimos movimientos y pendientes. */
 @Component({
@@ -139,6 +142,7 @@ const LATEST = 10;
   imports: [
     BusinessDatePipe,
     EmptyState,
+    ErrorMessage,
     Figures,
     LoadState,
     MoneyPipe,
@@ -165,13 +169,19 @@ const LATEST = 10;
     @if (data.hasValue()) {
       @let all = data.value();
       <app-figures [items]="figures()" />
+      @if (saved.error(); as failure) {
+        <app-error-message class="note" [error]="failure" />
+      }
       @if (cardNote()) {
         <p class="hint note">
           {{ t.cardPurchasesArentHereTheyll }}
         </p>
       }
       <div class="columns">
-        @if (accounts().money.length + pending().length + fixed().length + due().length > 0) {
+        @if (
+          accounts().money.length + pending().length + fixed().length + due().length > 0 ||
+          coming.error()
+        ) {
           <div class="side">
             @if (accounts().money.length > 0) {
               <section class="card" aria-labelledby="balances">
@@ -200,6 +210,9 @@ const LATEST = 10;
                   <p class="hint">{{ missing() }}</p>
                 }
               </section>
+            }
+            @if (coming.error()) {
+              <app-load-state [of]="coming" />
             }
             @if (pending().length > 0) {
               <section class="card" aria-labelledby="pending">
@@ -269,6 +282,9 @@ const LATEST = 10;
           </div>
         }
         <div>
+          @if (spending.error()) {
+            <app-load-state [of]="spending" />
+          }
           @if (top().rows.length > 0) {
             <section class="card" aria-labelledby="categories">
               <h2 id="categories">{{ t.expensesByCategory }}</h2>
@@ -287,13 +303,14 @@ const LATEST = 10;
               }
             </section>
           }
-          @if (all.latest.length > 0) {
+          <app-load-state [of]="latest" />
+          @if (recent().length > 0) {
             <section class="card" aria-labelledby="latest">
               <h2 id="latest">{{ t.latestTransactions }}</h2>
-              <app-transaction-list [items]="all.latest" [catalog]="all.catalog" />
+              <app-transaction-list [items]="recent()" [catalog]="all.catalog" />
               <a class="link" routerLink="/week" [queryParams]="weekParams()">{{ t.viewByWeek }}</a>
             </section>
-          } @else {
+          } @else if (latest.hasValue()) {
             <app-empty-state
               [heading]="t.noTransactionsIn + inSentence(monthName())"
               [description]="t.recordAndItShowsHere"
@@ -403,9 +420,8 @@ export class SummaryPage {
   readonly month = input<string>();
 
   protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
-  private readonly thisMonth = computed(() =>
-    todayIn(this.active.workspace()?.timezone ?? 'UTC').slice(0, 7),
-  );
+  private readonly today = inject(Today).date;
+  private readonly thisMonth = computed(() => this.today().slice(0, 7));
   private readonly shown = computed(() => {
     const wanted = this.month();
     return isDate(wanted, 'month') ? wanted : this.thisMonth();
@@ -420,67 +436,79 @@ export class SummaryPage {
     this.isCurrent() ? {} : { date: `${this.shown()}-01`, view: 'month' },
   );
 
+  private readonly period = computed(() => {
+    const id = this.active.id();
+    return id ? { id, month: this.shown(), current: this.isCurrent() } : undefined;
+  });
   protected readonly data = resource({
-    params: () => {
-      const id = this.active.id();
-      return id ? { id, month: this.shown(), current: this.isCurrent() } : undefined;
+    params: () => this.period(),
+    loader: async ({ params: { month } }) => {
+      const [catalog, balances, totals] = await Promise.all([
+        loadNames(this.api, this.active),
+        firstValueFrom(this.api.invoke(accountBalances)),
+        firstValueFrom(this.api.invoke(monthlyReport, monthRange(month))),
+      ]);
+      return { catalog, balances, month: totals.months.at(0) };
     },
+  });
+  // Lo demás va aparte: si una petición tarda o falla, los saldos y las cifras se ven igual
+  protected readonly spending = resource({
+    params: () => this.period(),
+    loader: async ({ params: { month } }) =>
+      (await firstValueFrom(this.api.invoke(byCategoryReport, monthRange(month)))).rows,
+  });
+  protected readonly latest = resource({
+    params: () => this.period(),
+    loader: async ({ params: { month } }) =>
+      (
+        await firstValueFrom(
+          // Se piden de más: las compras con tarjeta se ven en la tarjeta, y sin ellas quedarían pocos
+          this.api.invoke(listTransactions, {
+            ...monthRange(month),
+            status: 'POSTED',
+            limit: 100,
+          }),
+        )
+      ).items,
+  });
+  protected readonly coming = resource({
+    params: () => this.period(),
     loader: async ({ params: { month, current } }) => {
-      const range = monthRange(month);
-      const [catalog, balances, totals, categories, latest, pending, rules, plans, savings] =
-        await Promise.all([
-          loadNames(this.api, this.active),
-          firstValueFrom(this.api.invoke(accountBalances)),
-          firstValueFrom(this.api.invoke(monthlyReport, range)),
-          firstValueFrom(this.api.invoke(byCategoryReport, range)),
-          firstValueFrom(
-            this.api.invoke(listTransactions, { ...range, status: 'POSTED', limit: 100 }),
-          ),
-          // En el mes en curso salen todos: también lo atrasado y lo que vence después
-          firstValueFrom(
-            this.api.invoke(listTransactions, {
-              ...(current ? {} : range),
-              status: 'PLANNED',
-              limit: 200,
-            }),
-          ),
-          firstValueFrom(this.api.invoke(listRules)),
-          this.active.hasModule('INSTALLMENTS') ? firstValueFrom(this.api.invoke(listPlans)) : [],
-          this.active.hasModule('SAVINGS') ? this.savings(month) : undefined,
-        ]);
-      return {
-        catalog,
-        balances,
-        month: totals.months.at(0),
-        categories: categories.rows,
-        // Se piden de más: las compras con tarjeta se ven en la tarjeta, y sin ellas quedarían pocos
-        latest: latest.items
-          .filter(
-            (one) =>
-              !staysOnCard(one, catalog.accounts, this.active.workspace()?.cardAccountingMode),
-          )
-          .slice(0, LATEST),
-        pending: pending.items,
-        rules,
-        plans,
-        savings,
-      };
+      const [pending, rules, plans] = await Promise.all([
+        // En el mes en curso salen todos: también lo atrasado y lo que vence después
+        this.planned(current ? {} : monthRange(month)),
+        firstValueFrom(this.api.invoke(listRules)),
+        this.active.hasModule('INSTALLMENTS') ? firstValueFrom(this.api.invoke(listPlans)) : [],
+      ]);
+      return { pending, rules, plans };
     },
+  });
+  protected readonly saved = resource({
+    params: () => (this.active.hasModule('SAVINGS') ? this.period() : undefined),
+    loader: ({ params: { month } }) => this.savings(month),
+  });
+  protected readonly recent = computed(() => {
+    const mode = this.active.workspace()?.cardAccountingMode;
+    const accounts = this.data.hasValue() ? this.data.value().catalog.accounts : [];
+    return (this.latest.hasValue() ? this.latest.value() : [])
+      .filter((one) => !staysOnCard(one, accounts, mode))
+      .slice(0, LATEST);
   });
   /** Primero lo que vence antes; el servidor los da al revés. */
   protected readonly pending = computed(() =>
-    this.data.hasValue()
-      ? this.data.value().pending.toSorted((a, b) => a.date.localeCompare(b.date))
+    this.coming.hasValue()
+      ? this.coming.value().pending.toSorted((a, b) => a.date.localeCompare(b.date))
       : [],
   );
   /** Los fijos de ese mes que el servidor aún no anotó. */
   protected readonly fixed = computed(() => {
-    if (!this.data.hasValue()) {
+    if (!this.data.hasValue() || !this.coming.hasValue()) {
       return [];
     }
-    const { rules, catalog } = this.data.value();
+    const { catalog } = this.data.value();
+    const { rules } = this.coming.value();
     const { from, to } = monthRange(this.shown());
-    const today = todayIn(this.active.workspace()?.timezone ?? 'UTC');
+    const today = this.today();
     const range = { from: this.isCurrent() ? undefined : from, to, today };
     return upcoming(
       rules,
@@ -492,12 +520,13 @@ export class SummaryPage {
   });
   /** Las que vencen ese mes; en el mes en curso, también las atrasadas. */
   protected readonly due = computed(() => {
-    if (!this.data.hasValue()) {
+    if (!this.data.hasValue() || !this.coming.hasValue()) {
       return [];
     }
-    const { plans, catalog } = this.data.value();
+    const { catalog } = this.data.value();
+    const { plans } = this.coming.value();
     const { from, to } = monthRange(this.shown());
-    const today = todayIn(this.active.workspace()?.timezone ?? 'UTC');
+    const today = this.today();
     return dueUntil(plans, { from: this.isCurrent() ? undefined : from, to, today }).map((due) => ({
       ...due,
       currency:
@@ -518,7 +547,7 @@ export class SummaryPage {
       this.active.workspace()?.cardAccountingMode === 'ON_PAYMENT',
   );
   protected readonly top = computed(() =>
-    topCategories(this.data.hasValue() ? this.data.value().categories : []),
+    topCategories(this.spending.hasValue() ? this.spending.value() : []),
   );
   protected readonly figures = computed((): Figure[] => {
     const month = this.data.hasValue() ? this.data.value().month : undefined;
@@ -569,6 +598,19 @@ export class SummaryPage {
     ];
   });
 
+  /** Todos, de página en página: el servidor da primero los últimos, y los atrasados son los que más importan. */
+  private async planned(range: { from?: string; to?: string }): Promise<Transaction[]> {
+    const all: Transaction[] = [];
+    let cursor: string | undefined;
+    do {
+      const query = { ...range, status: 'PLANNED' as const, limit: 200, cursor };
+      const page = await firstValueFrom(this.api.invoke(listTransactions, query));
+      all.push(...page.items);
+      cursor = page.items.length > 0 ? page.nextCursor : undefined;
+    } while (cursor && all.length < MOST_PLANNED);
+    return all;
+  }
+
   /** Lo aportado a las metas ese mes. Sin metas no se muestra. */
   private async savings(month: string) {
     const [goals, rates] = await Promise.all([
@@ -588,7 +630,7 @@ export class SummaryPage {
   }
 
   private savedFigure(): Figure[] {
-    const saved = this.data.hasValue() ? this.data.value().savings : undefined;
+    const saved = this.saved.hasValue() ? this.saved.value() : undefined;
     if (!saved) {
       return [];
     }
@@ -610,7 +652,12 @@ export class SummaryPage {
   }
 
   constructor() {
-    inject(Transactions).onChange(() => this.data.reload());
-    reloadWhileArriving(this.fixed, () => this.data.reload());
+    const reload = () => {
+      for (const one of [this.data, this.spending, this.latest, this.coming, this.saved]) {
+        one.reload();
+      }
+    };
+    inject(Transactions).onChange(reload);
+    reloadWhileArriving(this.fixed, reload);
   }
 }

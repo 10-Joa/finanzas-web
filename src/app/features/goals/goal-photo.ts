@@ -53,12 +53,13 @@ export class GoalPhoto {
   protected readonly photo = resource({
     // Cambia con cada foto: así se pide de nuevo solo si hay otra
     params: () => this.goal().coverUrl,
-    loader: async () => {
+    loader: async ({ abortSignal }) => {
       const context = new HttpContext().set(SILENT, true);
       const goalId = this.goal().id;
-      return URL.createObjectURL(
-        await firstValueFrom(this.api.invoke(getGoalCover$Jpeg, { goalId }, context)),
-      );
+      const file = await firstValueFrom(this.api.invoke(getGoalCover$Jpeg, { goalId }, context));
+      // Ya nadie la va a mostrar, así que tampoco a soltar
+      abortSignal.throwIfAborted();
+      return URL.createObjectURL(file);
     },
   });
   protected readonly url = computed(() => (this.photo.hasValue() ? this.photo.value() : undefined));

@@ -1,7 +1,7 @@
 import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Component, inject, signal } from '@angular/core';
 import { PLAIN_DIALOG, DialogFrame } from './dialog-frame';
-import { DisplayableError, ErrorMessage } from './error-message';
+import { DisplayableError, ErrorMessage, isDisplayable } from './error-message';
 import { texts } from '../i18n/language';
 
 const TEXT = texts({
@@ -87,7 +87,8 @@ export class ConfirmDialog {
       await this.data.run();
       this.dialog.close();
     } catch (error) {
-      this.error.set(error as Error);
+      if (!isDisplayable(error)) throw error;
+      this.error.set(error);
     } finally {
       this.busy.set(false);
     }

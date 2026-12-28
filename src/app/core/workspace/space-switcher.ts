@@ -3,6 +3,7 @@ import { Icon } from '../../shared/ui/icon';
 import { News } from '../history/news';
 import { ActiveWorkspace } from './active-workspace';
 import { texts } from '../../shared/i18n/language';
+import { NewVersion } from '../layout/new-version';
 
 const TEXT = texts({
   es: {
@@ -92,17 +93,24 @@ const TEXT = texts({
 export class SpaceSwitcher {
   protected readonly t = TEXT;
   private readonly injector = inject(Injector);
+  private readonly version = inject(NewVersion);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly news = inject(News);
 
   /** Se descarga al usarlo: los diálogos no hacen falta para abrir la app. */
   protected async open(): Promise<void> {
     this.news.refresh();
-    const [{ Dialog }, { SpacesDialog }, { PLAIN_DIALOG }] = await Promise.all([
-      import('@angular/cdk/dialog'),
-      import('./spaces-dialog'),
-      import('../../shared/ui/dialog-frame'),
-    ]);
+    const loaded = await this.version.load(() =>
+      Promise.all([
+        import('@angular/cdk/dialog'),
+        import('./spaces-dialog'),
+        import('../../shared/ui/dialog-frame'),
+      ]),
+    );
+    if (!loaded) {
+      return;
+    }
+    const [{ Dialog }, { SpacesDialog }, { PLAIN_DIALOG }] = loaded;
     this.injector.get(Dialog).open(SpacesDialog, PLAIN_DIALOG);
   }
 }

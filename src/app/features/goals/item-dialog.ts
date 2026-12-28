@@ -148,7 +148,7 @@ export class ItemDialog {
     rules: (path) => {
       required(path.name, { message: TEXT.enterWhatItWillGo });
       maxLength(path.name, 120, { message: TEXT.useUpTo120Characters });
-      positiveAmount(path.amount);
+      positiveAmount(path.amount, () => this.goal.currency);
     },
     send: () => this.save(),
   });

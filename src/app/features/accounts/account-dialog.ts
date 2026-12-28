@@ -14,6 +14,7 @@ import { optionalAmount } from '../../core/forms/amount-rules';
 import { apiForm } from '../../core/forms/api-form';
 import { ApiError } from '../../core/http/api-error';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { bankHost } from './bank-link';
 import { Api } from '../../shared/api/api';
 import {
   accountBalances,
@@ -50,6 +51,7 @@ const TEXT = texts({
     currency: 'Moneda',
     limitOptional: 'Límite (opcional)',
     bankLinkOptional: 'Enlace al banco (opcional)',
+    itMustStartWithHttps: 'Debe ser una dirección que empiece por https://',
     closingDayOptional: 'Día de corte (opcional)',
     dueDayOptional: 'Día de pago (opcional)',
     theseAreTheUsualClosing:
@@ -94,6 +96,7 @@ const TEXT = texts({
     currency: 'Currency',
     limitOptional: 'Credit limit (optional)',
     bankLinkOptional: 'Bank website (optional)',
+    itMustStartWithHttps: 'Enter an address that starts with https://',
     closingDayOptional: 'Closing day (optional)',
     dueDayOptional: 'Due day (optional)',
     theseAreTheUsualClosing:
@@ -349,14 +352,19 @@ export class AccountDialog {
               ? { kind: 'maxLength', message: TEXT.useUpTo40Characters }
               : undefined,
       );
-      optionalAmount(path.balance, this.initial.balance);
+      optionalAmount(path.balance, () => this.form.model().currency, this.initial.balance);
       // Vacío no es cero: al editar dejaría la cuenta sin dinero
       validate(path.balance, ({ value }) =>
         this.account && !value().trim()
           ? { kind: 'required', message: TEXT.enterHowMuchThereIs }
           : undefined,
       );
-      optionalAmount(path.limit);
+      optionalAmount(path.limit, () => this.form.model().currency);
+      validate(path.paymentUrl, ({ value }) =>
+        value().trim() && bankHost(value().trim()) === null
+          ? { kind: 'https', message: TEXT.itMustStartWithHttps }
+          : undefined,
+      );
       dayOfMonth(path.closingDay);
       dayOfMonth(path.dueDay);
     },

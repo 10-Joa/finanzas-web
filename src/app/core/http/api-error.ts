@@ -25,6 +25,9 @@ export const NETWORK_ERROR = 'NETWORK_ERROR';
 /** Código propio del frontend: respondió algo que no es el API (por ejemplo, el proxy). */
 export const UNKNOWN_ERROR = 'UNKNOWN_ERROR';
 
+/** 503 del servidor: está ocupado y dice cuándo volver a intentar. */
+const SERVICE_BUSY = 'SERVICE_BUSY';
+
 /** Único error que ven las pantallas. `message` ya se puede mostrar a la persona. */
 export class ApiError extends Error {
   override readonly name = 'ApiError';
@@ -69,8 +72,8 @@ export async function toApiError(
   const requestId =
     problem?.requestId ?? response.headers.get('X-Request-Id') ?? sentRequestId ?? null;
   // En un 500 el detalle del servidor ya repite el código de soporte: aquí se muestra aparte
-  const message =
-    response.status < 500 && problem?.detail ? problem.detail : TEXT.somethingWentWrongOnThe;
+  const explained = response.status < 500 || problem?.code === SERVICE_BUSY;
+  const message = explained && problem?.detail ? problem.detail : TEXT.somethingWentWrongOnThe;
   return new ApiError(
     message,
     response.status,
@@ -107,6 +110,14 @@ function fieldErrors(problem: Problem | null): FieldError[] {
 
 function seconds(value: string | null): number | null {
   return value !== null && /^\d+$/.test(value) ? Number(value) : null;
+}
+
+/** No se sabe si el servidor llegó a hacerlo: se cortó la red, o respondió el proxy y no el API. */
+export function mayHaveArrived(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === 0 || (error.status >= 502 && error.code !== SERVICE_BUSY))
+  );
 }
 
 /** El código de soporte solo ayuda si falló el servidor; en «contraseña incorrecta» sería ruido. */

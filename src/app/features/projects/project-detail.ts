@@ -22,6 +22,7 @@ import { describe } from '../../core/transactions/describe';
 import { SettleTitle } from '../../core/transactions/settle-title';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import {
   deleteArea,
@@ -38,7 +39,6 @@ import {
   ProjectSummary,
   Transaction,
 } from '../../shared/api/models';
-import { todayIn } from '../../shared/format/dates';
 import { formatMoney } from '../../shared/format/money';
 import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { PLAIN_DIALOG, openForm } from '../../shared/ui/dialog-frame';
@@ -284,6 +284,7 @@ export class ProjectDetail {
   protected readonly dayFirst = (day: string) =>
     LANGUAGE === 'en' ? day.split(' ').reverse() : day.split(' ');
   private readonly api = inject(Api);
+  private readonly date = inject(Today).date;
   private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
   private readonly toaster = inject(Toaster);
@@ -407,9 +408,7 @@ export class ProjectDetail {
   });
 
   /** Terminado o cancelado, el plazo ya no corre. */
-  private readonly today = computed(() =>
-    this.closed() ? undefined : todayIn(this.active.workspace()?.timezone ?? 'UTC'),
-  );
+  private readonly today = computed(() => (this.closed() ? undefined : this.date()));
 
   private duration(weeks: number | undefined): Figure[] {
     const [range, today] = [rangeOf(this.summary()), this.today()];

@@ -14,10 +14,17 @@ import {
   updateSettings,
 } from '../../shared/api/functions';
 import { RestoreBackup$Params } from '../../shared/api/fn/backups/restore-backup';
-import { Member, Workspace, WorkspaceCreate, WorkspaceSettings } from '../../shared/api/models';
+import {
+  Member,
+  RestoredWorkspace,
+  Workspace,
+  WorkspaceCreate,
+  WorkspaceSettings,
+} from '../../shared/api/models';
 import { Toaster } from '../../shared/ui/toast';
 import { Session } from '../auth/session';
 import { ApiError } from '../http/api-error';
+import { Once } from '../http/once';
 import { ActiveWorkspace } from './active-workspace';
 import { Value, texts } from '../../shared/i18n/language';
 
@@ -47,6 +54,16 @@ export class Workspaces {
   private readonly router = inject(Router);
   private readonly toaster = inject(Toaster);
   private refreshing: Promise<void> | null = null;
+  /** Una copia grande puede terminar de cargarse aunque la red se corte antes de saberlo. */
+  private readonly creating = this.once<Workspace>();
+  private readonly restoring = this.once<RestoredWorkspace>();
+
+  private once<T extends { id: string; name: string; role?: string }>() {
+    return new Once<T | Workspace>(
+      () => this.active.all(),
+      () => firstValueFrom(this.api.invoke(listWorkspaces)),
+    );
+  }
 
   /** Cambia de espacio. Va al Resumen: la página abierta puede ser de algo que el otro espacio no tiene. */
   async open(workspace: Workspace): Promise<void> {
@@ -55,7 +72,12 @@ export class Workspaces {
   }
 
   async add(workspace: WorkspaceCreate): Promise<void> {
-    this.active.select(await firstValueFrom(this.api.invoke(createWorkspace, { body: workspace })));
+    this.active.select(
+      await this.creating.create(
+        () => firstValueFrom(this.api.invoke(createWorkspace, { body: workspace })),
+        ({ name, role }) => role === 'OWNER' && name === workspace.name,
+      ),
+    );
   }
 
   /** El espacio nuevo empieza por elegir sus categorías. */
@@ -112,7 +134,11 @@ export class Workspaces {
 
   /** Crea un espacio con lo que trae la copia y pasa a trabajar en él. */
   async restore(body: RestoreBackup$Params['body']): Promise<void> {
-    const { id, name } = await firstValueFrom(this.api.invoke(restoreBackup, { body }));
+    // El nombre lo pone el servidor: si se cortó la red, vale cualquiera suyo que antes no estuviera
+    const { id, name } = await this.restoring.create(
+      () => firstValueFrom(this.api.invoke(restoreBackup, { body })),
+      (one) => 'role' in one && one.role === 'OWNER',
+    );
     // La copia ya se cargó: aunque falle leer la lista, no se debe ofrecer cargarla otra vez
     await this.refresh();
     const loaded = this.active.all().find((space) => space.id === id);

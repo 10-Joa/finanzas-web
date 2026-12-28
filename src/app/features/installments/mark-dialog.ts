@@ -114,7 +114,7 @@ export class MarkDialog {
 
   protected readonly form = apiForm({
     initial: { actualAmount: amountText(this.installment.estimatedAmount, this.data.currency) },
-    rules: (path) => positiveAmount(path.actualAmount),
+    rules: (path) => positiveAmount(path.actualAmount, () => this.data.currency),
     fieldOfCode: { AMOUNT_MUST_BE_POSITIVE: 'actualAmount' },
     send: () => this.save(),
   });

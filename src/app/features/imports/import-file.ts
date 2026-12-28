@@ -78,7 +78,9 @@ export function previewRows({ rows }: ImportPreview): PreviewRow[] {
   });
 }
 
-const quoted = (text: string) => (/[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+/** Una hoja de cálculo tomaría por fórmula el nombre que empieza así. El servidor quita el apóstrofo al importar. */
+const plain = (text: string) => (/^[=+\-@\t\r]/.test(text) ? `'${text}` : text);
+const quoted = (text: string) => (/[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
 
 /** Un ejemplo para llenar, en el idioma de la app (el servidor entiende los dos), con una cuenta y categorías que ya existen: descargado y subido tal cual, se entiende. */
 export function templateCsv(
@@ -94,6 +96,6 @@ export function templateCsv(
     [today, TEXT.expense, '35.50', account, named('EXPENSE', TEXT.food), TEXT.expenseExample],
     [today, TEXT.income, '1500.00', account, named('INCOME', TEXT.salary), TEXT.incomeExample],
   ]
-    .map((row) => `${row.map(quoted).join(',')}\r\n`)
+    .map((row) => `${row.map((text) => quoted(plain(text))).join(',')}\r\n`)
     .join('');
 }

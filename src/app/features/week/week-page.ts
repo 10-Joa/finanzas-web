@@ -9,6 +9,7 @@ import { NewTransactionButton } from '../../core/transactions/new-transaction-bu
 import { Settle, settleHint } from '../../core/transactions/settle';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import { listRules, weeklyReport } from '../../shared/api/functions';
 import {
@@ -18,7 +19,6 @@ import {
   formatWeek,
   isDate,
   startOfWeek,
-  todayIn,
 } from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { Figure, Figures } from '../../shared/ui/figures';
@@ -252,7 +252,7 @@ export class WeekPage {
   protected readonly weekName = formatWeek;
   protected readonly byMonth = computed(() => this.view() === 'month');
   protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
-  protected readonly today = computed(() => todayIn(this.active.workspace()?.timezone ?? 'UTC'));
+  protected readonly today = inject(Today).date;
   protected readonly day = computed(() => {
     const wanted = this.date();
     return isDate(wanted) ? wanted : this.today();

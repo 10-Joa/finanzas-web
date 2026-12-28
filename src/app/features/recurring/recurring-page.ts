@@ -7,10 +7,11 @@ import { loadCatalog } from '../../core/transactions/catalog';
 import { Settle } from '../../core/transactions/settle';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import { deleteRule, listRules, updateRule } from '../../shared/api/functions';
 import { RecurringRule } from '../../shared/api/models';
-import { formatDate, todayIn } from '../../shared/format/dates';
+import { formatDate } from '../../shared/format/dates';
 import { formatMoney } from '../../shared/format/money';
 import { totals } from '../../shared/format/totals';
 import { askToConfirm } from '../../shared/ui/confirm-dialog';
@@ -242,6 +243,7 @@ const TEXT = texts({
 export class RecurringPage {
   protected readonly t = TEXT;
   private readonly api = inject(Api);
+  private readonly date = inject(Today).date;
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -335,7 +337,7 @@ export class RecurringPage {
     const currency = this.currencyOf(rule);
     const category = catalog?.categories.find(({ id }) => id === rule.categoryId)?.name;
     const how = rule.isEstimated ? TEXT.staysPending : TEXT.recordedAutomatically;
-    const today = todayIn(this.active.workspace()?.timezone ?? 'UTC');
+    const today = this.date();
     // Solo el de este mes: justo después de marcarlo, el siguiente invitaría a marcarlo otra vez
     const early =
       catalog && rule.nextRun?.slice(0, 7) === today.slice(0, 7)

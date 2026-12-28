@@ -3,6 +3,8 @@ import { readStored, writeStored } from '../storage/browser-storage';
 
 const VERIFICATION = 'finanzas.verification';
 const INVITATION = 'finanzas.invitation';
+/** En un equipo compartido no debe quedar para siempre. El enlace del correo sigue sirviendo. */
+const INVITATION_MS = 24 * 60 * 60 * 1000;
 
 export interface PendingInvitation {
   token: string;
@@ -44,15 +46,27 @@ export class LinkTokens {
   }
 
   keepInvitation(invitation: PendingInvitation | null): void {
-    writeStored('local', INVITATION, invitation && JSON.stringify(invitation));
+    writeStored(
+      'local',
+      INVITATION,
+      invitation && JSON.stringify({ ...invitation, until: Date.now() + INVITATION_MS }),
+    );
     this.pending.set(invitation);
   }
 }
 
 function readInvitation(): PendingInvitation | null {
   try {
-    const saved = JSON.parse(readStored('local', INVITATION) ?? 'null') as PendingInvitation | null;
-    return typeof saved?.token === 'string' ? { token: saved.token, accept: saved.accept } : null;
+    const saved = JSON.parse(readStored('local', INVITATION) ?? 'null') as
+      (PendingInvitation & { until?: number }) | null;
+    if (typeof saved?.token !== 'string') {
+      return null;
+    }
+    if ((saved.until ?? 0) < Date.now()) {
+      writeStored('local', INVITATION, null);
+      return null;
+    }
+    return { token: saved.token, accept: saved.accept };
   } catch {
     return null;
   }
