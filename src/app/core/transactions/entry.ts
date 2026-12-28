@@ -180,6 +180,19 @@ export function looksSame(a: Known, b: Known): boolean {
   );
 }
 
+/** Si el movimiento ya tiene todo lo que se envió. Lo que uno omite y el otro trae vacío cuenta como igual. */
+export function toldBy(saved: Transaction, body: TransactionInput): boolean {
+  const { type, amount, date, accountId, toAccountId, toAmount, categoryId, projectId } = body;
+  const sent = { type, amount, date, accountId, toAccountId, toAmount, categoryId, projectId };
+  return (
+    Object.entries(sent).every(
+      ([key, value]) => (saved[key as keyof typeof sent] ?? null) === (value ?? null),
+    ) &&
+    (saved.note ?? '') === (body.note ?? '') &&
+    saved.status === (body.status ?? 'POSTED')
+  );
+}
+
 /**
  * Una clave por movimiento que se intenta guardar. Si la red falla no se sabe si llegó: el mismo cuerpo lleva la misma
  * clave y el servidor no lo registra dos veces. Si cambió algo, es otro movimiento y lleva otra.

@@ -233,7 +233,7 @@ export class PaymentDialog {
       note: '',
     },
     rules: (path) => {
-      positiveAmount(path.amount);
+      positiveAmount(path.amount, () => this.paying.currency());
       validate(path.amount, () => {
         const { amount, accountId } = this.form.model();
         const { catalog } = this.data;
@@ -348,25 +348,27 @@ export class PaymentDialog {
   private async save(): Promise<void> {
     const { amount, date, accountId, note, projectItemId, exchangeRate } = this.form.model();
     const rate = this.paying.asksRate() ? parseRate(exchangeRate) : null;
-    if (rate) {
-      // El contrato no lo pide aquí: el servidor usa el último guardado
-      const known = { fromCurrency: this.paying.currency(), toCurrency: this.base, date, rate };
-      await rememberRate(this.api, this.data.catalog.rates, known, this.today);
-    }
     const body = {
       amount: parseAmount(amount) ?? 0,
       date,
       accountId,
       projectItemId: projectItemId || undefined,
       note: note.trim() || undefined,
+      exchangeRate: rate ?? undefined,
     };
-    await firstValueFrom(
-      this.api.invoke(createPayment, {
-        projectId: this.data.summary.project.id,
-        'Idempotency-Key': this.attempt.keyFor(body),
-        body,
-      }),
+    await this.transactions.creating(
+      firstValueFrom(
+        this.api.invoke(createPayment, {
+          projectId: this.data.summary.project.id,
+          'Idempotency-Key': this.attempt.keyFor(body),
+          body,
+        }),
+      ),
     );
+    if (rate) {
+      const known = { fromCurrency: this.paying.currency(), toCurrency: this.base, date, rate };
+      await rememberRate(this.api, this.data.catalog.rates, known, this.today);
+    }
     this.toaster.show(TEXT.paymentSaved);
     this.transactions.notify();
     this.dialog.close(true);

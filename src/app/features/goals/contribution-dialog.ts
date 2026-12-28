@@ -296,7 +296,7 @@ export class ContributionDialog {
       note: this.original?.note ?? '',
     },
     rules: (path) => {
-      positiveAmount(path.amount);
+      positiveAmount(path.amount, () => this.goal.currency);
       validate(path.amount, () => this.amountProblem());
       required(path.date, { message: TEXT.chooseTheDate });
       validate(path.date, ({ value }) =>
@@ -461,34 +461,36 @@ export class ContributionDialog {
       note: note.trim() || undefined,
     };
     if (this.moves()) {
-      const [exchange, typed] = [this.change.asked(), parseRate(exchangeRate)];
-      if (exchange?.to === this.base && typed) {
-        const known = { fromCurrency: exchange.from, toCurrency: exchange.to, date, rate: typed };
-        await rememberRate(this.api, this.data.catalog.rates, known, this.today);
-      }
       Object.assign(body, {
         fromAccountId,
         toAccountId,
         exchangeRate: this.change.converts() ? (this.change.rate() ?? undefined) : undefined,
       });
     }
-    // Se retira para usarlo: que baje de su monto no quita que se logró
+    await this.transactions.creating(
+      firstValueFrom(
+        this.api.invoke(addContribution, {
+          goalId,
+          'Idempotency-Key': this.attempt.keyFor(body),
+          body,
+        }),
+      ),
+    );
+    // Se retira para usarlo: que baje de su monto no quita que se logró. Después del retiro: si este falla, nada cambió
     if (this.withdraw && !original && statusOf(goal) === 'ACHIEVED' && goal.status !== 'ACHIEVED') {
       const achieved = toInput(goal, { status: 'ACHIEVED' });
       await firstValueFrom(this.api.invoke(updateGoal, { goalId, body: achieved }));
     }
-    await firstValueFrom(
-      this.api.invoke(addContribution, {
-        goalId,
-        'Idempotency-Key': this.attempt.keyFor(body),
-        body,
-      }),
-    );
     if (original) {
       // Un apunte no se edita: se pone el nuevo y se quita el anterior. Si falla aquí, al repetir no se duplica
       await firstValueFrom(
         this.api.invoke(deleteContribution, { goalId, contributionId: original.id }),
       );
+    }
+    const [exchange, typed] = [this.change.asked(), parseRate(exchangeRate)];
+    if (this.moves() && exchange?.to === this.base && typed) {
+      const known = { fromCurrency: exchange.from, toCurrency: exchange.to, date, rate: typed };
+      await rememberRate(this.api, this.data.catalog.rates, known, this.today);
     }
     const { reached } = after(goal, this.signed(amount));
     this.toaster.show(

@@ -68,4 +68,9 @@ export interface TransactionInput {
    * INCOME (ingreso), EXPENSE (egreso) o TRANSFER (entre cuentas propias).
    */
   type: TxType;
+
+  /**
+   * Solo al editar, y opcional. La `version` que tenía el movimiento al abrirlo; si ya no es esa, 409 `TRANSACTION_CHANGED`.
+   */
+  version?: number;
 }

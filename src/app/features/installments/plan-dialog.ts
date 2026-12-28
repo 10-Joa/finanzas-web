@@ -317,13 +317,13 @@ export class PlanDialog {
     rules: (path) => {
       required(path.description, { message: TEXT.enterWhatYouBought });
       maxLength(path.description, 120, { message: TEXT.useUpTo120Characters });
-      positiveAmount(path.principalAmount);
+      positiveAmount(path.principalAmount, () => this.currency());
       validate(path.installmentsCount, ({ value }) =>
         countOf(value()) >= 1 && countOf(value()) <= MAX_COUNT
           ? undefined
           : { kind: 'count', message: TEXT.enterANumberFrom1(MAX_COUNT) },
       );
-      optionalAmount(path.estimatedInstallment);
+      optionalAmount(path.estimatedInstallment, () => this.currency());
       validate(path.estimatedInstallment, ({ value, valueOf }) => {
         if (valueOf(path.interest) === 'NONE') {
           return undefined;
@@ -459,24 +459,25 @@ export class PlanDialog {
       this.categories.update((all) => [...all.filter(({ id }) => id !== chosen.id), chosen]);
       this.form.model.update((value) => ({ ...value, categoryId: chosen.id, categoryName: '' }));
     }
-    const value = this.form.model();
-    const rate = parseRate(value.exchangeRate);
-    if (this.asksRate() && rate) {
-      // El contrato no lo pide al crear el plan: el servidor usa el último guardado
+    const { purchaseDate, exchangeRate } = this.form.model();
+    const rate = this.asksRate() ? parseRate(exchangeRate) : null;
+    const body = { ...this.body(), exchangeRate: rate ?? undefined };
+    const plan = await this.transactions.creating(
+      this.once.create(
+        () => firstValueFrom(this.api.invoke(createPlan, { body })),
+        (one) =>
+          one.description === body.description &&
+          one.cardAccountId === body.cardAccountId &&
+          one.principalAmount === body.principalAmount &&
+          one.installmentsCount === body.installmentsCount &&
+          one.firstDueDate === body.firstDueDate,
+      ),
+    );
+    if (rate) {
       const known = { fromCurrency: this.currency(), toCurrency: this.base, rate };
       const { rates } = this.data.catalog;
-      await rememberRate(this.api, rates, { ...known, date: value.purchaseDate }, this.today);
+      await rememberRate(this.api, rates, { ...known, date: purchaseDate }, this.today);
     }
-    const body = this.body();
-    const plan = await this.once.create(
-      () => firstValueFrom(this.api.invoke(createPlan, { body })),
-      (one) =>
-        one.description === body.description &&
-        one.cardAccountId === body.cardAccountId &&
-        one.principalAmount === body.principalAmount &&
-        one.installmentsCount === body.installmentsCount &&
-        one.firstDueDate === body.firstDueDate,
-    );
     this.toaster.show(TEXT.planCreated);
     this.transactions.notify();
     this.dialog.close(plan);

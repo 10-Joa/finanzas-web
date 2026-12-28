@@ -220,7 +220,7 @@ export class ScheduleDialog {
       exchangeRate: '',
     },
     rules: (path) => {
-      positiveAmount(path.amount);
+      positiveAmount(path.amount, () => this.paying.currency());
       validate(path.count, ({ value }) => {
         const count = Number(value());
         return Number.isInteger(count) && count >= 1 && count <= MAX
@@ -310,23 +310,30 @@ export class ScheduleDialog {
     const { accountId, projectItemId, exchangeRate } = this.form.model();
     const rate = this.paying.asksRate() ? parseRate(exchangeRate) : null;
     const payments = this.payments();
+    const { projectId } = this;
+    const body = {
+      accountId,
+      payments,
+      projectItemId: projectItemId || undefined,
+      exchangeRate: rate ?? undefined,
+    };
+    // Se guardan todos o ninguno: con encontrar el primero basta
+    await this.transactions.creating(
+      this.once.create(
+        async () =>
+          (await firstValueFrom(this.api.invoke(createPaymentPlan, { projectId, body })))[0],
+        (one) =>
+          one.amount === payments[0].amount &&
+          one.date === payments[0].date &&
+          one.accountId === accountId &&
+          one.projectItemId === body.projectItemId,
+      ),
+    );
     if (rate) {
       const date = payments[0].date < this.today ? payments[0].date : this.today;
       const known = { fromCurrency: this.paying.currency(), toCurrency: this.base, date, rate };
       await rememberRate(this.api, this.data.catalog.rates, known, this.today);
     }
-    const { projectId } = this;
-    const body = { accountId, payments, projectItemId: projectItemId || undefined };
-    // Se guardan todos o ninguno: con encontrar el primero basta
-    await this.once.create(
-      async () =>
-        (await firstValueFrom(this.api.invoke(createPaymentPlan, { projectId, body })))[0],
-      (one) =>
-        one.amount === payments[0].amount &&
-        one.date === payments[0].date &&
-        one.accountId === accountId &&
-        one.projectItemId === body.projectItemId,
-    );
     this.toaster.show(payments.length === 1 ? TEXT.paymentScheduled : TEXT.paymentsScheduled);
     this.transactions.notify();
     this.dialog.close(true);

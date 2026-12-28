@@ -34,6 +34,11 @@ export interface InstallmentPlanInput {
   estimatedInstallment?: number;
 
   /**
+   * Unidades de moneda base por 1 unidad de la moneda de la cuenta (3.74 = 3.74 PEN por 1 USD). Si se omite se usa el último tipo de cambio guardado. Solo se usa con `registerPurchase`.
+   */
+  exchangeRate?: number;
+
+  /**
    * Vencimiento de la primera cuota; las demás vencen el mismo día de cada mes siguiente.
    */
   firstDueDate: string;

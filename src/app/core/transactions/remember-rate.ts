@@ -5,7 +5,10 @@ import { ExchangeRate, ExchangeRateInput } from '../../shared/api/models';
 import { ApiError } from '../http/api-error';
 import { suggestedRate } from './entry';
 
-/** El servidor no guarda aparte el tipo de cambio de un movimiento: con esto se propone el último que se escribió. */
+/**
+ * El servidor no guarda aparte el tipo de cambio de un movimiento: con esto se propone el último que se escribió. Se llama
+ * **después** de guardar, y el tipo va también en lo que se guarda: si esto falla, solo se pierde la propuesta.
+ */
 export async function rememberRate(
   api: Api,
   rates: readonly ExchangeRate[],

@@ -205,7 +205,7 @@ export class SettleDialog {
       validate(path.date, ({ value }) =>
         value() > this.today ? { kind: 'future', message: TEXT.thatDayHasntComeYet } : undefined,
       );
-      positiveAmount(path.amount);
+      positiveAmount(path.amount, () => this.currency());
       validate(path.amount, () => {
         const message = this.short();
         return message ? { kind: 'short', message } : undefined;
@@ -276,16 +276,27 @@ export class SettleDialog {
       // Reemplaza el movimiento entero: lo que no se envía se pierde
       const { id, type, note, categoryId, toAccountId, toAmount, projectId, projectItemId } =
         this.original;
-      await firstValueFrom(
+      const { version } = this.original;
+      const sent = firstValueFrom(
         this.api.invoke(updateTransaction, {
           transactionId: id,
           body: {
             ...{ type, note, categoryId, toAccountId, toAmount, projectId, projectItemId },
             ...{ date, amount, accountId, status: 'POSTED' },
             exchangeRate: this.transfer ? this.original.exchangeRate : exchangeRate,
+            version,
           },
         }),
       );
+      try {
+        await sent;
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'TRANSACTION_CHANGED') {
+          // La página de atrás se pone al día: al volver a abrirlo ya sale el cambio
+          this.transactions.notify();
+        }
+        throw error;
+      }
     }
     if (exchangeRate) {
       const known = { fromCurrency: this.currency(), toCurrency: this.base, date };
