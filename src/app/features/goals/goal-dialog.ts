@@ -12,7 +12,7 @@ import { Api } from '../../shared/api/api';
 import { createGoal, listGoals, updateGoal } from '../../shared/api/functions';
 import { Goal, GoalInput, GoalStatus } from '../../shared/api/models';
 import { amountText, parseAmount } from '../../shared/format/amounts';
-import { formatDate, todayIn } from '../../shared/format/dates';
+import { monthName, todayIn } from '../../shared/format/dates';
 import { formatMoney } from '../../shared/format/money';
 import { DialogFrame, openForm } from '../../shared/ui/dialog-frame';
 import { ErrorMessage } from '../../shared/ui/error-message';
@@ -21,15 +21,115 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { GOAL_STATUS, detectedStatus, isBehind, statusOf, toInput } from './goal';
 import { savingsAccounts } from './savings-accounts';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    youreStillThinkingAboutIt:
+      'Aún lo estás pensando. Al ponerle un monto o hacer un aporte pasará sola a «En marcha».',
+    youreSavingForThisWhen: 'Estás ahorrando para esto. Al juntar todo pasará sola a «Lograda».',
+    youreNotSavingForThis: 'No ahorras para esto por ahora. Lo que juntaste se conserva.',
+    youAlreadyMadeItIt: 'Ya la conseguiste. Baja en la lista, con las logradas.',
+    youNoLongerWantIt: 'Ya no la quieres. Queda guardada al final de la lista, con sus aportes.',
+    editGoal: 'Editar meta',
+    newGoal: 'Nueva meta',
+    nameIt: 'Nombre',
+    eGTripToCusco: 'Ej.: Viaje a Cusco',
+    howMuchDoYouWant: '¿Cuánto quieres juntar? (',
+    optional: ') (opcional)',
+    itsNowTheSumOf: (fromItems: Value) =>
+      `Ahora vale ${fromItems}, la suma de sus gastos. Escribe un monto si quieres otro.`,
+    byWhenOptional: '¿Para cuándo? (opcional)',
+    month: 'Mes',
+    noDate: 'Sin fecha',
+    year: 'Año',
+    status: 'Estado',
+    chooseAStatus: 'Elige un estado',
+    monthlyContributionAccountAndCurrency: 'Aporte al mes, cuenta y moneda (opcional)',
+    monthlyContributionYouPlan: 'Aporte al mes que planeas (',
+    currency: 'Moneda',
+    accountWhereYouKeepIt: 'Cuenta donde la guardas',
+    noneInParticular: 'Ninguna en especial',
+    annualInterestYouEarn: 'Interés anual que te pagan (%)',
+    onlyTheNameAndThe:
+      'Solo el nombre y el estado son obligatorios. La foto, los gastos y los lugares los agregas después.',
+    cancel: 'Cancelar',
+    saveChanges: 'Guardar cambios',
+    createGoal: 'Crear meta',
+    youveAlreadySavedItAll: 'ya juntaste todo',
+    itAlreadyHasAnAmount: 'ya tiene monto o aportes',
+    enterAName: 'Escribe un nombre.',
+    statusRequired: 'Elige un estado.',
+    useUpTo120Characters: 'Usa hasta 120 caracteres.',
+    enterAnAmountGreaterThan: 'Escribe un monto mayor que cero, o déjalo vacío.',
+    chooseTheMonthAndYear: 'Elige el mes y el año.',
+    thatMonthHasPassed: 'Ese mes ya pasó.',
+    enterAPercentageLike5: 'Escribe un porcentaje como 5, hasta 100.',
+    thatAccountUsesAnotherCurrency: 'Esa cuenta está en otra moneda. Elige otra.',
+    sinceItAlreadyHasAn: (ACTIVE: Value) =>
+      `Como ya tiene un monto, empezará «En marcha». ${ACTIVE}`,
+    changesSaved: 'Cambios guardados.',
+    goalCreated: 'Meta creada.',
+  },
+  en: {
+    youreStillThinkingAboutIt:
+      'You’re still thinking about it. Once you set an amount or add a contribution, it switches to “Active” automatically.',
+    youreSavingForThisWhen:
+      'You’re saving for this. Once you have it all, it switches to “Achieved” automatically.',
+    youreNotSavingForThis: 'You’re not saving for this right now. What you’ve saved is kept.',
+    youAlreadyMadeItIt: 'You made it. It moves down the list with the other achieved goals.',
+    youNoLongerWantIt:
+      'You don’t want it anymore. It stays at the bottom of the list with its contributions.',
+    editGoal: 'Edit goal',
+    newGoal: 'New goal',
+    nameIt: 'Name',
+    eGTripToCusco: 'e.g., Trip to Cusco',
+    howMuchDoYouWant: 'How much do you want to save? (',
+    optional: ') (optional)',
+    itsNowTheSumOf: (fromItems: Value) =>
+      `Right now it’s ${fromItems}, the total of its expenses. Enter an amount to use a different one.`,
+    byWhenOptional: 'By when? (optional)',
+    month: 'Month',
+    noDate: 'No date',
+    year: 'Year',
+    status: 'Status',
+    chooseAStatus: 'Choose a status',
+    monthlyContributionAccountAndCurrency: 'Monthly contribution, account and currency (optional)',
+    monthlyContributionYouPlan: 'Planned monthly contribution (',
+    currency: 'Currency',
+    accountWhereYouKeepIt: 'Where you keep it',
+    noneInParticular: 'None in particular',
+    annualInterestYouEarn: 'Annual interest (%)',
+    onlyTheNameAndThe:
+      'Only the name and status are required. You can add a photo, expenses and places later.',
+    cancel: 'Cancel',
+    saveChanges: 'Save changes',
+    createGoal: 'Create goal',
+    youveAlreadySavedItAll: 'you’ve already saved it all',
+    itAlreadyHasAnAmount: 'it already has an amount or contributions',
+    enterAName: 'Enter a name.',
+    statusRequired: 'Choose a status.',
+    useUpTo120Characters: 'Use up to 120 characters.',
+    enterAnAmountGreaterThan: 'Enter an amount greater than zero, or leave it empty.',
+    chooseTheMonthAndYear: 'Choose a month and year.',
+    thatMonthHasPassed: 'That month has already passed.',
+    enterAPercentageLike5: 'Enter a percentage like 5, up to 100.',
+    thatAccountUsesAnotherCurrency: 'That account uses a different currency. Choose another one.',
+    sinceItAlreadyHasAn: (ACTIVE: Value) =>
+      `It already has an amount, so it will start as “Active”. ${ACTIVE}`,
+    changesSaved: 'Changes saved.',
+    goalCreated: 'Goal created.',
+  },
+});
 
 const YEARS = 40;
 /** Qué significa cada uno y cómo sigue. */
 const MEANING: Record<GoalStatus, string> = {
-  IDEA: 'Aún lo estás pensando. Al ponerle un monto o hacer un aporte pasará sola a «En marcha».',
-  ACTIVE: 'Estás ahorrando para esto. Al juntar todo pasará sola a «Lograda».',
-  PAUSED: 'No ahorras para esto por ahora. Lo que juntaste se conserva.',
-  ACHIEVED: 'Ya la conseguiste. Baja en la lista, con las logradas.',
-  CANCELLED: 'Ya no la quieres. Queda guardada al final de la lista, con sus aportes.',
+  IDEA: TEXT.youreStillThinkingAboutIt,
+  ACTIVE: TEXT.youreSavingForThisWhen,
+  PAUSED: TEXT.youreNotSavingForThis,
+  ACHIEVED: TEXT.youAlreadyMadeItIt,
+  CANCELLED: TEXT.youNoLongerWantIt,
 };
 
 export interface GoalDialogData {
@@ -50,17 +150,17 @@ export function openGoal(dialog: Dialog, data: GoalDialogData) {
   selector: 'app-goal-dialog',
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
-    <app-dialog-frame [heading]="goal ? 'Editar meta' : 'Nueva meta'" [busy]="form.busy()">
+    <app-dialog-frame [heading]="goal ? t.editGoal : t.newGoal" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
-        <app-field label="Nombre">
+        <app-field [label]="t.nameIt">
           <input
             appControl
             autocomplete="off"
-            placeholder="Ej.: Viaje a Cusco"
+            [placeholder]="t.eGTripToCusco"
             [formField]="form.fields.name"
           />
         </app-field>
-        <app-field [label]="'¿Cuánto quieres juntar? (' + currency() + ') (opcional)'">
+        <app-field [label]="t.howMuchDoYouWant + currency() + t.optional">
           <input
             appControl
             inputmode="decimal"
@@ -71,21 +171,21 @@ export function openGoal(dialog: Dialog, data: GoalDialogData) {
         </app-field>
         @if (fromItems) {
           <p class="hint">
-            Ahora vale {{ fromItems }}, la suma de sus gastos. Escribe un monto si quieres otro.
+            {{ t.itsNowTheSumOf(fromItems) }}
           </p>
         }
         <fieldset>
-          <legend>¿Para cuándo? (opcional)</legend>
+          <legend>{{ t.byWhenOptional }}</legend>
           <div class="date">
-            <app-field label="Mes">
+            <app-field [label]="t.month">
               <select appControl [formField]="form.fields.month">
-                <option value="">Sin fecha</option>
+                <option value="">{{ t.noDate }}</option>
                 @for (month of months; track month.value) {
                   <option [value]="month.value">{{ month.label }}</option>
                 }
               </select>
             </app-field>
-            <app-field label="Año">
+            <app-field [label]="t.year">
               <select appControl [formField]="form.fields.targetDate">
                 <option value="">—</option>
                 @for (year of years; track year) {
@@ -95,10 +195,10 @@ export function openGoal(dialog: Dialog, data: GoalDialogData) {
             </app-field>
           </div>
         </fieldset>
-        <app-field label="Estado">
+        <app-field [label]="t.status">
           <select appControl [formField]="form.fields.status">
             @if (!goal) {
-              <option value="" disabled>Elige un estado</option>
+              <option value="" disabled>{{ t.chooseAStatus }}</option>
             }
             @for (status of statuses; track status.value) {
               <option [value]="status.value" [disabled]="status.behind">
@@ -109,9 +209,9 @@ export function openGoal(dialog: Dialog, data: GoalDialogData) {
         </app-field>
         <p class="notice" [hidden]="!meaning()" aria-live="polite">{{ meaning() }}</p>
         <details [open]="!!goal">
-          <summary class="link">Aporte al mes, cuenta y moneda (opcional)</summary>
+          <summary class="link">{{ t.monthlyContributionAccountAndCurrency }}</summary>
           <div class="pair">
-            <app-field [label]="'Aporte al mes que planeas (' + currency() + ')'">
+            <app-field [label]="t.monthlyContributionYouPlan + currency() + ')'">
               <input
                 appControl
                 inputmode="decimal"
@@ -120,22 +220,22 @@ export function openGoal(dialog: Dialog, data: GoalDialogData) {
                 [formField]="form.fields.plannedMonthly"
               />
             </app-field>
-            <app-field label="Moneda">
+            <app-field [label]="t.currency">
               <select appControl [formField]="form.fields.currency">
                 @for (one of currencies; track one) {
                   <option [value]="one">{{ one }}</option>
                 }
               </select>
             </app-field>
-            <app-field label="Cuenta donde la guardas">
+            <app-field [label]="t.accountWhereYouKeepIt">
               <select appControl [formField]="form.fields.linkedAccountId">
-                <option value="">Ninguna en especial</option>
+                <option value="">{{ t.noneInParticular }}</option>
                 @for (account of accounts(); track account.id) {
                   <option [value]="account.id">{{ data.catalog.names.get(account.id) }}</option>
                 }
               </select>
             </app-field>
-            <app-field label="Interés anual que te pagan (%)">
+            <app-field [label]="t.annualInterestYouEarn">
               <input
                 appControl
                 inputmode="decimal"
@@ -148,8 +248,7 @@ export function openGoal(dialog: Dialog, data: GoalDialogData) {
         </details>
         @if (!goal) {
           <p class="hint">
-            Solo el nombre y el estado son obligatorios. La foto, los gastos y los lugares los
-            agregas después.
+            {{ t.onlyTheNameAndThe }}
           </p>
         }
         <app-error-message [error]="form.error()" />
@@ -160,10 +259,10 @@ export function openGoal(dialog: Dialog, data: GoalDialogData) {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="goal ? 'Guardar cambios' : 'Crear meta'"
+            [label]="goal ? t.saveChanges : t.createGoal"
             [busy]="form.busy()"
             [wait]="form.wait()"
           />
@@ -197,6 +296,7 @@ export function openGoal(dialog: Dialog, data: GoalDialogData) {
   `,
 })
 export class GoalDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -212,7 +312,7 @@ export class GoalDialog {
 
   protected readonly months = Array.from({ length: 12 }, (_, i) => {
     const value = String(i + 1).padStart(2, '0');
-    return { value, label: formatDate(`2026-${value}`, 'month').split(' ')[0] };
+    return { value, label: monthName(`2026-${value}`) };
   });
   private readonly thisYear = Number(this.today.slice(0, 4));
   protected readonly years = [
@@ -237,8 +337,8 @@ export class GoalDialog {
     const behind = !!this.goal && isBehind(value, this.goal);
     const reason =
       this.goal && detectedStatus(this.goal) === 'ACHIEVED'
-        ? 'ya juntaste todo'
-        : 'ya tiene monto o aportes';
+        ? TEXT.youveAlreadySavedItAll
+        : TEXT.itAlreadyHasAnAmount;
     return { value, label: behind ? `${label} (${reason})` : label, behind };
   });
   private readonly once = new Once(this.data.goals, () =>
@@ -261,34 +361,34 @@ export class GoalDialog {
       expectedReturnRate: percentText(this.goal?.expectedReturnRate),
     },
     rules: (path) => {
-      required(path.name, { message: 'Escribe un nombre.' });
-      required(path.status, { message: 'Elige un estado.' });
-      maxLength(path.name, 120, { message: 'Usa hasta 120 caracteres.' });
+      required(path.name, { message: TEXT.enterAName });
+      required(path.status, { message: TEXT.statusRequired });
+      maxLength(path.name, 120, { message: TEXT.useUpTo120Characters });
       for (const field of [path.targetAmount, path.plannedMonthly]) {
         optionalAmount(field);
         validate(field, ({ value }) =>
           parseAmount(value()) === 0
-            ? { kind: 'positive', message: 'Escribe un monto mayor que cero, o déjalo vacío.' }
+            ? { kind: 'positive', message: TEXT.enterAnAmountGreaterThan }
             : undefined,
         );
       }
       validate(path.targetDate, ({ value, valueOf }) =>
         !!value() !== !!valueOf(path.month)
-          ? { kind: 'half', message: 'Elige el mes y el año.' }
+          ? { kind: 'half', message: TEXT.chooseTheMonthAndYear }
           : value() &&
               this.period() !== this.goal?.targetDate?.slice(0, 7) &&
               this.period() < this.today.slice(0, 7)
-            ? { kind: 'past', message: 'Ese mes ya pasó.' }
+            ? { kind: 'past', message: TEXT.thatMonthHasPassed }
             : undefined,
       );
       validate(path.expectedReturnRate, ({ value }) =>
         value().trim() && (parseAmount(value()) ?? 1000) > 100
-          ? { kind: 'percent', message: 'Escribe un porcentaje como 5, hasta 100.' }
+          ? { kind: 'percent', message: TEXT.enterAPercentageLike5 }
           : undefined,
       );
       validate(path.linkedAccountId, ({ value }) =>
         value() && !this.accounts().some(({ id }) => id === value())
-          ? { kind: 'currency', message: 'Esa cuenta está en otra moneda. Elige otra.' }
+          ? { kind: 'currency', message: TEXT.thatAccountUsesAnotherCurrency }
           : undefined,
       );
     },
@@ -306,7 +406,7 @@ export class GoalDialog {
     const { status, targetAmount } = this.form.model();
     // Al crearla no hay nada que la adelante todavía, salvo el monto que se está escribiendo
     return status === 'IDEA' && !this.goal && parseAmount(targetAmount)
-      ? `Como ya tiene un monto, empezará «En marcha». ${MEANING.ACTIVE}`
+      ? TEXT.sinceItAlreadyHasAn(MEANING.ACTIVE)
       : status && MEANING[status];
   });
 
@@ -339,7 +439,7 @@ export class GoalDialog {
           () => firstValueFrom(this.api.invoke(createGoal, { body: change })),
           (one) => one.name === change.name && one.targetAmount === change.targetAmount,
         );
-    this.toaster.show(goal ? 'Cambios guardados.' : 'Meta creada.');
+    this.toaster.show(goal ? TEXT.changesSaved : TEXT.goalCreated);
     this.transactions.notify();
     this.dialog.close(saved);
   }

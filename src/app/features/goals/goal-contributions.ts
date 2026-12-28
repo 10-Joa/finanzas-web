@@ -15,6 +15,72 @@ import { openForm } from '../../shared/ui/dialog-frame';
 import { Toaster } from '../../shared/ui/toast';
 import { ContributionDialog, ContributionDialogData } from './contribution-dialog';
 import { byMonth, hasRhythm, lastMonths } from './goal';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    contributionsMonthByMonth: 'Aportes mes a mes',
+    yourContributions: 'Tus aportes',
+    thereAreNoContributionsYet:
+      'Aún no hay aportes. Con «Agregar aporte» mueves dinero a tu cuenta de ahorro, o solo apuntas lo que ya tienes guardado.',
+    contributionsByMonth: 'Aportes por mes',
+    editOne: 'Editar ',
+    edit: 'Editar',
+    deleteOne: 'Eliminar ',
+    deleteIt: 'Eliminar',
+    viewMore: (limit: Value) => `Ver más (${limit})`,
+    inThese6MonthsYou: (total: Value, total2: Value) =>
+      `En estos 6 meses juntaste ${total}: un promedio de ${total2} al mes.`,
+    inThese6MonthsTotal: (total: Value) => `En estos 6 meses juntaste ${total}.`,
+    withdrawal: 'Retiro',
+    contribution: 'Aporte',
+    itMovedMoneyBetweenYour: 'Movió dinero entre tus cuentas',
+    onlyNotedDown: 'Solo apuntado',
+    editWithdrawal: 'Editar retiro',
+    editContribution: 'Editar aporte',
+    someWithdrawalsUseThatMoney: 'Hay retiros que usan ese dinero: elimínalos primero.',
+    thisDeletesThisCantBe: (says: Value, part: Value) =>
+      `Se elimina ${says}. ${part} No se puede deshacer.`,
+    theTransferIsDeletedToo:
+      'También se elimina la transferencia: el dinero vuelve a la cuenta de donde salió.',
+    itDoesntChangeYourAccount: 'No cambia el saldo de tus cuentas.',
+    withdrawalDeleted: 'Retiro eliminado.',
+    contributionDeleted: 'Aporte eliminado.',
+    deleteThisWithdrawal: '¿Eliminar este retiro?',
+    deleteThisContribution: '¿Eliminar este aporte?',
+  },
+  en: {
+    contributionsMonthByMonth: 'Contributions by month',
+    yourContributions: 'Your contributions',
+    thereAreNoContributionsYet:
+      'No contributions yet. Use “Add contribution” to move money to your savings account, or just to keep track of what you’ve already saved.',
+    contributionsByMonth: 'Contributions by month',
+    editOne: 'Edit ',
+    edit: 'Edit',
+    deleteOne: 'Delete ',
+    deleteIt: 'Delete',
+    viewMore: (limit: Value) => `View more (${limit})`,
+    inThese6MonthsYou: (total: Value, total2: Value) =>
+      `Over these 6 months you saved ${total}, an average of ${total2} a month.`,
+    inThese6MonthsTotal: (total: Value) => `Over these 6 months you saved ${total}.`,
+    withdrawal: 'Withdrawal',
+    contribution: 'Contribution',
+    itMovedMoneyBetweenYour: 'Moved between your accounts',
+    onlyNotedDown: 'Tracked only',
+    editWithdrawal: 'Edit withdrawal',
+    editContribution: 'Edit contribution',
+    someWithdrawalsUseThatMoney: 'Some withdrawals use that money. Delete them first.',
+    thisDeletesThisCantBe: (says: Value, part: Value) =>
+      `This will delete ${says}. ${part} This can’t be undone.`,
+    theTransferIsDeletedToo:
+      'The transfer will be deleted too, and the money will go back to the account it came from.',
+    itDoesntChangeYourAccount: 'Your account balances won’t change.',
+    withdrawalDeleted: 'Withdrawal deleted.',
+    contributionDeleted: 'Contribution deleted.',
+    deleteThisWithdrawal: 'Delete this withdrawal?',
+    deleteThisContribution: 'Delete this contribution?',
+  },
+});
 
 /** Cuántos se ven de una vez. */
 const PAGE = 20;
@@ -25,7 +91,7 @@ const PAGE = 20;
   template: `
     @if (contributions().length > 0) {
       <section class="card" aria-labelledby="by-month">
-        <h3 id="by-month">Aportes mes a mes</h3>
+        <h3 id="by-month">{{ t.contributionsMonthByMonth }}</h3>
         <ul class="months">
           @for (one of months(); track one.name) {
             <li>
@@ -41,14 +107,13 @@ const PAGE = 20;
       </section>
     }
     <section class="card" aria-labelledby="contributions">
-      <h3 id="contributions">Tus aportes</h3>
+      <h3 id="contributions">{{ t.yourContributions }}</h3>
       @if (contributions().length === 0) {
         <p class="hint">
-          Aún no hay aportes. Con «Agregar aporte» mueves dinero a tu cuenta de ahorro, o solo
-          apuntas lo que ya tienes guardado.
+          {{ t.thereAreNoContributionsYet }}
         </p>
       }
-      <ul aria-label="Aportes por mes">
+      <ul [attr.aria-label]="t.contributionsByMonth">
         @for (month of groups(); track month.name) {
           <li>
             <h4>{{ month.name }}</h4>
@@ -67,18 +132,18 @@ const PAGE = 20;
                       <button
                         type="button"
                         class="btn"
-                        [attr.aria-label]="'Editar ' + row.says"
+                        [attr.aria-label]="t.editOne + row.says"
                         (click)="edit(row.one)"
                       >
-                        Editar
+                        {{ t.edit }}
                       </button>
                       <button
                         type="button"
                         class="btn btn-danger"
-                        [attr.aria-label]="'Eliminar ' + row.says"
+                        [attr.aria-label]="t.deleteOne + row.says"
                         (click)="remove(row.one, row.says)"
                       >
-                        Eliminar
+                        {{ t.deleteIt }}
                       </button>
                     </div>
                   }
@@ -90,7 +155,7 @@ const PAGE = 20;
       </ul>
       @if (contributions().length > limit()) {
         <button type="button" class="btn" (click)="limit.set(limit() + PAGE)">
-          Ver más ({{ contributions().length - limit() }})
+          {{ t.viewMore(contributions().length - limit()) }}
         </button>
       }
     </section>
@@ -177,6 +242,7 @@ const PAGE = 20;
   `,
 })
 export class GoalContributions {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
@@ -206,22 +272,21 @@ export class GoalContributions {
   protected readonly average = computed(() => {
     const total = this.recent().reduce((sum, { amount }) => sum + amount, 0);
     return hasRhythm(this.contributions(), this.today())
-      ? `En estos 6 meses juntaste ${this.money(total)}: un promedio de ${this.money(total / 6)} al mes.`
-      : `En estos 6 meses juntaste ${this.money(total)}.`;
+      ? TEXT.inThese6MonthsYou(this.money(total), this.money(total / 6))
+      : TEXT.inThese6MonthsTotal(this.money(total));
   });
   protected readonly groups = computed(() =>
     byMonth(this.contributions().slice(0, this.limit())).map(({ name, rows }) => ({
       name,
       rows: rows.map((one) => {
-        const kind = one.amount < 0 ? 'Retiro' : 'Aporte';
+        const kind = one.amount < 0 ? TEXT.withdrawal : TEXT.contribution;
         const [day, amount] = [formatDate(one.date), this.money(one.amount)];
         return {
           one,
           title: one.note ?? kind,
-          detail: [
-            day,
-            one.transactionId ? 'Movió dinero entre tus cuentas' : 'Solo apuntado',
-          ].join(' · '),
+          detail: [day, one.transactionId ? TEXT.itMovedMoneyBetweenYour : TEXT.onlyNotedDown].join(
+            ' · ',
+          ),
           amount,
           says: `${(one.note ?? kind).toLowerCase()}, ${day}, ${amount}`,
         };
@@ -245,7 +310,7 @@ export class GoalContributions {
       const movement = await firstValueFrom(this.api.invoke(getTransaction, { transactionId }));
       await this.transactions.open({
         original: movement,
-        heading: original.amount < 0 ? 'Editar retiro' : 'Editar aporte',
+        heading: original.amount < 0 ? TEXT.editWithdrawal : TEXT.editContribution,
       });
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
@@ -256,26 +321,24 @@ export class GoalContributions {
   protected remove(one: Contribution, says: string): void {
     const { id: goalId, saved } = this.goal();
     if (Math.round((saved - one.amount) * 100) < 0) {
-      this.toaster.show('Hay retiros que usan ese dinero: elimínalos primero.');
+      this.toaster.show(TEXT.someWithdrawalsUseThatMoney);
       return;
     }
-    const kind = one.amount < 0 ? 'retiro' : 'aporte';
     const { transactionId } = one;
     askToConfirm(this.dialog, {
-      heading: `¿Eliminar este ${kind}?`,
-      message: `Se elimina ${says}. ${
-        transactionId
-          ? 'También se elimina la transferencia: el dinero vuelve a la cuenta de donde salió.'
-          : 'No cambia el saldo de tus cuentas.'
-      } No se puede deshacer.`,
-      action: 'Eliminar',
+      heading: one.amount < 0 ? TEXT.deleteThisWithdrawal : TEXT.deleteThisContribution,
+      message: TEXT.thisDeletesThisCantBe(
+        says,
+        transactionId ? TEXT.theTransferIsDeletedToo : TEXT.itDoesntChangeYourAccount,
+      ),
+      action: TEXT.deleteIt,
       run: async () => {
         await firstValueFrom(
           transactionId
             ? this.api.invoke(deleteTransaction, { transactionId })
             : this.api.invoke(deleteContribution, { goalId, contributionId: one.id }),
         );
-        this.toaster.show(one.amount < 0 ? 'Retiro eliminado.' : 'Aporte eliminado.');
+        this.toaster.show(one.amount < 0 ? TEXT.withdrawalDeleted : TEXT.contributionDeleted);
         this.transactions.notify();
       },
     });

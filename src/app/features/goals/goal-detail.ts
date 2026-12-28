@@ -47,12 +47,133 @@ import { openGoal } from './goal-dialog';
 import { GoalProfile } from './goal-profile';
 import { GoalSimulator } from './goal-simulator';
 import { GoalTag } from './goal-tag';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    contributions: 'Aportes',
+    simulator: 'Simulador',
+    profileAndExpenses: 'Ficha y gastos',
+    allGoals: '‹ Todas las metas',
+    savedIn: (name: Value) => `Se guarda en ${name} ›`,
+    addContribution: '+ Agregar aporte',
+    withdraw: 'Retirar',
+    editGoal: 'Editar meta',
+    deleteIt: 'Eliminar',
+    youDidItWhenYou:
+      '¡Lo lograste! Cuando uses el dinero, anótalo con «Retirar»: seguirá como lograda.',
+    view: 'Ver',
+    markAsAchieved: 'Marcar como lograda',
+    goalAchieved: '¡Meta lograda!',
+    resume: 'Reanudar',
+    goalActiveAgain: 'Meta en marcha otra vez.',
+    reopen: 'Reabrir',
+    goalReopened: 'Meta reabierta.',
+    saved: 'Ahorrado',
+    ofYourGoal: (progressPct: Value) => `El ${progressPct} % de tu meta.`,
+    goal: 'Meta',
+    noAmount: 'Sin monto',
+    theSumOfItsExpenses: 'La suma de sus gastos.',
+    setAnAmount: 'Poner un monto',
+    left: 'Falta',
+    inExpensesAndUnassigned: (items: Value, items2: Value) =>
+      `${items} en gastos y ${items2} sin repartir.`,
+    yourExpensesAddUpTo: (items: Value, targetAmount: Value, targetAmount2: Value) =>
+      `Tus gastos suman ${items}: ${targetAmount} más que tu meta de ${targetAmount2}. Sube el monto de la meta o ajusta los gastos.`,
+    yourDateWas: (date: Value) => `Tu fecha era ${date}.`,
+    yourDateIsThisMonth: (date: Value) => `Tu fecha es este mes: ${date}.`,
+    leftUntil: (months: Value, date: Value) => `Quedan ${months} hasta ${date}.`,
+    youdGetThereIn: 'Llegarías en',
+    notKnownYet: 'Aún no se sabe',
+    moreThan100Years: 'Más de 100 años',
+    withTheAMonthYou: (monthly: Value) => `Con los ${monthly} al mes que planeas.`,
+    withYourAverageOfA: (monthly: Value) => `Con tu promedio de ${monthly} al mes.`,
+    chooseHowMuchYouPlan: 'Elige cuánto planeas aportar al mes.',
+    tryOtherAmounts: 'Probar otros montos',
+    yourDateHasPassedAnd: (date: Value, remaining: Value) =>
+      `Tu fecha, ${date}, ya pasó y faltan ${remaining}. Elige otra fecha en «Editar meta».`,
+    toGetThereInYou: (date: Value, requiredMonthly: Value) =>
+      `Para llegar en ${date} necesitas aportar ${requiredMonthly} al mes`,
+    butYouPlan: (need: Value, plannedMonthly: Value) => `${need}, pero planeas ${plannedMonthly}.`,
+    yourAverageForTheLast: (averageMonthly: Value) =>
+      `tu promedio de los últimos 6 meses es ${averageMonthly}`,
+    youreOnTrackAnd: (need: Value, average: Value) => `Vas a tiempo. ${need} y ${average}.`,
+    deleteThisGoal: '¿Eliminar esta meta?',
+    isDeletedWithItsContributions: (name: Value, part: Value) =>
+      `Se elimina «${name}» con sus aportes, gastos y lugares. No se puede deshacer.${part}`,
+    deleteGoal: 'Eliminar meta',
+    goalDeleted: 'Meta eliminada.',
+    andYouPlan: (need: Value, planned: Value) => `${need} y planeas ${planned}. Te alcanza.`,
+    needBut: (need: Value, average: Value) => `${need}, pero ${average}.`,
+    theMoneyIsntLost: (saved: Value) =>
+      ` Los ${saved} no se pierden: el dinero que moviste sigue en tu cuenta.`,
+  },
+  en: {
+    contributions: 'Contributions',
+    simulator: 'Simulator',
+    profileAndExpenses: 'Details and expenses',
+    allGoals: '‹ All goals',
+    savedIn: (name: Value) => `Saved in ${name} ›`,
+    addContribution: '+ Add contribution',
+    withdraw: 'Withdraw',
+    editGoal: 'Edit goal',
+    deleteIt: 'Delete',
+    youDidItWhenYou:
+      'You did it! When you spend the money, record it with “Withdraw”. The goal stays achieved.',
+    view: 'View',
+    markAsAchieved: 'Mark as achieved',
+    goalAchieved: 'Goal achieved!',
+    resume: 'Resume',
+    goalActiveAgain: 'Goal resumed.',
+    reopen: 'Reopen',
+    goalReopened: 'Goal reopened.',
+    saved: 'Saved',
+    ofYourGoal: (progressPct: Value) => `${progressPct}% of your goal.`,
+    goal: 'Goal',
+    noAmount: 'No amount',
+    theSumOfItsExpenses: 'The total of its expenses.',
+    setAnAmount: 'Set an amount',
+    left: 'Left to save',
+    inExpensesAndUnassigned: (items: Value, items2: Value) =>
+      `${items} in expenses and ${items2} not assigned.`,
+    yourExpensesAddUpTo: (items: Value, targetAmount: Value, targetAmount2: Value) =>
+      `Your expenses add up to ${items}, ${targetAmount} over your ${targetAmount2} goal. Raise the goal or adjust the expenses.`,
+    yourDateWas: (date: Value) => `Your target date was ${date}.`,
+    yourDateIsThisMonth: (date: Value) => `Your target date is this month: ${date}.`,
+    leftUntil: (months: Value, date: Value) => `${months} left until ${date}.`,
+    youdGetThereIn: 'You’ll get there in',
+    notKnownYet: 'Not known yet',
+    moreThan100Years: 'More than 100 years',
+    withTheAMonthYou: (monthly: Value) => `With the ${monthly} a month you’re planning.`,
+    withYourAverageOfA: (monthly: Value) => `At your average of ${monthly} a month.`,
+    chooseHowMuchYouPlan: 'Choose how much you plan to save each month.',
+    tryOtherAmounts: 'Try other amounts',
+    yourDateHasPassedAnd: (date: Value, remaining: Value) =>
+      `Your target date, ${date}, has passed and you still need ${remaining}. Pick a new date in “Edit goal”.`,
+    toGetThereInYou: (date: Value, requiredMonthly: Value) =>
+      `To get there by ${date}, you need to save ${requiredMonthly} a month`,
+    butYouPlan: (need: Value, plannedMonthly: Value) =>
+      `${need}, but you’re planning ${plannedMonthly}.`,
+    yourAverageForTheLast: (averageMonthly: Value) => `your 6-month average is ${averageMonthly}`,
+    youreOnTrackAnd: (need: Value, average: Value) => `You’re on track. ${need}, and ${average}.`,
+    deleteThisGoal: 'Delete this goal?',
+    isDeletedWithItsContributions: (name: Value, part: Value) =>
+      `“${name}” will be deleted along with its contributions, expenses and places. This can’t be undone.${part}`,
+    deleteGoal: 'Delete goal',
+    goalDeleted: 'Goal deleted.',
+    andYouPlan: (need: Value, planned: Value) =>
+      `${need}, and you’re planning ${planned}. You’ll make it.`,
+    needBut: (need: Value, average: Value) => `${need}, but ${average}.`,
+    theMoneyIsntLost: (saved: Value) =>
+      ` You won’t lose the ${saved}: the money you moved is still in your account.`,
+  },
+});
 
 type View = 'contributions' | 'simulator' | 'profile';
 const VIEWS: { value: View; label: string }[] = [
-  { value: 'contributions', label: 'Aportes' },
-  { value: 'simulator', label: 'Simulador' },
-  { value: 'profile', label: 'Ficha y gastos' },
+  { value: 'contributions', label: TEXT.contributions },
+  { value: 'simulator', label: TEXT.simulator },
+  { value: 'profile', label: TEXT.profileAndExpenses },
 ];
 
 /** Una meta: cuánto llevas, cuándo llegarías, sus aportes y su ficha. */
@@ -60,7 +181,7 @@ const VIEWS: { value: View; label: string }[] = [
   selector: 'app-goal-detail',
   imports: [Figures, GoalContributions, GoalProfile, GoalSimulator, GoalTag, LoadState, RouterLink],
   template: `
-    <a class="link back" [routerLink]="[]" [queryParams]="{}">‹ Todas las metas</a>
+    <a class="link back" [routerLink]="[]" [queryParams]="{}">{{ t.allGoals }}</a>
     <header>
       <div>
         <h2>{{ goal().name }} <app-goal-tag [status]="status()" /></h2>
@@ -68,20 +189,20 @@ const VIEWS: { value: View; label: string }[] = [
           <p class="hint">{{ subtitle() }}</p>
         }
         @if (account(); as one) {
-          <a class="link" [routerLink]="['/accounts', one.id]">Se guarda en {{ one.name }} ›</a>
+          <a class="link" [routerLink]="['/accounts', one.id]">{{ t.savedIn(one.name) }}</a>
         }
       </div>
       @if (active.canEdit()) {
         <div class="buttons">
           @if (!closed()) {
             <button type="button" class="btn btn-primary" (click)="contribute()">
-              + Agregar aporte
+              {{ t.addContribution }}
             </button>
           }
           @if (goal().saved > 0) {
-            <button type="button" class="btn" (click)="contribute(true)">Retirar</button>
+            <button type="button" class="btn" (click)="contribute(true)">{{ t.withdraw }}</button>
           }
-          <button type="button" class="btn" (click)="edit()">Editar meta</button>
+          <button type="button" class="btn" (click)="edit()">{{ t.editGoal }}</button>
           @if (change(); as next) {
             <button
               type="button"
@@ -92,13 +213,13 @@ const VIEWS: { value: View; label: string }[] = [
               {{ next.label }}
             </button>
           }
-          <button type="button" class="btn btn-danger" (click)="remove()">Eliminar</button>
+          <button type="button" class="btn btn-danger" (click)="remove()">{{ t.deleteIt }}</button>
         </div>
       }
     </header>
     @if (status() === 'ACHIEVED') {
       <p class="notice">
-        ¡Lo lograste! Cuando uses el dinero, anótalo con «Retirar»: seguirá como lograda.
+        {{ t.youDidItWhenYou }}
       </p>
     }
     <app-figures [class.four]="figures().length === 4" [items]="figures()" />
@@ -109,7 +230,7 @@ const VIEWS: { value: View; label: string }[] = [
       <p class="notice warning">{{ text }}</p>
     }
     <fieldset class="segmented">
-      <legend>Ver</legend>
+      <legend>{{ t.view }}</legend>
       @for (option of VIEWS; track option.value) {
         <label>
           <input
@@ -205,6 +326,7 @@ const VIEWS: { value: View; label: string }[] = [
   `,
 })
 export class GoalDetail {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
@@ -258,15 +380,15 @@ export class GoalDetail {
     (): { status: GoalStatus; label: string; done: string } | null => {
       switch (this.status()) {
         case 'ACTIVE':
-          return { status: 'ACHIEVED', label: 'Marcar como lograda', done: '¡Meta lograda!' };
+          return { status: 'ACHIEVED', label: TEXT.markAsAchieved, done: TEXT.goalAchieved };
         case 'PAUSED':
-          return { status: 'ACTIVE', label: 'Reanudar', done: 'Meta en marcha otra vez.' };
+          return { status: 'ACTIVE', label: TEXT.resume, done: TEXT.goalActiveAgain };
         case 'IDEA':
           return null;
         default:
           return detectedStatus(this.goal()) === 'ACHIEVED' && this.status() === 'ACHIEVED'
             ? null
-            : { status: 'ACTIVE', label: 'Reabrir', done: 'Meta reabierta.' };
+            : { status: 'ACTIVE', label: TEXT.reopen, done: TEXT.goalReopened };
       }
     },
   );
@@ -277,30 +399,30 @@ export class GoalDetail {
     const open = !this.closed();
     return [
       {
-        label: 'Ahorrado',
+        label: TEXT.saved,
         value: this.money(saved),
         tone: 'income',
         bar: targetAmount
           ? {
               filled: Math.min(100, progressPct),
               level: 'low',
-              label: `El ${progressPct} % de tu meta.`,
+              label: TEXT.ofYourGoal(progressPct),
             }
           : undefined,
       },
       {
-        label: 'Meta',
-        value: targetAmount ? this.money(targetAmount) : 'Sin monto',
-        note: targetFromItems ? 'La suma de sus gastos.' : this.shared(),
+        label: TEXT.goal,
+        value: targetAmount ? this.money(targetAmount) : TEXT.noAmount,
+        note: targetFromItems ? TEXT.theSumOfItsExpenses : this.shared(),
         action:
           targetAmount || !this.active.canEdit()
             ? undefined
-            : { label: 'Poner un monto', run: () => this.edit() },
+            : { label: TEXT.setAnAmount, run: () => this.edit() },
       },
       ...(targetAmount && open
         ? [
             {
-              label: 'Falta',
+              label: TEXT.left,
               value: this.money(remaining),
               note: this.countdown(),
             },
@@ -315,14 +437,18 @@ export class GoalDetail {
     const { targetAmount } = this.goal();
     const items = this.data.hasValue() ? itemsTotal(this.data.value().items) : 0;
     return targetAmount && items > 0 && items <= targetAmount
-      ? `${this.money(items)} en gastos y ${this.money(targetAmount - items)} sin repartir.`
+      ? TEXT.inExpensesAndUnassigned(this.money(items), this.money(targetAmount - items))
       : undefined;
   });
   protected readonly excess = computed(() => {
     const { targetAmount, targetFromItems } = this.goal();
     const items = this.data.hasValue() ? itemsTotal(this.data.value().items) : 0;
     return targetAmount && !targetFromItems && items > targetAmount
-      ? `Tus gastos suman ${this.money(items)}: ${this.money(items - targetAmount)} más que tu meta de ${this.money(targetAmount)}. Sube el monto de la meta o ajusta los gastos.`
+      ? TEXT.yourExpensesAddUpTo(
+          this.money(items),
+          this.money(items - targetAmount),
+          this.money(targetAmount),
+        )
       : null;
   });
 
@@ -333,12 +459,12 @@ export class GoalDetail {
       return undefined;
     }
     const months = monthsUntil(goal.targetDate, this.today());
-    const date = dateOf(goal);
+    const date = dateOf(goal) ?? '';
     return months < 0
-      ? `Tu fecha era ${date}.`
+      ? TEXT.yourDateWas(date)
       : months === 0
-        ? `Tu fecha es este mes: ${date}.`
-        : `Quedan ${duration(months)} hasta ${date}.`;
+        ? TEXT.yourDateIsThisMonth(date)
+        : TEXT.leftUntil(duration(months), date);
   }
 
   private arrival(): Figure {
@@ -346,20 +472,20 @@ export class GoalDetail {
     const { plannedMonthly } = this.goal();
     const monthly = plannedMonthly ?? (this.rhythm() ? averageMonthly : 0);
     return {
-      label: 'Llegarías en',
+      label: TEXT.youdGetThereIn,
       value:
         monthly <= 0
-          ? 'Aún no se sabe'
+          ? TEXT.notKnownYet
           : estimatedDate
             ? formatDate(estimatedDate, 'month')
-            : 'Más de 100 años',
+            : TEXT.moreThan100Years,
       note:
         monthly > 0
           ? plannedMonthly
-            ? `Con los ${this.money(monthly)} al mes que planeas.`
-            : `Con tu promedio de ${this.money(monthly)} al mes.`
-          : 'Elige cuánto planeas aportar al mes.',
-      action: { label: 'Probar otros montos', run: () => this.view.set('simulator') },
+            ? TEXT.withTheAMonthYou(this.money(monthly))
+            : TEXT.withYourAverageOfA(this.money(monthly))
+          : TEXT.chooseHowMuchYouPlan,
+      action: { label: TEXT.tryOtherAmounts, run: () => this.view.set('simulator') },
     };
   }
 
@@ -370,27 +496,27 @@ export class GoalDetail {
     if (this.status() !== 'ACTIVE' || !goal.targetDate || !requiredMonthly) {
       return null;
     }
-    const date = dateOf(goal);
+    const date = dateOf(goal) ?? '';
     const months = monthsUntil(goal.targetDate, this.today());
     if (months < 0) {
       return {
         late: true,
-        says: `Tu fecha, ${date}, ya pasó y faltan ${this.money(goal.remaining ?? 0)}. Elige otra fecha en «Editar meta».`,
+        says: TEXT.yourDateHasPassedAnd(date, this.money(goal.remaining ?? 0)),
       };
     }
-    const need = `Para llegar en ${date} necesitas aportar ${this.money(requiredMonthly)} al mes`;
+    const need = TEXT.toGetThereInYou(date, this.money(requiredMonthly));
     if (!this.rhythm()) {
       const { plannedMonthly } = goal;
       return !plannedMonthly
         ? { late: false, says: `${need}.` }
         : plannedMonthly >= requiredMonthly
-          ? { late: false, says: `${need} y planeas ${this.money(plannedMonthly)}. Te alcanza.` }
-          : { late: true, says: `${need}, pero planeas ${this.money(plannedMonthly)}.` };
+          ? { late: false, says: TEXT.andYouPlan(need, this.money(plannedMonthly)) }
+          : { late: true, says: TEXT.butYouPlan(need, this.money(plannedMonthly)) };
     }
-    const average = `tu promedio de los últimos 6 meses es ${this.money(averageMonthly)}`;
+    const average = TEXT.yourAverageForTheLast(this.money(averageMonthly));
     return onTrack
-      ? { late: false, says: `Vas a tiempo. ${need} y ${average}.` }
-      : { late: true, says: `${need}, pero ${average}.` };
+      ? { late: false, says: TEXT.youreOnTrackAnd(need, average) }
+      : { late: true, says: TEXT.needBut(need, average) };
   });
 
   constructor() {
@@ -435,16 +561,15 @@ export class GoalDetail {
   protected remove(): void {
     const { id, name, saved } = this.goal();
     askToConfirm(this.dialog, {
-      heading: '¿Eliminar esta meta?',
-      message: `Se elimina «${name}» con sus aportes, gastos y lugares. No se puede deshacer.${
-        saved > 0
-          ? ` Los ${this.money(saved)} no se pierden: el dinero que moviste sigue en tu cuenta.`
-          : ''
-      }`,
-      action: 'Eliminar meta',
+      heading: TEXT.deleteThisGoal,
+      message: TEXT.isDeletedWithItsContributions(
+        name,
+        saved > 0 ? TEXT.theMoneyIsntLost(this.money(saved)) : '',
+      ),
+      action: TEXT.deleteGoal,
       run: async () => {
         await firstValueFrom(this.api.invoke(deleteGoal, { goalId: id }));
-        this.toaster.show('Meta eliminada.');
+        this.toaster.show(TEXT.goalDeleted);
         this.removed.emit();
         this.transactions.notify();
       },

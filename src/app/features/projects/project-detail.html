@@ -1,4 +1,4 @@
-<a class="link back" [routerLink]="[]" [queryParams]="{}">‹ Todos los proyectos</a>
+<a class="link back" [routerLink]="[]" [queryParams]="{}">{{ t.allProjects }}</a>
 <header>
   <div>
     <h2>{{ project().name }} <app-status-tag [status]="status()" /></h2>
@@ -9,10 +9,10 @@
   @if (active.canEdit()) {
     <div class="buttons">
       @if (canPay()) {
-        <button type="button" class="btn btn-primary" (click)="pay()">+ Registrar pago</button>
-        <button type="button" class="btn" (click)="schedule()">Programar pagos</button>
+        <button type="button" class="btn btn-primary" (click)="pay()">{{ t.recordPayment }}</button>
+        <button type="button" class="btn" (click)="schedule()">{{ t.schedulePayments }}</button>
       }
-      <button type="button" class="btn" (click)="edit()">Editar proyecto</button>
+      <button type="button" class="btn" (click)="edit()">{{ t.editProject }}</button>
       @if (status() === 'IN_PROGRESS') {
         <button
           type="button"
@@ -20,7 +20,7 @@
           [attr.aria-disabled]="changing() || null"
           (click)="finish()"
         >
-          Marcar como terminado
+          {{ t.markAsDone }}
         </button>
       } @else if (closed() && !paidOff()) {
         <button
@@ -29,44 +29,42 @@
           [attr.aria-disabled]="changing() || null"
           (click)="reopen()"
         >
-          Reabrir
+          {{ t.reopen }}
         </button>
       }
       @if (canRemove()) {
-        <button type="button" class="btn btn-danger" (click)="remove()">Eliminar</button>
+        <button type="button" class="btn btn-danger" (click)="remove()">{{ t.deleteIt }}</button>
       }
     </div>
   }
 </header>
 @if (active.canEdit() && !canPay()) {
   <p class="notice">
-    Para anotar pagos necesitas una cuenta. <a class="link" routerLink="/accounts">Ir a Cuentas</a>
+    {{ t.youNeedAnAccountTo }} <a class="link" routerLink="/accounts">{{ t.goToAccounts }}</a>
   </p>
 }
 @if (paidOff() && active.canEdit()) {
   <p class="notice">
-    Terminado: ya pagaste todo. Si falta algo, agrega un trabajo con su costo, sube el presupuesto o
-    programa otro pago y volverá a «En curso».
+    {{ t.doneYouvePaidForEverything }}
   </p>
 }
 @if (leftover(); as amount) {
   <p class="notice">
-    Ya pagaste todos los trabajos y quedan {{ amount }} del presupuesto. Si no falta nada más,
-    márcalo como terminado.
+    {{ t.youvePaidForAllThe(amount) }}
   </p>
 }
 <app-figures [class.four]="figures().length === 4" [items]="figures()" />
 @if (excess(); as more) {
   <p class="notice warning">
-    El proyecto costaría {{ more.cost }}: {{ more.over }} más que su presupuesto. {{ more.parts }}
+    {{ t.theProjectWouldCostMore(more.cost, more.over, more.parts) }}
     @if (active.canEdit()) {
-      <button type="button" class="link" (click)="edit()">Cambiar el presupuesto</button>
+      <button type="button" class="link" (click)="edit()">{{ t.changeTheBudget }}</button>
     }
   </p>
 }
 
 <fieldset #views class="segmented views" tabindex="-1">
-  <legend>Ver</legend>
+  <legend>{{ t.view }}</legend>
   @for (option of options(); track option.value) {
     <label>
       <input
@@ -101,28 +99,28 @@
               <button
                 type="button"
                 class="btn"
-                [attr.aria-label]="'+ Trabajo en ' + group.name"
+                [attr.aria-label]="t.taskIn + group.name"
                 (click)="openItem(undefined, group.area?.id)"
               >
-                + Trabajo
+                {{ t.task }}
               </button>
               @if (group.area; as area) {
                 <button
                   type="button"
                   class="btn quiet"
-                  [attr.aria-label]="'Editar área ' + area.name"
+                  [attr.aria-label]="t.editArea + area.name"
                   (click)="editArea(area)"
                 >
-                  Editar
+                  {{ t.edit }}
                 </button>
                 @if (group.items.length === 0) {
                   <button
                     type="button"
                     class="btn btn-danger quiet"
-                    [attr.aria-label]="'Eliminar área ' + area.name"
+                    [attr.aria-label]="t.deleteArea + area.name"
                     (click)="removeArea(area)"
                   >
-                    Eliminar
+                    {{ t.deleteIt }}
                   </button>
                 }
               }
@@ -153,45 +151,46 @@
                     <button
                       type="button"
                       class="btn"
-                      [attr.aria-label]="'Pagar ' + row.item.name"
+                      [attr.aria-label]="t.payOne + row.item.name"
                       (click)="pay(row.item.id)"
                     >
-                      Pagar
+                      {{ t.pay }}
                     </button>
                   }
                   <button
                     type="button"
                     class="btn quiet"
-                    [attr.aria-label]="'Editar ' + row.item.name"
+                    [attr.aria-label]="t.editOne + row.item.name"
                     (click)="openItem(row.item)"
                   >
-                    Editar
+                    {{ t.edit }}
                   </button>
                   <button
                     type="button"
                     class="btn btn-danger quiet"
-                    [attr.aria-label]="'Eliminar ' + row.item.name"
+                    [attr.aria-label]="t.deleteOne + row.item.name"
                     (click)="removeItem(row.item)"
                   >
-                    Eliminar
+                    {{ t.deleteIt }}
                   </button>
                 </div>
               }
             </li>
           } @empty {
-            <li class="hint"><span>Sin trabajos todavía.</span></li>
+            <li class="hint">
+              <span>{{ t.noTasksYet }}</span>
+            </li>
           }
         </ul>
       </section>
     } @empty {
       <section class="card" aria-labelledby="no-items">
-        <h3 id="no-items">Trabajos</h3>
+        <h3 id="no-items">{{ t.tasks }}</h3>
         <p class="hint">
-          Son las partes del proyecto, con su costo: pintura, pasajes, comida… Son opcionales, y si
-          las pones verás cuánto del presupuesto lleva cada una.
+          {{ t.theyreThePartsOfThe }}
         </p>
         @if (active.canEdit()) {
-          <button type="button" class="btn" (click)="openItem()">+ Agregar trabajo</button>
+          <button type="button" class="btn" (click)="openItem()">{{ t.addTask }}</button>
         }
       </section>
     }
@@ -199,33 +198,33 @@
   @case ('planned') {
     <section class="card pending" aria-labelledby="planned">
       <div class="summary">
-        <h3 id="planned">Por pagar</h3>
+        <h3 id="planned">{{ t.toPay }}</h3>
         <strong>{{ pending().total }}</strong>
       </div>
       @if (pending().free; as free) {
-        <dl class="parts" aria-label="De qué se compone">
+        <dl class="parts" [attr.aria-label]="t.whatItsMadeOf">
           <div class="scheduled">
-            <dt>Programado</dt>
+            <dt>{{ t.scheduled }}</dt>
             <dd>
               <strong>{{ pending().planned }}</strong>
             </dd>
             <dd class="hint">{{ pending().count }}</dd>
           </div>
           <div class="free">
-            <dt>Sin programar</dt>
+            <dt>{{ t.notScheduled }}</dt>
             <dd>
               <strong>{{ free }}</strong>
             </dd>
-            <dd class="hint">Del presupuesto, aún sin fecha de pago</dd>
+            <dd class="hint">{{ t.fromTheBudgetWithNo }}</dd>
             @if (active.canEdit() && canPay()) {
               <dd>
                 <button
                   type="button"
                   class="btn quiet"
-                  aria-label="Programar lo que falta"
+                  [attr.aria-label]="t.scheduleWhatsLeft"
                   (click)="schedule()"
                 >
-                  Programar
+                  {{ t.schedule }}
                 </button>
               </dd>
             }
@@ -233,11 +232,11 @@
         </dl>
       }
       @if (pending().excess; as excess) {
-        <p class="notice warning">Programaste {{ excess }} más de lo que falta del presupuesto.</p>
+        <p class="notice warning">{{ t.youScheduledMoreThanWhats(excess) }}</p>
       }
       @if (rows().planned.length > 0) {
-        <p class="hint">Aún no salen de tu cuenta: toca uno cuando lo pagues.</p>
-        <ul aria-label="Pagos por pagar">
+        <p class="hint">{{ t.theyHaventLeftYourAccount }}</p>
+        <ul [attr.aria-label]="t.paymentsDue">
           @for (month of months().planned; track month.name) {
             <li>
               <h4>{{ month.name }}</h4>
@@ -263,7 +262,7 @@
         </ul>
       } @else if (!reloading()) {
         <p class="hint">
-          No hay pagos programados. Con «Programar pagos» repartes lo que falta en varias fechas.
+          {{ t.thereAreNoScheduledPayments }}
         </p>
       }
     </section>
@@ -271,7 +270,7 @@
   @case ('paid') {
     <section class="card done" aria-labelledby="paid">
       <div class="summary">
-        <h3 id="paid">Pagos hechos</h3>
+        <h3 id="paid">{{ t.paymentsMade }}</h3>
         @if (rows().paid.length > 0) {
           <strong class="INCOME">{{ paidTotal() }}</strong>
         }
@@ -280,9 +279,9 @@
       @if (payments.hasValue()) {
         @if (rows().paid.length > 0) {
           @if (outside(); as amount) {
-            <p class="hint">{{ amount }} se pagaron al proyecto en general, no a un trabajo.</p>
+            <p class="hint">{{ t.wasPaidToTheProject(amount) }}</p>
           }
-          <ul aria-label="Pagos hechos">
+          <ul [attr.aria-label]="t.paymentsMade">
             @for (month of months().paid; track month.name) {
               <li>
                 <h4>{{ month.name }}</h4>
@@ -306,23 +305,23 @@
                             type="button"
                             class="btn quiet"
                             [attr.aria-label]="
-                              'Editar ' + row.title + ', ' + row.day + ', ' + row.amount
+                              t.editOne + row.title + ', ' + row.day + ', ' + row.amount
                             "
                             (click)="
                               transactions.open({ original: row.transaction, card: row.card })
                             "
                           >
-                            Editar
+                            {{ t.edit }}
                           </button>
                           <button
                             type="button"
                             class="btn btn-danger quiet"
                             [attr.aria-label]="
-                              'Eliminar ' + row.title + ', ' + row.day + ', ' + row.amount
+                              t.deleteOne + row.title + ', ' + row.day + ', ' + row.amount
                             "
                             (click)="transactions.askToRemove(row.transaction)"
                           >
-                            Eliminar
+                            {{ t.deleteIt }}
                           </button>
                         </div>
                       }
@@ -334,7 +333,7 @@
           </ul>
         } @else if (!payments.isLoading()) {
           <p class="hint">
-            Aún no hay pagos. Lo que pagues aquí también saldrá en Semana y Resumen.
+            {{ t.thereAreNoPaymentsYet }}
           </p>
         }
       }
@@ -344,6 +343,6 @@
 
 <ng-template #date let-day>
   <p class="date">
-    <b>{{ day.split(' ')[0] }}</b> {{ day.split(' ')[1] }}
+    <b>{{ dayFirst(day)[0] }}</b> {{ dayFirst(day)[1] }}
   </p>
 </ng-template>

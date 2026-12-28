@@ -11,7 +11,39 @@ import {
   Transaction,
   WeeklyReport,
 } from '../../shared/api/models';
-import { addDays, addMonths, formatDate, monthRange } from '../../shared/format/dates';
+import {
+  addDays,
+  addMonths,
+  formatDate,
+  formatDays,
+  inSentence,
+  monthName,
+  monthRange,
+} from '../../shared/format/dates';
+import { PERCENT, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    month: 'Mes',
+    year: 'Año',
+    newIt: 'Nuevo',
+    scheduledPayments: 'pagos programados',
+    threeMonths: '3 meses',
+    sixMonths: '6 meses',
+    installments: 'cuotas',
+    recurring: 'fijos',
+  },
+  en: {
+    month: 'Month',
+    year: 'Year',
+    newIt: 'New',
+    scheduledPayments: 'scheduled payments',
+    threeMonths: '3 months',
+    sixMonths: '6 months',
+    installments: 'installments',
+    recurring: 'recurring',
+  },
+});
 
 export type Month = MonthlyReport['months'][number];
 type CategoryRow = CategoryReport['rows'][number];
@@ -19,10 +51,10 @@ type Commitment = CommitmentsReport['months'][number];
 
 /** `id` es lo que va en la dirección. */
 export const PERIODS = [
-  { id: 'month', label: 'Mes', months: 1 },
-  { id: '3m', label: '3 meses', months: 3 },
-  { id: '6m', label: '6 meses', months: 6 },
-  { id: 'year', label: 'Año', months: 12 },
+  { id: 'month', label: TEXT.month, months: 1 },
+  { id: '3m', label: TEXT.threeMonths, months: 3 },
+  { id: '6m', label: TEXT.sixMonths, months: 6 },
+  { id: 'year', label: TEXT.year, months: 12 },
 ] as const;
 export type Period = (typeof PERIODS)[number];
 export const DEFAULT_PERIOD: Period = PERIODS[2];
@@ -43,7 +75,7 @@ export function rangeName({ from, to }: { from: string; to: string }): string {
   }
   const first = formatDate(from, 'month');
   const sameYear = from.slice(0, 4) === to.slice(0, 4);
-  return `${sameYear ? first.split(' ')[0] : first} – ${last.toLowerCase()}`;
+  return `${sameYear ? monthName(from) : first} – ${inSentence(last)}`;
 }
 
 /** `Dic`: el nombre que cabe debajo de una barra. */
@@ -113,7 +145,7 @@ export function weekSteps(
     const [start, finish] = [from, to].map((date) => Number(date.slice(8)));
     return {
       id: weekStart,
-      name: from === to ? formatDate(to) : `${start} – ${formatDate(to)}`,
+      name: formatDays(from, to),
       short: from === to ? `${start}` : `${start}–${finish}`,
       open: from <= today && today <= to,
       ...{ income, expense, net },
@@ -157,7 +189,7 @@ export function averageOf(months: readonly Month[], current: string) {
 
 /** `13.6 %` · `−8.0 %`. */
 export const percent = (ratio: number) =>
-  `${ratio < 0 ? '−' : ''}${Math.abs(ratio * 100).toFixed(1)} %`;
+  `${ratio < 0 ? '−' : ''}${Math.abs(ratio * 100).toFixed(1)}${PERCENT}`;
 
 /** Cuánto cambió una categoría contra su promedio. Sin promedio es nueva. */
 export function changeOf({ variationPct }: Pick<CategoryRow, 'variationPct'>): {
@@ -165,23 +197,23 @@ export function changeOf({ variationPct }: Pick<CategoryRow, 'variationPct'>): {
   tone: 'up' | 'down' | '';
 } {
   if (variationPct === undefined) {
-    return { text: 'Nuevo', tone: '' };
+    return { text: TEXT.newIt, tone: '' };
   }
   const rounded = Math.round(variationPct);
   if (rounded === 0) {
-    return { text: '0 %', tone: '' };
+    return { text: `0${PERCENT}`, tone: '' };
   }
   return rounded > 0
-    ? { text: `+${rounded} %`, tone: 'up' }
-    : { text: `−${-rounded} %`, tone: 'down' };
+    ? { text: `+${rounded}${PERCENT}`, tone: 'up' }
+    : { text: `−${-rounded}${PERCENT}`, tone: 'down' };
 }
 
 /** De qué se compone lo que falta pagar en un mes, sin lo que es cero. */
 export function partsOf(month: Commitment): { name: string; amount: number }[] {
   return [
-    { name: 'cuotas', amount: month.installments },
-    { name: 'pagos programados', amount: month.plannedPayments },
-    { name: 'fijos', amount: month.recurring },
+    { name: TEXT.installments, amount: month.installments },
+    { name: TEXT.scheduledPayments, amount: month.plannedPayments },
+    { name: TEXT.recurring, amount: month.recurring },
   ].filter(({ amount }) => amount !== 0);
 }
 

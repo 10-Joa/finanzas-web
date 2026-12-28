@@ -1,8 +1,22 @@
 import { savedIn } from '../../core/savings/saved';
 import { Contribution, Goal, GoalInput, GoalItem, GoalStatus } from '../../shared/api/models';
-import { addMonths, formatDate } from '../../shared/format/dates';
+import { addMonths, formatDate, inSentence } from '../../shared/format/dates';
 import { hasWords } from '../../shared/format/search';
 import { GOAL_STATUS } from '../../shared/format/labels';
+import { counted, listed, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    years: ['año', 'años'],
+    months: ['mes', 'meses'],
+    lessThanAMonth: 'menos de un mes',
+  },
+  en: {
+    years: ['year', 'years'],
+    months: ['month', 'months'],
+    lessThanAMonth: 'less than a month',
+  },
+});
 
 export { GOAL_STATUS };
 
@@ -68,7 +82,7 @@ export function dateOf({ targetDate, datePrecision }: Goal): string | undefined 
   }
   return datePrecision === 'DAY'
     ? formatDate(targetDate, 'short')
-    : formatDate(targetDate, 'month').toLowerCase();
+    : inSentence(formatDate(targetDate, 'month'));
 }
 
 /** Meses desde este hasta el de esa fecha. Negativo si ya pasó. */
@@ -79,13 +93,11 @@ export function monthsUntil(date: string, today: string): number {
 
 /** `7 meses` · `1 año` · `6 años y 3 meses`. */
 export function duration(months: number): string {
-  const count = (amount: number, one: string, many: string) =>
-    amount === 0 ? '' : `${amount} ${amount === 1 ? one : many}`;
-  return (
-    [count(Math.floor(months / 12), 'año', 'años'), count(months % 12, 'mes', 'meses')]
-      .filter(Boolean)
-      .join(' y ') || 'menos de un mes'
-  );
+  const parts = [
+    { amount: Math.floor(months / 12), names: TEXT.years },
+    { amount: months % 12, names: TEXT.months },
+  ].filter(({ amount }) => amount > 0);
+  return listed(parts.map(({ amount, names }) => counted(amount, names))) || TEXT.lessThanAMonth;
 }
 
 /** Los últimos seis meses, con este, y cuánto se llena la barra de cada uno respecto al mayor. */

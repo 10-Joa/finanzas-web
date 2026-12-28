@@ -10,13 +10,43 @@ import {
 import { addDays, addMonths, dayOf, formatDate } from '../../shared/format/dates';
 import { hasWords } from '../../shared/format/search';
 import { PROJECT_STATUS } from '../../shared/format/labels';
+import { listed, texts, Value } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    pending: 'Pendiente',
+    partlyPaid: 'Adelanto',
+    paid: 'Pagado',
+    overpaid: 'Pagado de más',
+    leftOnYourTasks: (missing: Value) => `${missing} que faltan de tus trabajos`,
+    paymentOf: (part: Value, own: Value) => `Pago ${part} de ${own}`,
+    from: (startDate: Value) => `Desde el ${startDate}`,
+    until: (endDate: Value) => `Hasta el ${endDate}`,
+    paidPart: (amount: Value) => `${amount} pagados`,
+    plannedPart: (amount: Value) => `${amount} programados`,
+    thatIs: (parts: Value) => `Son ${parts}.`,
+  },
+  en: {
+    pending: 'Pending',
+    partlyPaid: 'Partly paid',
+    paid: 'Paid',
+    overpaid: 'Overpaid',
+    leftOnYourTasks: (missing: Value) => `${missing} left on your tasks`,
+    paymentOf: (part: Value, own: Value) => `Payment ${part} of ${own}`,
+    from: (startDate: Value) => `From ${startDate}`,
+    until: (endDate: Value) => `Until ${endDate}`,
+    paidPart: (amount: Value) => `${amount} paid`,
+    plannedPart: (amount: Value) => `${amount} scheduled`,
+    thatIs: (parts: Value) => `That’s ${parts}.`,
+  },
+});
 
 export { PROJECT_STATUS };
 export const ITEM_STATUS: Record<ItemStatus, string> = {
-  PENDING: 'Pendiente',
-  PARTIAL: 'Adelanto',
-  PAID: 'Pagado',
-  OVER_BUDGET: 'Pagado de más',
+  PENDING: TEXT.pending,
+  PARTIAL: TEXT.partlyPaid,
+  PAID: TEXT.paid,
+  OVER_BUDGET: TEXT.overpaid,
 };
 
 /** De menos a más avanzado. */
@@ -148,11 +178,11 @@ export function costOf(
 /** De qué se compone, para poder sumarlo a mano. */
 export function costParts({ paid, planned, missing }: Cost, money: (n: number) => string): string {
   const parts = [
-    paid > 0 && `${money(paid)} pagados`,
-    planned > 0 && `${money(planned)} programados`,
-    missing > 0 && `${money(missing)} que faltan de tus trabajos`,
-  ].filter(Boolean);
-  return parts.length > 1 ? `Son ${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}.` : '';
+    paid > 0 && TEXT.paidPart(money(paid)),
+    planned > 0 && TEXT.plannedPart(money(planned)),
+    missing > 0 && TEXT.leftOnYourTasks(money(missing)),
+  ].filter((part) => part !== false);
+  return parts.length > 1 ? TEXT.thatIs(listed(parts)) : '';
 }
 
 /** Lo pagado que no es de ningún trabajo. */
@@ -225,7 +255,7 @@ export function numbered(payments: readonly Transaction[]): Map<string, string> 
       .filter(({ projectItemId }) => projectItemId === itemId)
       .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
     if (own.length > 1) {
-      own.forEach(({ id }, i) => names.set(id, `Pago ${i + 1} de ${own.length}`));
+      own.forEach(({ id }, i) => names.set(id, TEXT.paymentOf(i + 1, own.length)));
     }
   }
   return names;
@@ -258,8 +288,8 @@ export function period({ startDate, endDate }: Pick<Project, 'startDate' | 'endD
     return `${formatDate(startDate, sameYear ? 'day' : 'short')} – ${formatDate(endDate, 'short')}`;
   }
   return startDate
-    ? `Desde el ${formatDate(startDate, 'short')}`
+    ? TEXT.from(formatDate(startDate, 'short'))
     : endDate
-      ? `Hasta el ${formatDate(endDate, 'short')}`
+      ? TEXT.until(formatDate(endDate, 'short'))
       : '';
 }

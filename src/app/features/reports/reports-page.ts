@@ -17,7 +17,13 @@ import {
   monthlyReport,
   weeklyReport,
 } from '../../shared/api/functions';
-import { BusinessDatePipe, formatDate, monthRange, todayIn } from '../../shared/format/dates';
+import {
+  BusinessDatePipe,
+  inSentence,
+  monthName,
+  monthRange,
+  todayIn,
+} from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
@@ -44,6 +50,126 @@ import {
   sumOf,
   weekSteps,
 } from './report';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    income: 'Ingresos',
+    expenses: 'Egresos',
+    netSavings: 'Ahorro neto',
+    archived: ' · archivada',
+    theExpensesOfAreWhat: (name: Value) =>
+      `Los egresos de «${name}» son lo que pagaste de la tarjeta. Sus compras no suman: cuentan cuando la pagas.`,
+    theExpensesOfAreThe: (name: Value) =>
+      `Los egresos de «${name}» son las compras que hiciste con la tarjeta.`,
+    moneyYouMoveBetweenYour: 'No cuenta el dinero que pasas entre tus cuentas.',
+    cardPurchasesCountWhenYou:
+      'Las compras con tarjeta cuentan cuando pagas la tarjeta. No cuenta el dinero que pasas entre tus cuentas.',
+    cardPurchasesCountOnThe:
+      'Las compras con tarjeta cuentan el día que las haces. No cuentan los pagos de tarjeta ni el dinero que pasas entre tus cuentas.',
+    thisMonth: 'este mes',
+    incomeIn: (when: Value) => `Ingresos (${when})`,
+    expensesIn: (when: Value) => `Egresos (${when})`,
+    youSpentMoreThanCame: 'Gastaste más de lo que ingresó.',
+    whatCameInMinusWhat: 'Lo que ingresó menos lo que gastaste.',
+    savingsRate: 'Tasa de ahorro',
+    thereWasNoIncome: 'No hubo ingresos.',
+    howMuchOfWhatCame: 'Qué parte de lo que ingresó no gastaste.',
+    isOnDayTheAverage: (current: Value, value: Value) =>
+      `${current} va por el día ${value}. El promedio es de los 6 meses anteriores, también los que no tuvieron gastos.`,
+    downloaded: (range: Value, part: Value) => `Descargado: ${range}${part}.`,
+    fromAllAccounts: ', de todas las cuentas',
+    reports: 'Reportes',
+    oneMoment: 'Un momento…',
+    exportCsv: 'Exportar CSV',
+    period: 'Periodo',
+    account: 'Cuenta',
+    allAccounts: 'Todas las cuentas',
+    noTransactionsInThisPeriod: 'Sin movimientos en este periodo',
+    incomeAndExpensesBy: (part: Value) => `Ingresos y egresos por ${part}`,
+    week: 'semana',
+    month: 'mes',
+    monthlyAverageOfIncomeAnd: (income: Value, expense: Value, months: Value) =>
+      `Promedio al mes: ${income} de ingresos y ${expense} de egresos. Sale de ${months} meses terminados.`,
+    eachWeekOnlyCountsIts: 'Cada semana cuenta solo sus días de este mes.',
+    viewTheAmounts: 'Ver los montos',
+    weekColumn: 'Semana',
+    monthColumn: 'Mes',
+    net: 'Neto',
+    netSavingsBy: (part: Value) => `Ahorro neto por ${part}`,
+    monthlyAverageNotCountingThe: (net: Value) =>
+      `Promedio al mes: ${net}, sin contar el mes en curso.`,
+    categoriesThisMonthAndIts: 'Categorías: este mes y su promedio',
+    ofAllAccounts: 'De todas las cuentas',
+    thereAreNoExpensesThis: 'Aún no hay gastos este mes.',
+    comingUpEstimate: 'Lo que viene (estimado)',
+    youHaveNoPaymentsRecorded: 'No tienes pagos anotados para los próximos meses.',
+    whatsLeft: '· lo que falta',
+    nothingToPay: 'Nada por pagar',
+    addsUpYourInstallmentsScheduled: 'Suma tus cuotas, los pagos programados y los gastos fijos.',
+    months: (count: Value) => `${count} meses`,
+    onceYouRecord: 'Cuando anotes ingresos y gastos, aquí verás cómo cambian mes a mes.',
+  },
+  en: {
+    income: 'Income',
+    expenses: 'Expenses',
+    netSavings: 'Net savings',
+    archived: ' · archived',
+    theExpensesOfAreWhat: (name: Value) =>
+      `The expenses for “${name}” are the payments you made to the card. Its purchases count when you pay it.`,
+    theExpensesOfAreThe: (name: Value) =>
+      `The expenses for “${name}” are the purchases you made with the card.`,
+    moneyYouMoveBetweenYour: 'Money you move between your accounts doesn’t count.',
+    cardPurchasesCountWhenYou:
+      'Card purchases count when you pay the card. Money you move between your accounts doesn’t count.',
+    cardPurchasesCountOnThe:
+      'Card purchases count on the day you make them. Card payments and money you move between your accounts don’t count.',
+    thisMonth: 'this month',
+    incomeIn: (when: Value) => `Income (${when})`,
+    expensesIn: (when: Value) => `Expenses (${when})`,
+    youSpentMoreThanCame: 'You spent more than you earned.',
+    whatCameInMinusWhat: 'Income minus expenses.',
+    savingsRate: 'Savings rate',
+    thereWasNoIncome: 'No income.',
+    howMuchOfWhatCame: 'The share of your income you didn’t spend.',
+    isOnDayTheAverage: (current: Value, value: Value) =>
+      `It’s day ${value} of ${current}. The average covers the previous 6 months, including months with no spending.`,
+    downloaded: (range: Value, part: Value) => `Downloaded: ${range}${part}.`,
+    fromAllAccounts: ', from all accounts',
+    reports: 'Reports',
+    oneMoment: 'One moment…',
+    exportCsv: 'Export CSV',
+    period: 'Period',
+    account: 'Account',
+    allAccounts: 'All accounts',
+    noTransactionsInThisPeriod: 'No transactions in this period',
+    incomeAndExpensesBy: (part: Value) => `Income and expenses by ${part}`,
+    week: 'week',
+    month: 'month',
+    monthlyAverageOfIncomeAnd: (income: Value, expense: Value, months: Value) =>
+      `Monthly average: ${income} in income and ${expense} in expenses. Full months counted: ${months}.`,
+    eachWeekOnlyCountsIts: 'Each week only counts its days in this month.',
+    viewTheAmounts: 'View amounts',
+    weekColumn: 'Week',
+    monthColumn: 'Month',
+    net: 'Net',
+    netSavingsBy: (part: Value) => `Net savings by ${part}`,
+    monthlyAverageNotCountingThe: (net: Value) =>
+      `Monthly average: ${net}, not counting the current month.`,
+    categoriesThisMonthAndIts: 'Categories: this month vs. average',
+    ofAllAccounts: 'From all accounts',
+    thereAreNoExpensesThis: 'No expenses this month yet.',
+    comingUpEstimate: 'Coming up (estimate)',
+    youHaveNoPaymentsRecorded: 'You have no payments in the coming months.',
+    whatsLeft: '· what’s left',
+    nothingToPay: 'Nothing to pay',
+    addsUpYourInstallmentsScheduled:
+      'Includes installments, scheduled payments and recurring expenses.',
+    months: (count: Value) => `${count} months`,
+    onceYouRecord:
+      'Once you add income and expenses, you’ll see how they change from month to month.',
+  },
+});
 
 /** Cómo van los ingresos, los gastos y el ahorro mes a mes. El periodo y la cuenta van en la dirección. */
 @Component({
@@ -65,6 +191,7 @@ import {
   styleUrls: ['./tables.scss', './reports-page.scss'],
 })
 export class ReportsPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly toaster = inject(Toaster);
@@ -76,11 +203,11 @@ export class ReportsPage {
   protected readonly periods = PERIODS;
   protected readonly defaultPeriod = DEFAULT_PERIOD;
   protected readonly both: ChartSeries[] = [
-    { name: 'Ingresos', tone: 'income' },
-    { name: 'Egresos', tone: 'expense' },
+    { name: TEXT.income, tone: 'income' },
+    { name: TEXT.expenses, tone: 'expense' },
   ];
   protected readonly one: ChartSeries[] = [
-    { name: 'Ahorro neto', tone: 'income', below: 'expense' },
+    { name: TEXT.netSavings, tone: 'income', below: 'expense' },
   ];
 
   protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
@@ -107,7 +234,7 @@ export class ReportsPage {
       .map(({ id, type, archived }) => ({
         id,
         type,
-        name: `${names.get(id)}${archived ? ' · archivada' : ''}`,
+        name: `${names.get(id)}${archived ? TEXT.archived : ''}`,
       }));
   });
   /** La de la dirección, si existe: la puede escribir cualquiera. */
@@ -120,15 +247,13 @@ export class ReportsPage {
     const filter = this.filter();
     if (filter?.type === 'CREDIT_CARD') {
       return onPayment
-        ? `Los egresos de «${filter.name}» son lo que pagaste de la tarjeta. Sus compras no suman: cuentan cuando la pagas.`
-        : `Los egresos de «${filter.name}» son las compras que hiciste con la tarjeta.`;
+        ? TEXT.theExpensesOfAreWhat(filter.name)
+        : TEXT.theExpensesOfAreThe(filter.name);
     }
     if (!this.accounts().some(({ type }) => type === 'CREDIT_CARD')) {
-      return 'No cuenta el dinero que pasas entre tus cuentas.';
+      return TEXT.moneyYouMoveBetweenYour;
     }
-    return onPayment
-      ? 'Las compras con tarjeta cuentan cuando pagas la tarjeta. No cuenta el dinero que pasas entre tus cuentas.'
-      : 'Las compras con tarjeta cuentan el día que las haces. No cuentan los pagos de tarjeta ni el dinero que pasas entre tus cuentas.';
+    return onPayment ? TEXT.cardPurchasesCountWhenYou : TEXT.cardPurchasesCountOnThe;
   });
 
   protected readonly monthly = resource({
@@ -176,10 +301,10 @@ export class ReportsPage {
     const { income, expense, net, rate } = sumOf(shown.months);
     const money = (amount: number) => formatMoney(amount, this.base());
     const { months } = shown.period;
-    const when = months === 1 ? 'este mes' : `${months} meses`;
+    const when = months === 1 ? TEXT.thisMonth : TEXT.months(months);
     const flows: Figure[] = [
-      { label: `Ingresos (${when})`, value: money(income), tone: 'income' },
-      { label: `Egresos (${when})`, value: money(expense), tone: 'expense' },
+      { label: TEXT.incomeIn(when), value: money(income), tone: 'income' },
+      { label: TEXT.expensesIn(when), value: money(expense), tone: 'expense' },
     ];
     // De una tarjeta sola no se ahorra: restar sus pagos no dice nada
     return this.isCard()
@@ -187,18 +312,16 @@ export class ReportsPage {
       : [
           ...flows,
           {
-            label: 'Ahorro neto',
+            label: TEXT.netSavings,
             value: money(net),
             tone: net < 0 ? 'expense' : undefined,
-            note:
-              net < 0 ? 'Gastaste más de lo que ingresó.' : 'Lo que ingresó menos lo que gastaste.',
+            note: net < 0 ? TEXT.youSpentMoreThanCame : TEXT.whatCameInMinusWhat,
           },
           {
-            label: 'Tasa de ahorro',
+            label: TEXT.savingsRate,
             value: rate === undefined ? '—' : percent(rate),
             tone: net < 0 && rate !== undefined ? 'expense' : undefined,
-            note:
-              rate === undefined ? 'No hubo ingresos.' : 'Qué parte de lo que ingresó no gastaste.',
+            note: rate === undefined ? TEXT.thereWasNoIncome : TEXT.howMuchOfWhatCame,
           },
         ];
   });
@@ -214,9 +337,8 @@ export class ReportsPage {
         this.api.invoke(byCategoryReport, { ...monthRange(month), compare: 'avg6m' as const }),
       ),
   });
-  protected readonly soFar = computed(
-    () =>
-      `${formatDate(this.current(), 'month').split(' ')[0]} va por el día ${Number(this.today().slice(8))}. El promedio es de los 6 meses anteriores, también los que no tuvieron gastos.`,
+  protected readonly soFar = computed(() =>
+    TEXT.isOnDayTheAverage(monthName(this.current()), Number(this.today().slice(8))),
   );
 
   protected readonly commitments = resource({
@@ -305,7 +427,7 @@ export class ReportsPage {
     try {
       download(csvFile(await firstValueFrom(this.api.invoke(exportCsv, range))), csvName(range));
       this.toaster.show(
-        `Descargado: ${rangeName(range).toLowerCase()}${this.filter() ? ', de todas las cuentas' : ''}.`,
+        TEXT.downloaded(inSentence(rangeName(range)), this.filter() ? TEXT.fromAllAccounts : ''),
       );
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;

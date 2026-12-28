@@ -71,6 +71,203 @@ import { ScheduleDialog, ScheduleDialogData } from './schedule-dialog';
 import { StatusTag } from './status-tag';
 import { rangeOf, timeline } from './timeline';
 import { TimelineDialog, TimelineDialogData } from './timeline-dialog';
+import { counted, LANGUAGE, texts, Value } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    inCharge: (responsible: Value) => `Responsable: ${responsible}`,
+    theSumOfYourTasks: 'La suma de tus trabajos.',
+    freeNotPaidScheduledOr: (free: Value) =>
+      `Quedan ${free} libres: sin pagar, programar ni poner en trabajos.`,
+    theresNothingFreeLeft: 'No queda nada libre.',
+    budget: 'Presupuesto',
+    notSet: 'Sin definir',
+    paid: 'Pagado',
+    ofTheBudget: (percent: Value) => `El ${percent} % del presupuesto.`,
+    viewPayments: 'Ver pagos',
+    overpaid: 'Pagado de más',
+    leftToPay: 'Falta pagar',
+    scheduledAndNotScheduled: (planned: Value, free: Value) =>
+      `${planned} programados y ${free} sin programar.`,
+    viewPaymentsDue: 'Ver por pagar',
+    duration: 'Duración',
+    noDates: 'Sin fechas',
+    setDates: 'Poner fechas',
+    viewCalendar: 'Ver calendario',
+    paidOf: (paid: Value, budget: Value) => `Pagado ${paid} de ${budget}`,
+    noArea: 'Sin área',
+    tasks: 'Trabajos',
+    projectPayment: 'Pago del proyecto',
+    withADate: (count: Value, part: Value) => `${count} ${part} con fecha`,
+    payment: 'pago',
+    payments: 'pagos',
+    toPay: 'Por pagar',
+    paidMany: 'Pagados',
+    of: (paid: Value, budgetAmount: Value) => `${paid} de ${budgetAmount}`,
+    noBudget: (paid: Value) => `${paid} · Sin presupuesto`,
+    projectDone: 'Proyecto terminado.',
+    finishWithPaymentsPending: '¿Terminar con pagos pendientes?',
+    theres1ScheduledPaymentLeft:
+      'Queda 1 pago programado. Seguirá en Pendientes hasta que lo confirmes o lo elimines.',
+    thereAreScheduledPaymentsLeft: (count: Value) =>
+      `Quedan ${count} pagos programados. Seguirán en Pendientes hasta que los confirmes o los elimines.`,
+    markAsDone: 'Marcar como terminado',
+    projectReopened: 'Proyecto reabierto.',
+    taskDeleted: 'Trabajo eliminado.',
+    deleteThisArea: '¿Eliminar esta área?',
+    hasNoTasks: (name: Value) => `«${name}» no tiene trabajos.`,
+    deleteIt: 'Eliminar',
+    areaDeleted: 'Área eliminada.',
+    deleteThisProject: '¿Eliminar este proyecto?',
+    isDeletedWithItsAreas: (name: Value) =>
+      `Se elimina «${name}» con sus áreas y trabajos. No se puede deshacer.`,
+    deleteProject: 'Eliminar proyecto',
+    projectDeleted: 'Proyecto eliminado.',
+    allProjects: '‹ Todos los proyectos',
+    recordPayment: '+ Registrar pago',
+    schedulePayments: 'Programar pagos',
+    editProject: 'Editar proyecto',
+    reopen: 'Reabrir',
+    youNeedAnAccountTo: 'Para anotar pagos necesitas una cuenta.',
+    goToAccounts: 'Ir a Cuentas',
+    doneYouvePaidForEverything:
+      'Terminado: ya pagaste todo. Si falta algo, agrega un trabajo con su costo, sube el presupuesto o programa otro pago y volverá a «En curso».',
+    youvePaidForAllThe: (amount: Value) =>
+      `Ya pagaste todos los trabajos y quedan ${amount} del presupuesto. Si no falta nada más, márcalo como terminado.`,
+    theProjectWouldCostMore: (cost: Value, over: Value, parts: Value) =>
+      `El proyecto costaría ${cost}: ${over} más que su presupuesto. ${parts}`,
+    changeTheBudget: 'Cambiar el presupuesto',
+    view: 'Ver',
+    taskIn: '+ Trabajo en ',
+    task: '+ Trabajo',
+    editArea: 'Editar área ',
+    edit: 'Editar',
+    deleteArea: 'Eliminar área ',
+    payOne: 'Pagar ',
+    pay: 'Pagar',
+    editOne: 'Editar ',
+    deleteOne: 'Eliminar ',
+    noTasksYet: 'Sin trabajos todavía.',
+    theyreThePartsOfThe:
+      'Son las partes del proyecto, con su costo: pintura, pasajes, comida… Son opcionales, y si las pones verás cuánto del presupuesto lleva cada una.',
+    addTask: '+ Agregar trabajo',
+    whatItsMadeOf: 'De qué se compone',
+    scheduled: 'Programado',
+    notScheduled: 'Sin programar',
+    fromTheBudgetWithNo: 'Del presupuesto, aún sin fecha de pago',
+    scheduleWhatsLeft: 'Programar lo que falta',
+    schedule: 'Programar',
+    youScheduledMoreThanWhats: (excess: Value) =>
+      `Programaste ${excess} más de lo que falta del presupuesto.`,
+    theyHaventLeftYourAccount: 'Aún no salen de tu cuenta: toca uno cuando lo pagues.',
+    paymentsDue: 'Pagos por pagar',
+    thereAreNoScheduledPayments:
+      'No hay pagos programados. Con «Programar pagos» repartes lo que falta en varias fechas.',
+    paymentsMade: 'Pagos hechos',
+    wasPaidToTheProject: (amount: Value) =>
+      `${amount} se pagaron al proyecto en general, no a un trabajo.`,
+    thereAreNoPaymentsYet:
+      'Aún no hay pagos. Lo que pagues aquí también saldrá en Semana y Resumen.',
+    weeks: ['semana', 'semanas'],
+  },
+  en: {
+    inCharge: (responsible: Value) => `In charge: ${responsible}`,
+    theSumOfYourTasks: 'The total of your tasks.',
+    freeNotPaidScheduledOr: (free: Value) =>
+      `${free} available: not paid, scheduled or assigned to tasks.`,
+    theresNothingFreeLeft: 'Nothing left to assign.',
+    budget: 'Budget',
+    notSet: 'Not set',
+    paid: 'Paid',
+    ofTheBudget: (percent: Value) => `${percent}% of the budget.`,
+    viewPayments: 'View payments',
+    overpaid: 'Overpaid',
+    leftToPay: 'Left to pay',
+    scheduledAndNotScheduled: (planned: Value, free: Value) =>
+      `${planned} scheduled and ${free} not scheduled.`,
+    viewPaymentsDue: 'View upcoming',
+    duration: 'Duration',
+    noDates: 'No dates',
+    setDates: 'Set dates',
+    viewCalendar: 'View calendar',
+    paidOf: (paid: Value, budget: Value) => `Paid ${paid} of ${budget}`,
+    noArea: 'No area',
+    tasks: 'Tasks',
+    projectPayment: 'Project payment',
+    withADate: (count: Value, part: Value) => `${count} ${part} with a date`,
+    payment: 'payment',
+    payments: 'payments',
+    toPay: 'To pay',
+    paidMany: 'Paid',
+    of: (paid: Value, budgetAmount: Value) => `${paid} of ${budgetAmount}`,
+    noBudget: (paid: Value) => `${paid} · No budget`,
+    projectDone: 'Project marked as done.',
+    finishWithPaymentsPending: 'Finish with pending payments?',
+    theres1ScheduledPaymentLeft:
+      'There’s 1 scheduled payment left. It will stay in Pending until you confirm or delete it.',
+    thereAreScheduledPaymentsLeft: (count: Value) =>
+      `There are ${count} scheduled payments left. They’ll stay in Pending until you confirm or delete them.`,
+    markAsDone: 'Mark as done',
+    projectReopened: 'Project reopened.',
+    taskDeleted: 'Task deleted.',
+    deleteThisArea: 'Delete this area?',
+    hasNoTasks: (name: Value) => `“${name}” has no tasks.`,
+    deleteIt: 'Delete',
+    areaDeleted: 'Area deleted.',
+    deleteThisProject: 'Delete this project?',
+    isDeletedWithItsAreas: (name: Value) =>
+      `“${name}” will be deleted along with its areas and tasks. This can’t be undone.`,
+    deleteProject: 'Delete project',
+    projectDeleted: 'Project deleted.',
+    allProjects: '‹ All projects',
+    recordPayment: '+ Record payment',
+    schedulePayments: 'Schedule payments',
+    editProject: 'Edit project',
+    reopen: 'Reopen',
+    youNeedAnAccountTo: 'You need an account to record payments.',
+    goToAccounts: 'Go to Accounts',
+    doneYouvePaidForEverything:
+      'Done: everything’s paid. If something’s missing, add a task with its cost, raise the budget or schedule another payment, and it will go back to “In progress”.',
+    youvePaidForAllThe: (amount: Value) =>
+      `You’ve paid for all the tasks and have ${amount} of the budget left. If there’s nothing else to do, mark it as done.`,
+    theProjectWouldCostMore: (cost: Value, over: Value, parts: Value) =>
+      `The project would cost ${cost}, ${over} over budget. ${parts}`,
+    changeTheBudget: 'Change the budget',
+    view: 'View',
+    taskIn: '+ Task in ',
+    task: '+ Task',
+    editArea: 'Edit area ',
+    edit: 'Edit',
+    deleteArea: 'Delete area ',
+    payOne: 'Pay ',
+    pay: 'Pay',
+    editOne: 'Edit ',
+    deleteOne: 'Delete ',
+    noTasksYet: 'No tasks yet.',
+    theyreThePartsOfThe:
+      'Tasks are the parts of the project and what each one costs: painting, tickets, food… They’re optional, but they show you how much of the budget each one takes.',
+    addTask: '+ Add task',
+    whatItsMadeOf: 'Breakdown',
+    scheduled: 'Scheduled',
+    notScheduled: 'Not scheduled',
+    fromTheBudgetWithNo: 'In the budget, with no payment date yet',
+    scheduleWhatsLeft: 'Schedule what’s left',
+    schedule: 'Schedule',
+    youScheduledMoreThanWhats: (excess: Value) =>
+      `You’ve scheduled ${excess} more than what’s left in the budget.`,
+    theyHaventLeftYourAccount:
+      'The money hasn’t left your account yet. Tap a payment when you make it.',
+    paymentsDue: 'Upcoming payments',
+    thereAreNoScheduledPayments:
+      'No scheduled payments. Use “Schedule payments” to spread what’s left over several dates.',
+    paymentsMade: 'Payments made',
+    wasPaidToTheProject: (amount: Value) =>
+      `${amount} was paid toward the whole project, not a specific task.`,
+    thereAreNoPaymentsYet:
+      'No payments yet. Payments you add here also show up in Week and Summary.',
+    weeks: ['week', 'weeks'],
+  },
+});
 
 type View = 'items' | 'planned' | 'paid';
 
@@ -82,6 +279,10 @@ type View = 'items' | 'planned' | 'paid';
   styleUrl: './project-detail.scss',
 })
 export class ProjectDetail {
+  protected readonly t = TEXT;
+  /** De `15 dic` o `Dec 15`, el día y después el mes. */
+  protected readonly dayFirst = (day: string) =>
+    LANGUAGE === 'en' ? day.split(' ').reverse() : day.split(' ');
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
@@ -101,7 +302,7 @@ export class ProjectDetail {
     const { location, responsible, note } = project;
     return {
       name: project.name,
-      detail: [location, responsible && `Responsable: ${responsible}`, period(project), note]
+      detail: [location, responsible && TEXT.inCharge(responsible), period(project), note]
         .filter(Boolean)
         .join(' · '),
     };
@@ -160,12 +361,10 @@ export class ProjectDetail {
       return undefined;
     }
     if (!total) {
-      return itemsBudget(this.summary()) > 0 ? 'La suma de tus trabajos.' : undefined;
+      return itemsBudget(this.summary()) > 0 ? TEXT.theSumOfYourTasks : undefined;
     }
     const free = total - this.cost().total;
-    return free > 0
-      ? `Quedan ${this.money(free)} libres: sin pagar, programar ni poner en trabajos.`
-      : 'No queda nada libre.';
+    return free > 0 ? TEXT.freeNotPaidScheduledOr(this.money(free)) : TEXT.theresNothingFreeLeft;
   });
 
   protected readonly figures = computed((): Figure[] => {
@@ -175,31 +374,31 @@ export class ProjectDetail {
     const over = remaining !== undefined && remaining < 0;
     return [
       {
-        label: 'Presupuesto',
-        value: budget ? this.money(budget) : 'Sin definir',
+        label: TEXT.budget,
+        value: budget ? this.money(budget) : TEXT.notSet,
         note: this.budgetNote(),
       },
       {
-        label: 'Pagado',
+        label: TEXT.paid,
         value: this.money(paid),
         tone: 'income',
-        note: percent === undefined ? undefined : `El ${percent} % del presupuesto.`,
-        action: paid > 0 ? { label: 'Ver pagos', run: () => this.show('paid') } : undefined,
+        note: percent === undefined ? undefined : TEXT.ofTheBudget(percent),
+        action: paid > 0 ? { label: TEXT.viewPayments, run: () => this.show('paid') } : undefined,
       },
       ...(remaining === undefined
         ? []
         : [
             {
-              label: over ? 'Pagado de más' : 'Falta pagar',
+              label: over ? TEXT.overpaid : TEXT.leftToPay,
               value: this.money(Math.abs(remaining)),
               tone: remaining === 0 ? undefined : ('expense' as const),
               note:
                 parts.planned > 0 && parts.free > 0
-                  ? `${this.money(parts.planned)} programados y ${this.money(parts.free)} sin programar.`
+                  ? TEXT.scheduledAndNotScheduled(this.money(parts.planned), this.money(parts.free))
                   : undefined,
               action:
                 parts.total > 0
-                  ? { label: 'Ver por pagar', run: () => this.show('planned') }
+                  ? { label: TEXT.viewPaymentsDue, run: () => this.show('planned') }
                   : undefined,
             },
           ]),
@@ -218,9 +417,9 @@ export class ProjectDetail {
       return today && this.active.canEdit()
         ? [
             {
-              label: 'Duración',
-              value: 'Sin fechas',
-              action: { label: 'Poner fechas', run: () => this.edit() },
+              label: TEXT.duration,
+              value: TEXT.noDates,
+              action: { label: TEXT.setDates, run: () => this.edit() },
             },
           ]
         : [];
@@ -228,14 +427,14 @@ export class ProjectDetail {
     const now = today ? timeline(range, today) : undefined;
     return [
       {
-        label: 'Duración',
-        value: `${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`,
+        label: TEXT.duration,
+        value: counted(weeks, TEXT.weeks),
         bar: now && {
           filled: now.percent,
           level: now.level,
           label: [now.progress, now.outlook].filter(Boolean).join(' '),
         },
-        action: { label: 'Ver calendario', run: () => this.showTimeline(range) },
+        action: { label: TEXT.viewCalendar, run: () => this.showTimeline(range) },
       },
     ];
   }
@@ -274,7 +473,7 @@ export class ProjectDetail {
         id: area.id,
         area: area,
         name: area.name,
-        detail: budget ? `Pagado ${this.money(paid)} de ${this.money(budget)}` : '',
+        detail: budget ? TEXT.paidOf(this.money(paid), this.money(budget)) : '',
         percent: paidPercent(paid, budget),
         items: items.map((one) => this.describeItem(one)),
       })),
@@ -283,7 +482,7 @@ export class ProjectDetail {
             {
               id: 'none',
               area: undefined,
-              name: areas.length > 0 ? 'Sin área' : 'Trabajos',
+              name: areas.length > 0 ? TEXT.noArea : TEXT.tasks,
               detail: '',
               percent: undefined,
               items: unassignedItems.map((one) => this.describeItem(one)),
@@ -318,7 +517,7 @@ export class ProjectDetail {
       const one = describe(transaction, this.catalog(), this.base(), 'ON_PURCHASE');
       const item = this.items().find(({ item }) => item.id === transaction.projectItemId);
       const account = this.catalog().names.get(transaction.accountId);
-      const title = transaction.note ?? item?.item.name ?? 'Pago del proyecto';
+      const title = transaction.note ?? item?.item.name ?? TEXT.projectPayment;
       return {
         ...one,
         title,
@@ -345,18 +544,18 @@ export class ProjectDetail {
     return {
       total: this.money(total),
       planned: this.money(planned),
-      count: `${count} ${count === 1 ? 'pago' : 'pagos'} con fecha`,
+      count: TEXT.withADate(count, count === 1 ? TEXT.payment : TEXT.payments),
       free: free > 0 ? this.money(free) : null,
       excess: excess > 0 ? this.money(excess) : null,
     };
   });
   protected readonly paidTotal = computed(() => this.money(this.summary().paid));
   protected readonly options = computed((): { value: View; label: string; count?: number }[] => [
-    { value: 'items', label: 'Trabajos', count: this.items().length },
-    { value: 'planned', label: 'Por pagar', count: this.rows().planned.length },
+    { value: 'items', label: TEXT.tasks, count: this.items().length },
+    { value: 'planned', label: TEXT.toPay, count: this.rows().planned.length },
     {
       value: 'paid',
-      label: 'Pagados',
+      label: TEXT.paidMany,
       count: this.payments.hasValue() ? this.rows().paid.length : undefined,
     },
   ]);
@@ -385,8 +584,8 @@ export class ProjectDetail {
       label: ITEM_STATUS[status],
       dates: period(item),
       amount: budgetAmount
-        ? `${this.money(paid)} de ${this.money(budgetAmount)}`
-        : `${this.money(paid)} · Sin presupuesto`,
+        ? TEXT.of(this.money(paid), this.money(budgetAmount))
+        : TEXT.noBudget(this.money(paid)),
     };
   }
 
@@ -397,22 +596,20 @@ export class ProjectDetail {
   protected finish(): void {
     const count = this.summary().plannedPayments.length;
     if (count === 0) {
-      void this.setStatus('DONE', 'Proyecto terminado.');
+      void this.setStatus('DONE', TEXT.projectDone);
       return;
     }
     askToConfirm(this.dialog, {
-      heading: '¿Terminar con pagos pendientes?',
+      heading: TEXT.finishWithPaymentsPending,
       message:
-        count === 1
-          ? 'Queda 1 pago programado. Seguirá en Pendientes hasta que lo confirmes o lo elimines.'
-          : `Quedan ${count} pagos programados. Seguirán en Pendientes hasta que los confirmes o los elimines.`,
-      action: 'Marcar como terminado',
-      run: () => this.save('DONE', 'Proyecto terminado.'),
+        count === 1 ? TEXT.theres1ScheduledPaymentLeft : TEXT.thereAreScheduledPaymentsLeft(count),
+      action: TEXT.markAsDone,
+      run: () => this.save('DONE', TEXT.projectDone),
     });
   }
 
   protected reopen(): void {
-    void this.setStatus('IN_PROGRESS', 'Proyecto reabierto.');
+    void this.setStatus('IN_PROGRESS', TEXT.projectReopened);
   }
 
   private async setStatus(status: ProjectStatus, done: string): Promise<void> {
@@ -446,7 +643,7 @@ export class ProjectDetail {
     const projectId = this.projectId();
     askToRemoveItem(this.dialog, name, async () => {
       await firstValueFrom(this.api.invoke(deleteItem, { projectId, itemId: id }));
-      this.toaster.show('Trabajo eliminado.');
+      this.toaster.show(TEXT.taskDeleted);
       this.transactions.notify();
     });
   }
@@ -479,12 +676,12 @@ export class ProjectDetail {
   protected removeArea({ id, name }: ProjectArea): void {
     const projectId = this.projectId();
     askToConfirm(this.dialog, {
-      heading: '¿Eliminar esta área?',
-      message: `«${name}» no tiene trabajos.`,
-      action: 'Eliminar',
+      heading: TEXT.deleteThisArea,
+      message: TEXT.hasNoTasks(name),
+      action: TEXT.deleteIt,
       run: async () => {
         await firstValueFrom(this.api.invoke(deleteArea, { projectId, areaId: id }));
-        this.toaster.show('Área eliminada.');
+        this.toaster.show(TEXT.areaDeleted);
         this.transactions.notify();
       },
     });
@@ -493,12 +690,12 @@ export class ProjectDetail {
   protected remove(): void {
     const { id, name } = this.summary().project;
     askToConfirm(this.dialog, {
-      heading: '¿Eliminar este proyecto?',
-      message: `Se elimina «${name}» con sus áreas y trabajos. No se puede deshacer.`,
-      action: 'Eliminar proyecto',
+      heading: TEXT.deleteThisProject,
+      message: TEXT.isDeletedWithItsAreas(name),
+      action: TEXT.deleteProject,
       run: async () => {
         await firstValueFrom(this.api.invoke(deleteProject, { projectId: id }));
-        this.toaster.show('Proyecto eliminado.');
+        this.toaster.show(TEXT.projectDeleted);
         this.removed.emit();
         this.transactions.notify();
       },

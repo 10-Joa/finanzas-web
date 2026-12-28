@@ -15,6 +15,48 @@ import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    editPlace: 'Editar lugar',
+    addPlace: 'Agregar lugar',
+    place: 'Lugar',
+    eGMachuPicchu: 'Ej.: Machu Picchu',
+    approximateCost: 'Costo aproximado (',
+    optional: ') (opcional)',
+    noteOptional: 'Nota (opcional)',
+    eG1Day: 'Ej.: 1 día',
+    theCostIsOnlyFor: 'El costo es solo para tenerlo en cuenta: no cambia el monto de tu meta.',
+    cancel: 'Cancelar',
+    saveChanges: 'Guardar cambios',
+    add: 'Agregar',
+    enterThePlace: 'Escribe el lugar.',
+    useUpTo120Characters: 'Usa hasta 120 caracteres.',
+    useUpTo500Characters: 'Usa hasta 500 caracteres.',
+    changesSaved: 'Cambios guardados.',
+    placeAdded: 'Lugar agregado.',
+  },
+  en: {
+    editPlace: 'Edit place',
+    addPlace: 'Add place',
+    place: 'Place',
+    eGMachuPicchu: 'e.g., Machu Picchu',
+    approximateCost: 'Approximate cost (',
+    optional: ') (optional)',
+    noteOptional: 'Note (optional)',
+    eG1Day: 'e.g., 1 day',
+    theCostIsOnlyFor: 'The cost is just for reference and doesn’t change your goal amount.',
+    cancel: 'Cancel',
+    saveChanges: 'Save changes',
+    add: 'Add',
+    enterThePlace: 'Enter a place.',
+    useUpTo120Characters: 'Use up to 120 characters.',
+    useUpTo500Characters: 'Use up to 500 characters.',
+    changesSaved: 'Changes saved.',
+    placeAdded: 'Place added.',
+  },
+});
 
 export interface PlaceDialogData {
   goal: Goal;
@@ -28,18 +70,18 @@ export interface PlaceDialogData {
   selector: 'app-place-dialog',
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
-    <app-dialog-frame [heading]="place ? 'Editar lugar' : 'Agregar lugar'" [busy]="form.busy()">
+    <app-dialog-frame [heading]="place ? t.editPlace : t.addPlace" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
         <div class="pair">
-          <app-field label="Lugar">
+          <app-field [label]="t.place">
             <input
               appControl
               autocomplete="off"
-              placeholder="Ej.: Machu Picchu"
+              [placeholder]="t.eGMachuPicchu"
               [formField]="form.fields.name"
             />
           </app-field>
-          <app-field [label]="'Costo aproximado (' + goal.currency + ') (opcional)'">
+          <app-field [label]="t.approximateCost + goal.currency + t.optional">
             <input
               appControl
               inputmode="decimal"
@@ -49,16 +91,16 @@ export interface PlaceDialogData {
             />
           </app-field>
         </div>
-        <app-field label="Nota (opcional)">
+        <app-field [label]="t.noteOptional">
           <input
             appControl
             autocomplete="off"
-            placeholder="Ej.: 1 día"
+            [placeholder]="t.eG1Day"
             [formField]="form.fields.note"
           />
         </app-field>
         <p class="notice">
-          El costo es solo para tenerlo en cuenta: no cambia el monto de tu meta.
+          {{ t.theCostIsOnlyFor }}
         </p>
         <app-error-message [error]="form.error()" />
         <div class="actions">
@@ -68,10 +110,10 @@ export interface PlaceDialogData {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="place ? 'Guardar cambios' : 'Agregar'"
+            [label]="place ? t.saveChanges : t.add"
             [busy]="form.busy()"
             [wait]="form.wait()"
           />
@@ -86,6 +128,7 @@ export interface PlaceDialogData {
   `,
 })
 export class PlaceDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -104,10 +147,10 @@ export class PlaceDialog {
       note: this.place?.note ?? '',
     },
     rules: (path) => {
-      required(path.name, { message: 'Escribe el lugar.' });
-      maxLength(path.name, 120, { message: 'Usa hasta 120 caracteres.' });
+      required(path.name, { message: TEXT.enterThePlace });
+      maxLength(path.name, 120, { message: TEXT.useUpTo120Characters });
       optionalAmount(path.estimatedCost);
-      maxLength(path.note, 500, { message: 'Usa hasta 500 caracteres.' });
+      maxLength(path.note, 500, { message: TEXT.useUpTo500Characters });
     },
     send: () => this.save(),
   });
@@ -129,7 +172,7 @@ export class PlaceDialog {
         (one) => one.name === body.name,
       );
     }
-    this.toaster.show(place ? 'Cambios guardados.' : 'Lugar agregado.');
+    this.toaster.show(place ? TEXT.changesSaved : TEXT.placeAdded);
     this.transactions.notify();
     this.dialog.close();
   }
