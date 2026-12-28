@@ -26,6 +26,34 @@ import { SpaceSwitcher } from '../workspace/space-switcher';
 import { DeletionNotice } from './deletion-notice';
 import { EmailNotice } from './email-notice';
 import { Navigation } from './navigation';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    skipToContent: 'Saltar al contenido',
+    showMenu: 'Mostrar menú',
+    withNews: ', con novedades',
+    sections: 'Secciones',
+    hideMenu: 'Ocultar menú',
+    signingOut: 'Cerrando…',
+    signOut: 'Cerrar sesión',
+    mainSections: 'Secciones principales',
+    newTransaction: 'Nuevo movimiento',
+    more: 'Más',
+  },
+  en: {
+    skipToContent: 'Skip to content',
+    showMenu: 'Show menu',
+    withNews: ', with news',
+    sections: 'Sections',
+    hideMenu: 'Hide menu',
+    signingOut: 'Signing out…',
+    signOut: 'Sign out',
+    mainSections: 'Main sections',
+    newTransaction: 'New transaction',
+    more: 'More',
+  },
+});
 
 const MENU = 'finanzas.menu';
 
@@ -47,6 +75,7 @@ const MENU = 'finanzas.menu';
   host: { '[class.menu-hidden]': 'menuHidden()' },
 })
 export class Shell {
+  protected readonly t = TEXT;
   private readonly router = inject(Router);
   protected readonly navigation = inject(Navigation);
   protected readonly account = inject(Account);

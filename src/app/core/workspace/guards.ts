@@ -4,6 +4,18 @@ import { ModuleName } from '../../shared/api/models';
 import { MODULE_LABELS } from '../../shared/format/labels';
 import { Toaster } from '../../shared/ui/toast';
 import { ActiveWorkspace } from './active-workspace';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    thisSpaceDoesntUseTurn: (module: Value) =>
+      `Este espacio no usa ${module}. Se activa en Ajustes.`,
+  },
+  en: {
+    thisSpaceDoesntUseTurn: (module: Value) =>
+      `This space doesn’t use ${module}. Turn it on in Settings.`,
+  },
+});
 
 // Van en rutas HIJAS de la que lleva `sessionGuard`: las guardas de una misma ruta corren a la vez y aún no habría espacio
 
@@ -13,7 +25,7 @@ export function moduleGuard(module: ModuleName): CanActivateFn {
     if (inject(ActiveWorkspace).hasModule(module)) {
       return true;
     }
-    inject(Toaster).show(`Este espacio no usa ${MODULE_LABELS[module]}. Se activa en Ajustes.`);
+    inject(Toaster).show(TEXT.thisSpaceDoesntUseTurn(MODULE_LABELS[module]));
     return inject(Router).parseUrl('/summary');
   };
 }

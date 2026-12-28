@@ -7,6 +7,40 @@ import { Toaster } from '../../shared/ui/toast';
 import { ApiError, displayable } from '../http/api-error';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { Workspaces } from '../workspace/workspaces';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    thisSpaceWillBeDeleted: 'Este espacio se borrará',
+    willBeDeletedForEveryone: (name: Value, day: Value) =>
+      `«${name}» se borrará para todos el ${day}. Hasta entonces puedes seguir usándolo.`,
+    oneMoment: 'Un momento…',
+    keepTheSpace: 'Conservar el espacio',
+    willBeDeletedByOwner: (name: Value, day: Value, reason: Value) =>
+      `«${name}» se borrará para todos el ${day}, porque su dueño ${reason}.`,
+    deletedIt: 'lo eliminó',
+    deletedTheirAccount: 'eliminó su cuenta',
+    itWontBeDeletedIf: 'No se borrará si la persona a la que invitó acepta quedárselo.',
+    ifYouNeedItsTransactions: 'Si necesitas sus movimientos, descárgalos antes.',
+    goToReports: 'Ir a Reportes',
+    staysNothingWasDeleted: (name: Value) => `«${name}» se queda. No se borró nada.`,
+  },
+  en: {
+    thisSpaceWillBeDeleted: 'This space will be deleted',
+    willBeDeletedForEveryone: (name: Value, day: Value) =>
+      `“${name}” will be deleted for everyone on ${day}. You can keep using it until then.`,
+    oneMoment: 'One moment…',
+    keepTheSpace: 'Keep the space',
+    willBeDeletedByOwner: (name: Value, day: Value, reason: Value) =>
+      `“${name}” will be deleted for everyone on ${day}, because its owner ${reason}.`,
+    deletedIt: 'deleted it',
+    deletedTheirAccount: 'deleted their account',
+    itWontBeDeletedIf: 'It won’t be deleted if the person they invited agrees to keep it.',
+    ifYouNeedItsTransactions: 'If you need its transactions, download them first.',
+    goToReports: 'Go to Reports',
+    staysNothingWasDeleted: (name: Value) => `“${name}” stays. Nothing was deleted.`,
+  },
+});
 
 /** Franja sobre las páginas mientras el espacio en que se trabaja esté por eliminarse. */
 @Component({
@@ -14,11 +48,10 @@ import { Workspaces } from '../workspace/workspaces';
   imports: [ErrorMessage, RouterLink],
   template: `
     @if (leaving(); as space) {
-      <aside class="notice warning" aria-label="Este espacio se borrará">
+      <aside class="notice warning" [attr.aria-label]="t.thisSpaceWillBeDeleted">
         @if (active.isOwner()) {
           <p>
-            «{{ space.name }}» se borrará para todos el {{ day(space.deletionAt) }}. Hasta entonces
-            puedes seguir usándolo.
+            {{ t.willBeDeletedForEveryone(space.name, day(space.deletionAt)) }}
           </p>
           <button
             type="button"
@@ -26,20 +59,25 @@ import { Workspaces } from '../workspace/workspaces';
             [attr.aria-disabled]="busy() || null"
             (click)="keep(space)"
           >
-            {{ busy() ? 'Un momento…' : 'Conservar el espacio' }}
+            {{ busy() ? t.oneMoment : t.keepTheSpace }}
           </button>
           <app-error-message [error]="error()" />
         } @else {
           <p>
-            «{{ space.name }}» se borrará para todos el {{ day(space.deletionAt) }}, porque su dueño
-            {{ space.deletionReason === 'SPACE' ? 'lo eliminó' : 'eliminó su cuenta' }}.
+            {{
+              t.willBeDeletedByOwner(
+                space.name,
+                day(space.deletionAt),
+                space.deletionReason === 'SPACE' ? t.deletedIt : t.deletedTheirAccount
+              )
+            }}
             @if (space.deletionReason === 'NEW_OWNER_PENDING') {
-              No se borrará si la persona a la que invitó acepta quedárselo.
+              {{ t.itWontBeDeletedIf }}
             }
-            Si necesitas sus movimientos, descárgalos antes.
+            {{ t.ifYouNeedItsTransactions }}
           </p>
           @if (active.hasModule('REPORTS')) {
-            <a class="btn" routerLink="/reports">Ir a Reportes</a>
+            <a class="btn" routerLink="/reports">{{ t.goToReports }}</a>
           }
         }
       </aside>
@@ -64,6 +102,7 @@ import { Workspaces } from '../workspace/workspaces';
   `,
 })
 export class DeletionNotice {
+  protected readonly t = TEXT;
   private readonly toaster = inject(Toaster);
   private readonly workspaces = inject(Workspaces);
   protected readonly active = inject(ActiveWorkspace);
@@ -83,7 +122,7 @@ export class DeletionNotice {
     this.error.set(null);
     try {
       await this.workspaces.keep(space);
-      this.toaster.show(`«${space.name}» se queda. No se borró nada.`);
+      this.toaster.show(TEXT.staysNothingWasDeleted(space.name));
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       this.error.set(displayable(error));

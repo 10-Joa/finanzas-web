@@ -17,12 +17,52 @@ import { ActiveWorkspace, isBeingDeleted } from './active-workspace';
 import { CreateSpaceDialog } from './create-space-dialog';
 import { askToLeave } from './leave-space-dialog';
 import { Workspaces } from './workspaces';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    yourSpaces: 'Tus espacios',
+    current: 'Actual',
+    hasNews: 'Con novedades',
+    willBeDeletedOn: (day: Value) => `Se borrará el ${day}.`,
+    switchTo: (name: Value) => `Cambiar a ${name}`,
+    switch: 'Cambiar',
+    leaveSpace: (name: Value) => `Salir de ${name}`,
+    leave: 'Salir',
+    deleteSpace: (name: Value) => `Eliminar ${name}`,
+    delete: 'Eliminar',
+    theInvitationFromToHas: (invitedBy: Value, workspaceName: Value) =>
+      `La invitación de ${invitedBy} a «${workspaceName}» ya venció. Pídele otra para unirte.`,
+    invitedYouToOpenThe: (invitedBy: Value, workspaceName: Value) =>
+      `${invitedBy} te invitó a «${workspaceName}». Abre el enlace que te envió para aceptar.`,
+    createANewSpace: '+ Crear nuevo espacio',
+    eachSpaceHasItsOwn: 'Cada espacio tiene sus propios datos, moneda y miembros.',
+  },
+  en: {
+    yourSpaces: 'Your spaces',
+    current: 'Current',
+    hasNews: 'Has news',
+    willBeDeletedOn: (day: Value) => `Will be deleted on ${day}.`,
+    switchTo: (name: Value) => `Switch to ${name}`,
+    switch: 'Switch',
+    leaveSpace: (name: Value) => `Leave ${name}`,
+    leave: 'Leave',
+    deleteSpace: (name: Value) => `Delete ${name}`,
+    delete: 'Delete',
+    theInvitationFromToHas: (invitedBy: Value, workspaceName: Value) =>
+      `The invitation from ${invitedBy} to “${workspaceName}” has expired. Ask them for another one to join.`,
+    invitedYouToOpenThe: (invitedBy: Value, workspaceName: Value) =>
+      `${invitedBy} invited you to “${workspaceName}”. Open the link they sent you to accept.`,
+    createANewSpace: '+ Create a new space',
+    eachSpaceHasItsOwn: 'Each space has its own data, currency and members.',
+  },
+});
 
 @Component({
   selector: 'app-spaces-dialog',
   imports: [DialogFrame, RouterLink],
   template: `
-    <app-dialog-frame heading="Tus espacios">
+    <app-dialog-frame [heading]="t.yourSpaces">
       <div class="form">
         <ul>
           @for (workspace of active.all(); track workspace.id) {
@@ -31,14 +71,14 @@ import { Workspaces } from './workspaces';
                 <header>
                   <h3>{{ workspace.name }}</h3>
                   @if (workspace.id === active.id()) {
-                    <span class="tag">Actual</span>
+                    <span class="tag">{{ t.current }}</span>
                   } @else if (news.elsewhere().has(workspace.id)) {
-                    <span class="news"><span class="dot"></span>Con novedades</span>
+                    <span class="news"><span class="dot"></span>{{ t.hasNews }}</span>
                   }
                 </header>
                 <p class="hint">{{ roles[workspace.role] }} · {{ workspace.baseCurrency }}</p>
                 @if (workspace.deletionAt; as at) {
-                  <p class="hint">Se borrará el {{ day(at) }}.</p>
+                  <p class="hint">{{ t.willBeDeletedOn(day(at)) }}</p>
                 }
               </div>
               <div class="buttons">
@@ -46,27 +86,27 @@ import { Workspaces } from './workspaces';
                   <button
                     type="button"
                     class="btn"
-                    [attr.aria-label]="'Cambiar a ' + workspace.name"
+                    [attr.aria-label]="t.switchTo(workspace.name)"
                     (click)="open(workspace)"
                   >
-                    Cambiar
+                    {{ t.switch }}
                   </button>
                 }
                 @if (workspace.role !== 'OWNER') {
                   <button
                     type="button"
                     class="btn btn-danger"
-                    [attr.aria-label]="'Salir de ' + workspace.name"
+                    [attr.aria-label]="t.leaveSpace(workspace.name)"
                     (click)="leave(workspace)"
                   >
-                    Salir
+                    {{ t.leave }}
                   </button>
                 } @else if (active.canDelete(workspace) && !deleting(workspace)) {
                   <a
                     class="btn btn-danger"
                     [routerLink]="['/settings/delete-space', workspace.id]"
-                    [attr.aria-label]="'Eliminar ' + workspace.name"
-                    >Eliminar</a
+                    [attr.aria-label]="t.deleteSpace(workspace.name)"
+                    >{{ t.delete }}</a
                   >
                 }
               </div>
@@ -77,18 +117,16 @@ import { Workspaces } from './workspaces';
           @for (invitation of invitations.value(); track $index) {
             <p class="notice">
               @if (expired(invitation.expiresAt)) {
-                La invitación de {{ invitation.invitedBy }} a «{{ invitation.workspaceName }}» ya
-                venció. Pídele otra para unirte.
+                {{ t.theInvitationFromToHas(invitation.invitedBy, invitation.workspaceName) }}
               } @else {
-                {{ invitation.invitedBy }} te invitó a «{{ invitation.workspaceName }}». Abre el
-                enlace que te envió para aceptar.
+                {{ t.invitedYouToOpenThe(invitation.invitedBy, invitation.workspaceName) }}
                 <strong>{{ expiry(invitation.expiresAt, now()) }}.</strong>
               }
             </p>
           }
         }
-        <button type="button" class="btn" (click)="create()">+ Crear nuevo espacio</button>
-        <p class="hint">Cada espacio tiene sus propios datos, moneda y miembros.</p>
+        <button type="button" class="btn" (click)="create()">{{ t.createANewSpace }}</button>
+        <p class="hint">{{ t.eachSpaceHasItsOwn }}</p>
       </div>
     </app-dialog-frame>
   `,
@@ -147,6 +185,7 @@ import { Workspaces } from './workspaces';
   `,
 })
 export class SpacesDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialogs = inject(Dialog);
   private readonly dialog = inject<DialogRef>(DialogRef);

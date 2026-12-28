@@ -1,6 +1,20 @@
 import { Component, inject } from '@angular/core';
 import { ResendEmail } from '../auth/resend-email';
 import { Session } from '../auth/session';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    confirmYourEmail: 'Confirma tu correo',
+    confirmYourEmailToSend:
+      'Confirma tu correo para invitar y aceptar invitaciones. Te enviamos un enlace.',
+  },
+  en: {
+    confirmYourEmail: 'Confirm your email',
+    confirmYourEmailToSend:
+      'Confirm your email to send and accept invitations. We sent you a link.',
+  },
+});
 
 /** Franja sobre las páginas mientras falte confirmar el correo. */
 @Component({
@@ -8,8 +22,8 @@ import { Session } from '../auth/session';
   imports: [ResendEmail],
   template: `
     @if (session.user()?.emailVerified === false) {
-      <aside class="notice" aria-label="Confirma tu correo">
-        <p>Confirma tu correo para invitar y aceptar invitaciones. Te enviamos un enlace.</p>
+      <aside class="notice" [attr.aria-label]="t.confirmYourEmail">
+        <p>{{ t.confirmYourEmailToSend }}</p>
         <app-resend-email />
       </aside>
     }
@@ -29,5 +43,6 @@ import { Session } from '../auth/session';
   `,
 })
 export class EmailNotice {
+  protected readonly t = TEXT;
   protected readonly session = inject(Session);
 }

@@ -19,6 +19,24 @@ import { Toaster } from '../../shared/ui/toast';
 import { Session } from '../auth/session';
 import { ApiError } from '../http/api-error';
 import { ActiveWorkspace } from './active-workspace';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    youLeft: (name: Value) => `Saliste de «${name}».`,
+    nowBelongsTo: (name: Value, owner: Value) => `«${name}» ahora es de ${owner}.`,
+    isLoadedYoureNowIn: (name: Value) => `«${name}» está cargado. Ya estás en él.`,
+    isLoaded: (name: Value) => `«${name}» está cargado.`,
+    youNoLongerBelongTo: (name: Value) => `Ya no perteneces a «${name}».`,
+  },
+  en: {
+    youLeft: (name: Value) => `You left “${name}”.`,
+    nowBelongsTo: (name: Value, owner: Value) => `“${name}” now belongs to ${owner}.`,
+    isLoadedYoureNowIn: (name: Value) => `“${name}” is loaded. You’re now in it.`,
+    isLoaded: (name: Value) => `“${name}” is loaded.`,
+    youNoLongerBelongTo: (name: Value) => `You no longer belong to “${name}”.`,
+  },
+});
 
 /** Lo que cambia los espacios de la persona. */
 @Injectable({ providedIn: 'root' })
@@ -57,7 +75,7 @@ export class Workspaces {
     await firstValueFrom(
       this.api.invoke(leaveWorkspace, { workspaceId: workspace.id, body: { password } }),
     );
-    await this.forget(workspace, `Saliste de «${workspace.name}».`);
+    await this.forget(workspace, TEXT.youLeft(workspace.name));
   }
 
   /** El espacio sigue funcionando hasta la fecha que diga el servidor. */
@@ -78,7 +96,7 @@ export class Workspaces {
   async transfer(workspace: Workspace, heir: Member, password: string): Promise<void> {
     const body = { password, newOwnerId: heir.userId };
     await firstValueFrom(this.api.invoke(transferWorkspace, { workspaceId: workspace.id, body }));
-    await this.forget(workspace, `«${workspace.name}» ahora es de ${heir.name}.`);
+    await this.forget(workspace, TEXT.nowBelongsTo(workspace.name, heir.name));
   }
 
   /** Sigue siendo suyo hasta que esa persona acepte. Devuelve el enlace si el correo no salió. */
@@ -101,9 +119,7 @@ export class Workspaces {
     if (loaded) {
       this.active.select(loaded);
     }
-    this.toaster.show(
-      loaded ? `«${name}» está cargado. Ya estás en él.` : `«${name}» está cargado.`,
-    );
+    this.toaster.show(loaded ? TEXT.isLoadedYoureNowIn(name) : TEXT.isLoaded(name));
     await this.router.navigateByUrl(this.home());
   }
 
@@ -142,7 +158,7 @@ export class Workspaces {
     }
     this.active.show(workspaces);
     if (before && !workspaces.some(({ id }) => id === before.id)) {
-      this.toaster.show(`Ya no perteneces a «${before.name}».`);
+      this.toaster.show(TEXT.youNoLongerBelongTo(before.name));
       await this.router.navigateByUrl(this.home());
     }
   }

@@ -1,25 +1,25 @@
-<button type="button" class="skip-link btn" (click)="focusContent()">Saltar al contenido</button>
+<button type="button" class="skip-link btn" (click)="focusContent()">{{ t.skipToContent }}</button>
 
 @if (menuHidden()) {
   <button #toggle type="button" class="show-menu btn" (click)="showMenu(true)">
     <app-icon name="sidebar" />
-    Mostrar menú
+    {{ t.showMenu }}
     @if (news.any()) {
       <span class="dot"></span>
-      <span class="visually-hidden">, con novedades</span>
+      <span class="visually-hidden">{{ t.withNews }}</span>
     }
   </button>
 }
 
-<nav class="side" aria-label="Secciones">
+<nav class="side" [attr.aria-label]="t.sections">
   <div class="top">
     <span class="brand">Finanzas</span>
     <button
       #toggle
       type="button"
       class="hide-menu"
-      aria-label="Ocultar menú"
-      title="Ocultar menú"
+      [attr.aria-label]="t.hideMenu"
+      [title]="t.hideMenu"
       (click)="showMenu(false)"
     >
       <app-icon name="sidebar" />
@@ -39,7 +39,7 @@
     (click)="account.signOut()"
   >
     <app-icon name="leave" />
-    <span>{{ account.signingOut() ? 'Cerrando…' : 'Cerrar sesión' }}</span>
+    <span>{{ account.signingOut() ? t.signingOut : t.signOut }}</span>
   </button>
 </nav>
 
@@ -51,14 +51,14 @@
   }
 </main>
 
-<nav class="bottom" aria-label="Secciones principales">
+<nav class="bottom" [attr.aria-label]="t.mainSections">
   @for (item of bottomStart(); track item.path) {
     <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{
       item.shortLabel ?? item.label
     }}</a>
   }
   @if (workspace.canEdit()) {
-    <a class="add" routerLink="/transactions/new" aria-label="Nuevo movimiento">
+    <a class="add" routerLink="/transactions/new" [attr.aria-label]="t.newTransaction">
       <app-icon name="plus" />
     </a>
   }
@@ -71,10 +71,10 @@
     routerLink="/more"
     [class.active]="moreActive()"
     [attr.aria-current]="moreActive() ? 'page' : null"
-    >Más
+    >{{ t.more }}
     @if (news.any()) {
       <span class="dot"></span>
-      <span class="visually-hidden">, con novedades</span>
+      <span class="visually-hidden">{{ t.withNews }}</span>
     }
   </a>
 </nav>

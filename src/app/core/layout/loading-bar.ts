@@ -1,11 +1,21 @@
 import { Component, inject } from '@angular/core';
 import { LoadingTracker } from '../http/loading-tracker';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    loading: 'Cargando',
+  },
+  en: {
+    loading: 'Loading',
+  },
+});
 
 @Component({
   selector: 'app-loading-bar',
   template: `
     @if (loading.active()) {
-      <div role="progressbar" aria-label="Cargando"></div>
+      <div role="progressbar" [attr.aria-label]="t.loading"></div>
     }
   `,
   styles: `
@@ -29,5 +39,6 @@ import { LoadingTracker } from '../http/loading-tracker';
   `,
 })
 export class LoadingBar {
+  protected readonly t = TEXT;
   protected readonly loading = inject(LoadingTracker);
 }

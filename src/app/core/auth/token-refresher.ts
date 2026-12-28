@@ -6,6 +6,16 @@ import { ApiError, networkError } from '../http/api-error';
 import { API_URL } from '../http/api-url';
 import { Session } from './session';
 import { SessionLock } from './session-lock';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    yourSessionEndedSignIn: 'Tu sesión terminó. Vuelve a entrar.',
+  },
+  en: {
+    yourSessionEndedSignIn: 'Your session ended. Sign in again.',
+  },
+});
 
 /** El servidor rechazó la sesión: hay que volver a entrar. Cualquier otro fallo (sin red, 500) la conserva. */
 const SESSION_REJECTED = ['AUTH_REFRESH_INVALID', 'AUTH_ACCOUNT_DISABLED', 'VALIDATION_ERROR'];
@@ -95,5 +105,5 @@ export class TokenRefresher {
 }
 
 function sessionExpired(): ApiError {
-  return new ApiError('Tu sesión terminó. Vuelve a entrar.', 401, 'AUTH_REFRESH_INVALID');
+  return new ApiError(TEXT.yourSessionEndedSignIn, 401, 'AUTH_REFRESH_INVALID');
 }

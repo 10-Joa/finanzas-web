@@ -2,6 +2,20 @@ import { Component, Injector, inject } from '@angular/core';
 import { Icon } from '../../shared/ui/icon';
 import { News } from '../history/news';
 import { ActiveWorkspace } from './active-workspace';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    space: 'Espacio: ',
+    switch: '. Cambiar',
+    theresNewsInAnotherSpace: ', hay novedades en otro espacio',
+  },
+  en: {
+    space: 'Space: ',
+    switch: '. Switch',
+    theresNewsInAnotherSpace: ', there’s news in another space',
+  },
+});
 
 /** Dice en qué espacio se está y abre «Tus espacios». */
 @Component({
@@ -14,10 +28,10 @@ import { ActiveWorkspace } from './active-workspace';
         class="btn"
         aria-haspopup="dialog"
         [attr.aria-label]="
-          'Espacio: ' +
+          t.space +
           workspace.name +
-          '. Cambiar' +
-          (news.elsewhere().size > 0 ? ', hay novedades en otro espacio' : '')
+          t.switch +
+          (news.elsewhere().size > 0 ? t.theresNewsInAnotherSpace : '')
         "
         (click)="open()"
       >
@@ -76,6 +90,7 @@ import { ActiveWorkspace } from './active-workspace';
   `,
 })
 export class SpaceSwitcher {
+  protected readonly t = TEXT;
   private readonly injector = inject(Injector);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly news = inject(News);

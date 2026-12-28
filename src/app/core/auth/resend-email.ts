@@ -2,6 +2,24 @@ import { Component, inject, signal } from '@angular/core';
 import { ApiError } from '../http/api-error';
 import { EmailConfirmation } from './email-confirmation';
 import { Session } from './session';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    sending: 'Enviando…',
+    resendEmail: 'Reenviar correo',
+    weSentAnotherLinkTo: (email: Value) => `Te enviamos otro enlace a ${email}.`,
+    yourEmail: 'tu correo',
+    weCouldntSendItTry: 'No pudimos enviarlo. Inténtalo más tarde.',
+  },
+  en: {
+    sending: 'Sending…',
+    resendEmail: 'Resend email',
+    weSentAnotherLinkTo: (email: Value) => `We sent another link to ${email}.`,
+    yourEmail: 'your email',
+    weCouldntSendItTry: 'We couldn’t send it. Try again later.',
+  },
+});
 
 /** Botón para recibir otro enlace de confirmación. Al volver a la app comprueba si ya se confirmó en otro equipo. */
 @Component({
@@ -9,7 +27,7 @@ import { Session } from './session';
   host: { '(document:visibilitychange)': 'check()' },
   template: `
     <button type="button" class="btn" [attr.aria-disabled]="busy() || null" (click)="resend()">
-      {{ busy() ? 'Enviando…' : 'Reenviar correo' }}
+      {{ busy() ? t.sending : t.resendEmail }}
     </button>
     <p role="status">{{ message() }}</p>
   `,
@@ -23,6 +41,7 @@ import { Session } from './session';
   `,
 })
 export class ResendEmail {
+  protected readonly t = TEXT;
   private readonly confirmation = inject(EmailConfirmation);
   private readonly session = inject(Session);
   protected readonly busy = signal(false);
@@ -42,9 +61,9 @@ export class ResendEmail {
     this.message.set('');
     try {
       if (await this.confirmation.resend()) {
-        this.message.set(`Te enviamos otro enlace a ${this.session.user()?.email ?? 'tu correo'}.`);
+        this.message.set(TEXT.weSentAnotherLinkTo(this.session.user()?.email ?? TEXT.yourEmail));
       } else {
-        this.message.set('No pudimos enviarlo. Inténtalo más tarde.');
+        this.message.set(TEXT.weCouldntSendItTry);
         await this.confirmation.check();
       }
     } catch (error) {
