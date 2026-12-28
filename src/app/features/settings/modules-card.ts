@@ -6,6 +6,22 @@ import { Workspaces } from '../../core/workspace/workspaces';
 import { ModuleName, Workspace } from '../../shared/api/models';
 import { MODULE_LABELS } from '../../shared/format/labels';
 import { ErrorMessage } from '../../shared/ui/error-message';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    spaceModules: 'Módulos del espacio',
+    turnOnOnlyWhatThis:
+      'Activa solo lo que usa este espacio. Al apagar uno se oculta del menú, pero sus datos se conservan.',
+    summaryWeekAndAccountsAlways: 'Resumen, Semana y Cuentas (siempre)',
+  },
+  en: {
+    spaceModules: 'Space modules',
+    turnOnOnlyWhatThis:
+      'Turn on only what this space uses. Turning one off hides it from the menu, but its data is kept.',
+    summaryWeekAndAccountsAlways: 'Summary, Week and Accounts (always)',
+  },
+});
 
 /** Se guardan al tocarlos: el menú cambia a la vez y se deshace igual de fácil. */
 @Component({
@@ -13,13 +29,12 @@ import { ErrorMessage } from '../../shared/ui/error-message';
   imports: [ErrorMessage],
   host: { role: 'region', 'aria-labelledby': 'modules' },
   template: `
-    <h2 id="modules">Módulos del espacio</h2>
+    <h2 id="modules">{{ t.spaceModules }}</h2>
     <p class="hint">
-      Activa solo lo que usa este espacio. Al apagar uno se oculta del menú, pero sus datos se
-      conservan.
+      {{ t.turnOnOnlyWhatThis }}
     </p>
     <div class="options">
-      <label><input type="checkbox" checked disabled /> Resumen, Semana y Cuentas (siempre)</label>
+      <label><input type="checkbox" checked disabled /> {{ t.summaryWeekAndAccountsAlways }}</label>
       @for (module of modules; track module) {
         <label>
           <input
@@ -60,6 +75,7 @@ import { ErrorMessage } from '../../shared/ui/error-message';
   `,
 })
 export class ModulesCard {
+  protected readonly t = TEXT;
   private readonly workspaces = inject(Workspaces);
   protected readonly active = inject(ActiveWorkspace);
   readonly workspace = input.required<Workspace>();

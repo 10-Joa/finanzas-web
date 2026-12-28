@@ -8,6 +8,32 @@ import { deviceName } from '../../shared/format/devices';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { LoadState } from '../../shared/ui/load-state';
 import { Toaster } from '../../shared/ui/toast';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    openSessions: 'Sesiones abiertas',
+    ifYouDontRecognizeOne: 'Si no reconoces alguna, ciérrala y cambia tu contraseña.',
+    lastUsed: (lastUsed: Value) => `Último uso: ${lastUsed}`,
+    thisSession: 'Esta sesión',
+    signOutOf: 'Cerrar la sesión de ',
+    signOut: 'Cerrar',
+    signOutOfTheOthers: 'Cerrar las demás',
+    signedOut: 'Sesión cerrada.',
+    youSignedOutOfThe: 'Cerraste las demás sesiones.',
+  },
+  en: {
+    openSessions: 'Open sessions',
+    ifYouDontRecognizeOne: 'If you don’t recognize one, sign it out and change your password.',
+    lastUsed: (lastUsed: Value) => `Last used: ${lastUsed}`,
+    thisSession: 'This session',
+    signOutOf: 'Sign out of ',
+    signOut: 'Sign out',
+    signOutOfTheOthers: 'Sign out of the others',
+    signedOut: 'Signed out.',
+    youSignedOutOfThe: 'You signed out of the other sessions.',
+  },
+});
 
 /** Dónde está abierta la cuenta. La de este navegador se cierra desde «Tu cuenta». */
 @Component({
@@ -15,27 +41,27 @@ import { Toaster } from '../../shared/ui/toast';
   imports: [ErrorMessage, LoadState],
   host: { role: 'region', 'aria-labelledby': 'sessions' },
   template: `
-    <h2 id="sessions">Sesiones abiertas</h2>
-    <p class="hint">Si no reconoces alguna, ciérrala y cambia tu contraseña.</p>
+    <h2 id="sessions">{{ t.openSessions }}</h2>
+    <p class="hint">{{ t.ifYouDontRecognizeOne }}</p>
     <app-load-state [of]="sessions" />
     <ul class="rows">
       @for (session of rows(); track session.id) {
         <li>
           <div>
             <p>{{ session.device }}</p>
-            <p class="hint">Último uso: {{ session.lastUsed }}</p>
+            <p class="hint">{{ t.lastUsed(session.lastUsed) }}</p>
           </div>
           @if (session.current) {
-            <span class="tag">Esta sesión</span>
+            <span class="tag">{{ t.thisSession }}</span>
           } @else {
             <button
               type="button"
               class="btn"
-              [attr.aria-label]="'Cerrar la sesión de ' + session.device"
+              [attr.aria-label]="t.signOutOf + session.device"
               [attr.aria-disabled]="busy() || null"
               (click)="close(session.id)"
             >
-              Cerrar
+              {{ t.signOut }}
             </button>
           }
         </li>
@@ -49,7 +75,7 @@ import { Toaster } from '../../shared/ui/toast';
         [attr.aria-disabled]="busy() || null"
         (click)="closeOthers()"
       >
-        Cerrar las demás
+        {{ t.signOutOfTheOthers }}
       </button>
     }
   `,
@@ -63,6 +89,7 @@ import { Toaster } from '../../shared/ui/toast';
   `,
 })
 export class SessionsCard {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   protected readonly busy = signal(false);
@@ -83,13 +110,13 @@ export class SessionsCard {
   );
 
   protected close(sessionId: string): Promise<void> {
-    return this.run('Sesión cerrada.', () =>
+    return this.run(TEXT.signedOut, () =>
       firstValueFrom(this.api.invoke(closeSession, { sessionId })),
     );
   }
 
   protected closeOthers(): Promise<void> {
-    return this.run('Cerraste las demás sesiones.', () =>
+    return this.run(TEXT.youSignedOutOfThe, () =>
       firstValueFrom(this.api.invoke(closeOtherSessions)),
     );
   }

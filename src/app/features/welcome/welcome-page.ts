@@ -20,6 +20,44 @@ import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SubmitButton } from '../../shared/ui/submit-button';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    createYourFirstSpace: 'Crea tu primer espacio',
+    step1Of2Give:
+      'Paso 1 de 2. Ponle nombre y elige qué usar. Todo se puede cambiar luego en Ajustes.',
+    yourFirstAccountOptionalName: 'Tu primera cuenta (opcional, nómbrala como quieras)',
+    forExampleCash: 'Ej.: efectivo o tu banco',
+    accountType: 'Tipo de cuenta',
+    openingBalance: 'Saldo inicial (',
+    continue: 'Continuar',
+    wereYouInvitedToA:
+      '¿Te invitaron a un espacio? No necesitas crear uno: abre el enlace de la invitación.',
+    iHaveABackup: 'Tengo una copia de seguridad',
+    signingOut: 'Cerrando…',
+    signOut: 'Cerrar sesión',
+    useUpTo80Characters: 'Usa hasta 80 caracteres.',
+    enterAnAmountLike1: 'Escribe un monto como 1,500.00.',
+  },
+  en: {
+    createYourFirstSpace: 'Create your first space',
+    step1Of2Give:
+      'Step 1 of 2. Give it a name and choose what to use. You can change everything later in Settings.',
+    yourFirstAccountOptionalName: 'Your first account (optional, name it as you like)',
+    forExampleCash: 'E.g. cash or your bank',
+    accountType: 'Account type',
+    openingBalance: 'Opening balance (',
+    continue: 'Continue',
+    wereYouInvitedToA:
+      'Were you invited to a space? You don’t need to create one: open the invitation link.',
+    iHaveABackup: 'I have a backup',
+    signingOut: 'Signing out…',
+    signOut: 'Sign out',
+    useUpTo80Characters: 'Use up to 80 characters.',
+    enterAnAmountLike1: 'Enter an amount like 1,500.00.',
+  },
+});
 
 /** Las tarjetas y los tipos propios se crean en Cuentas. */
 type FirstType = 'CASH' | 'SAVINGS';
@@ -46,30 +84,27 @@ interface FirstSteps extends SpaceData {
     SubmitButton,
   ],
   template: `
-    <app-page-header
-      heading="Crea tu primer espacio"
-      subtitle="Paso 1 de 2. Ponle nombre y elige qué usar. Todo se puede cambiar luego en Ajustes."
-    />
+    <app-page-header [heading]="t.createYourFirstSpace" [subtitle]="t.step1Of2Give" />
     <form class="form" [formRoot]="form.fields">
       <app-space-fields [fields]="form.fields" [initial]="initial" [brandNew]="true" />
       <app-module-choice [(selected)]="modules" [disabled]="form.busy()" />
-      <app-field label="Tu primera cuenta (opcional, nómbrala como quieras)">
+      <app-field [label]="t.yourFirstAccountOptionalName">
         <input
           appControl
           autocomplete="off"
-          placeholder="Ej.: efectivo o tu banco"
+          [placeholder]="t.forExampleCash"
           [formField]="form.fields.accountName"
         />
       </app-field>
       @if (form.model().accountName.trim()) {
-        <app-field label="Tipo de cuenta">
+        <app-field [label]="t.accountType">
           <select appControl [formField]="form.fields.accountType">
             @for (type of accountTypes; track type) {
               <option [value]="type">{{ typeLabels[type] }}</option>
             }
           </select>
         </app-field>
-        <app-field [label]="'Saldo inicial (' + form.model().baseCurrency + ')'">
+        <app-field [label]="t.openingBalance + form.model().baseCurrency + ')'">
           <input
             appControl
             inputmode="decimal"
@@ -80,23 +115,24 @@ interface FirstSteps extends SpaceData {
         </app-field>
       }
       <app-error-message [error]="form.error()" />
-      <app-submit-button label="Continuar" [busy]="form.busy()" [wait]="form.wait()" />
+      <app-submit-button [label]="t.continue" [busy]="form.busy()" [wait]="form.wait()" />
       <p class="hint">
-        ¿Te invitaron a un espacio? No necesitas crear uno: abre el enlace de la invitación.
+        {{ t.wereYouInvitedToA }}
       </p>
-      <a class="btn" routerLink="/welcome/backup">Tengo una copia de seguridad</a>
+      <a class="btn" routerLink="/welcome/backup">{{ t.iHaveABackup }}</a>
       <button
         type="button"
         class="btn"
         [attr.aria-disabled]="account.signingOut() || null"
         (click)="account.signOut()"
       >
-        {{ account.signingOut() ? 'Cerrando…' : 'Cerrar sesión' }}
+        {{ account.signingOut() ? t.signingOut : t.signOut }}
       </button>
     </form>
   `,
 })
 export class WelcomePage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly workspaces = inject(Workspaces);
@@ -115,10 +151,10 @@ export class WelcomePage {
     initial: { ...this.initial, accountName: '', accountType: 'CASH', openingBalance: '' },
     rules: (path) => {
       spaceRules(path);
-      maxLength(path.accountName, 80, { message: 'Usa hasta 80 caracteres.' });
+      maxLength(path.accountName, 80, { message: TEXT.useUpTo80Characters });
       validate(path.openingBalance, ({ value, valueOf }) =>
         valueOf(path.accountName).trim() && value().trim() && parseAmount(value()) === null
-          ? { kind: 'amount', message: 'Escribe un monto como 1,500.00.' }
+          ? { kind: 'amount', message: TEXT.enterAnAmountLike1 }
           : undefined,
       );
     },

@@ -18,6 +18,84 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { SaveSpacesCard } from '../../core/backup/save-spaces-card';
 import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './space-choice-card';
+import { LANGUAGE, Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    whatWillHappen: 'Qué pasará',
+    youllBeSignedOutOn: 'Se cerrará tu sesión en todos tus dispositivos.',
+    youllHave: 'Tendrás',
+    fourteenDays: '14 días para arrepentirte',
+    signInWithYourEmail: ': entra con tu correo y tu contraseña, y recupérala tal como la dejaste.',
+    afterThatItCantBe: 'Después no se podrá recuperar, y tu correo quedará libre.',
+    thisWillBeDeletedWith: 'Se borrará con todo lo que contiene:',
+    youllLeave: 'Saldrás de',
+    whatYouRecordedStaysThere:
+      '. Lo que anotaste se queda allí, a nombre de «Usuario eliminado» y un número.',
+    allToTheSamePerson: '¿Todos para la misma persona?',
+    enterTheirEmailAndTheyll:
+      'Escribe su correo y será la elegida en todos tus espacios. Si es de fuera, le llegará una sola invitación. Arriba puedes cambiar los que quieras.',
+    newOwnersEmail: 'Correo de la nueva persona dueña',
+    giveThemAll: 'Pasarle todos',
+    confirmItsYou: 'Confirma que eres tú',
+    yourPassword: 'Tu contraseña',
+    cancel: 'Cancelar',
+    saveChoices: 'Guardar lo elegido',
+    deleteMyAccount: 'Eliminar mi cuenta',
+    chooseWhatToDoWith: (space: Value) => `Falta elegir qué hacer con ${space}.`,
+    spaceProblem: (name: Value, problem: Value) => `«${name}»: ${problem}`,
+    enterYourPassword: 'Escribe tu contraseña.',
+    savedTheDateDoesntChange: 'Guardado. La fecha no cambia.',
+    doneYouHave14Days: 'Listo. Tienes 14 días para recuperar tu cuenta: entra cuando quieras.',
+    thatPersonIsAlsoDeleting: 'Esa persona también va a eliminar su cuenta. Elige a otra.',
+    willGoToConfirmBelow: (space: Value, heir: Value) =>
+      `${space} pasarán a ${heir}. Falta confirmar abajo.`,
+    quoted: (name: Value) => `«${name}»`,
+    transferHint:
+      'Será su dueño ese día. Si sale antes o también elimina su cuenta, te avisaremos y tendrás al menos 3 días para elegir a otra persona.',
+    guestHint:
+      'Le enviaremos una invitación. Si la acepta antes, será su dueño ese día. Si no la acepta, el espacio se borrará.',
+    emailExample: 'carla@correo.com',
+  },
+  en: {
+    whatWillHappen: 'What will happen',
+    youllBeSignedOutOn: 'You’ll be signed out on all your devices.',
+    youllHave: 'You’ll have',
+    fourteenDays: '14 days to change your mind',
+    signInWithYourEmail:
+      ': sign in with your email and password, and recover it just as you left it.',
+    afterThatItCantBe:
+      'After that it can’t be recovered, and your email will be free to use again.',
+    thisWillBeDeletedWith: 'This will be deleted with everything in it:',
+    youllLeave: 'You’ll leave',
+    whatYouRecordedStaysThere:
+      '. What you recorded stays there, under “Usuario eliminado” and a number.',
+    allToTheSamePerson: 'All to the same person?',
+    enterTheirEmailAndTheyll:
+      'Enter their email and they’ll be chosen for all your spaces. If they’re not a member, they’ll get a single invitation. You can change any of them above.',
+    newOwnersEmail: 'New owner’s email',
+    giveThemAll: 'Give them all',
+    confirmItsYou: 'Confirm it’s you',
+    yourPassword: 'Your password',
+    cancel: 'Cancel',
+    saveChoices: 'Save choices',
+    deleteMyAccount: 'Delete my account',
+    chooseWhatToDoWith: (space: Value) => `Choose what to do with ${space}.`,
+    spaceProblem: (name: Value, problem: Value) => `“${name}”: ${problem}`,
+    enterYourPassword: 'Enter your password.',
+    savedTheDateDoesntChange: 'Saved. The date doesn’t change.',
+    doneYouHave14Days: 'Done. You have 14 days to recover your account: sign in whenever you want.',
+    thatPersonIsAlsoDeleting: 'That person is also deleting their account. Choose someone else.',
+    willGoToConfirmBelow: (space: Value, heir: Value) =>
+      `${space} will go to ${heir}. Confirm below to finish.`,
+    quoted: (name: Value) => `“${name}”`,
+    transferHint:
+      'They’ll be the owner on that day. If they leave first or also delete their account, we’ll let you know and you’ll have at least 3 days to choose someone else.',
+    guestHint:
+      'We’ll send them an invitation. If they accept it before then, they’ll be the owner on that day. If they don’t, the space will be deleted.',
+    emailExample: 'carla@example.com',
+  },
+});
 
 const NOTHING: Record<string, string | undefined> = {};
 /** Alguien entró o salió de un espacio mientras se decidía. */
@@ -55,24 +133,24 @@ interface OwnSpace {
       <form class="form" [formRoot]="form.fields">
         @if (!again()) {
           <section class="card" aria-labelledby="what">
-            <h2 id="what">Qué pasará</h2>
+            <h2 id="what">{{ t.whatWillHappen }}</h2>
             <ul>
-              <li>Se cerrará tu sesión en todos tus dispositivos.</li>
+              <li>{{ t.youllBeSignedOutOn }}</li>
               <li>
-                Tendrás <strong>14 días para arrepentirte</strong>: entra con tu correo y tu
-                contraseña, y recupérala tal como la dejaste.
+                {{ t.youllHave }} <strong>{{ t.fourteenDays }}</strong>{{ t.signInWithYourEmail }}
               </li>
-              <li>Después no se podrá recuperar, y tu correo quedará libre.</li>
+              <li>{{ t.afterThatItCantBe }}</li>
               @if (erased().length > 0) {
                 <li>
-                  Se borrará con todo lo que contiene:
+                  {{ t.thisWillBeDeletedWith }}
                   <strong>{{ names(erased()) }}</strong>.
                 </li>
               }
               @if (data.value().guest.length > 0) {
                 <li>
-                  Saldrás de <strong>{{ names(data.value().guest) }}</strong>. Lo que anotaste se
-                  queda allí, a nombre de «Usuario eliminado» y un número.
+                  {{ t.youllLeave }} <strong>{{ names(data.value().guest) }}</strong>{{
+                    t.whatYouRecordedStaysThere
+                  }}
                 </li>
               }
             </ul>
@@ -89,8 +167,8 @@ interface OwnSpace {
             [others]="own.others"
             [selected]="chosen(own)"
             [disabled]="form.busy()"
-            transferHint="Será su dueño ese día. Si sale antes o también elimina su cuenta, te avisaremos y tendrás al menos 3 días para elegir a otra persona."
-            guestHint="Le enviaremos una invitación. Si la acepta antes, será su dueño ese día. Si no la acepta, el espacio se borrará."
+            [transferHint]="t.transferHint"
+            [guestHint]="t.guestHint"
             [address]="form.model().emails[own.space.id] ?? ''"
             (addressChange)="write(own, $event)"
             (choose)="choose(own, $event)"
@@ -100,21 +178,20 @@ interface OwnSpace {
         @if (open().length > 1) {
           <section class="card confirm" aria-labelledby="same">
             <div>
-              <h2 id="same">¿Todos para la misma persona?</h2>
+              <h2 id="same">{{ t.allToTheSamePerson }}</h2>
               <p class="hint">
-                Escribe su correo y será la elegida en todos tus espacios. Si es de fuera, le
-                llegará una sola invitación. Arriba puedes cambiar los que quieras.
+                {{ t.enterTheirEmailAndTheyll }}
               </p>
             </div>
             <div class="same">
               <label>
-                <span class="hint">Correo de la nueva persona dueña</span>
+                <span class="hint">{{ t.newOwnersEmail }}</span>
                 <input
                   class="control"
                   type="email"
                   autocomplete="off"
                   maxlength="254"
-                  placeholder="carla@correo.com"
+                  [placeholder]="t.emailExample"
                   [disabled]="form.busy()"
                   [value]="heir()"
                   (input)="heir.set(valueOf($event))"
@@ -122,7 +199,7 @@ interface OwnSpace {
                 />
               </label>
               <button type="button" class="btn" [disabled]="form.busy()" (click)="giveAll()">
-                Pasarle todos
+                {{ t.giveThemAll }}
               </button>
             </div>
             <p class="problem" role="alert">{{ heirProblem() }}</p>
@@ -132,8 +209,8 @@ interface OwnSpace {
 
         @if (!again() || open().length > 0) {
           <section class="card confirm" aria-labelledby="confirm">
-            <h2 id="confirm">Confirma que eres tú</h2>
-            <app-field label="Tu contraseña">
+            <h2 id="confirm">{{ t.confirmItsYou }}</h2>
+            <app-field [label]="t.yourPassword">
               <input
                 appControl
                 type="password"
@@ -145,10 +222,10 @@ interface OwnSpace {
             <app-error-message [error]="form.error()" />
             <div class="actions">
               @if (!again()) {
-                <a class="btn" routerLink="/settings">Cancelar</a>
+                <a class="btn" routerLink="/settings">{{ t.cancel }}</a>
               }
               <app-submit-button
-                [label]="again() ? 'Guardar lo elegido' : 'Eliminar mi cuenta'"
+                [label]="again() ? t.saveChoices : t.deleteMyAccount"
                 [danger]="!again()"
                 [busy]="form.busy()"
                 [wait]="form.wait()"
@@ -199,6 +276,7 @@ interface OwnSpace {
   `,
 })
 export class DeleteAccountForm {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly account = inject(Account);
   private readonly workspaces = inject(Workspaces);
@@ -241,18 +319,18 @@ export class DeleteAccountForm {
         if (missing.length > 0) {
           return {
             kind: 'required',
-            message: `Falta elegir qué hacer con ${this.names(missing.map(({ space }) => space))}.`,
+            message: TEXT.chooseWhatToDoWith(this.names(missing.map(({ space }) => space))),
           };
         }
         for (const own of this.open().filter((one) => this.chosen(one) === INVITE)) {
           const problem = guestProblem(this.emailFor(own), own.others, this.session.user()?.email);
           if (problem) {
-            return { kind: 'email', message: `«${own.space.name}»: ${problem}` };
+            return { kind: 'email', message: TEXT.spaceProblem(own.space.name, problem) };
           }
         }
         return undefined;
       });
-      required(path.password, { message: 'Escribe tu contraseña.' });
+      required(path.password, { message: TEXT.enterYourPassword });
     },
     fieldOfCode: { CURRENT_PASSWORD_INCORRECT: 'password' },
     send: async ({ password }) => {
@@ -284,10 +362,10 @@ export class DeleteAccountForm {
         this.form.model.set({ choices: NOTHING, emails: NOTHING, password: '' });
         this.heir.set('');
         this.asked.set(false);
-        this.toaster.show('Guardado. La fecha no cambia.');
+        this.toaster.show(TEXT.savedTheDateDoesntChange);
         return;
       }
-      this.toaster.show('Listo. Tienes 14 días para recuperar tu cuenta: entra cuando quieras.');
+      this.toaster.show(TEXT.doneYouHave14Days);
     },
   });
   protected readonly undecided = computed(() => {
@@ -335,13 +413,16 @@ export class DeleteAccountForm {
     }
     const leaving = this.open().some(({ others }) => this.member(others)?.leaving);
     return leaving
-      ? 'Esa persona también va a eliminar su cuenta. Elige a otra.'
+      ? TEXT.thatPersonIsAlsoDeleting
       : guestProblem(this.heir(), [], this.session.user()?.email);
   });
   /** Solo mientras siga siendo cierto: después se puede cambiar alguno. */
   protected readonly given = computed(() =>
     this.asked() && !this.heirProblem() && this.open().every((own) => this.isForHeir(own))
-      ? `${this.names(this.open().map(({ space }) => space))} pasarán a ${this.heir().trim()}. Falta confirmar abajo.`
+      ? TEXT.willGoToConfirmBelow(
+          this.names(this.open().map(({ space }) => space)),
+          this.heir().trim(),
+        )
       : '',
   );
 
@@ -373,7 +454,7 @@ export class DeleteAccountForm {
   }
 
   protected names(spaces: readonly Workspace[]): string {
-    return new Intl.ListFormat('es').format(spaces.map(({ name }) => `«${name}»`));
+    return new Intl.ListFormat(LANGUAGE).format(spaces.map(({ name }) => TEXT.quoted(name)));
   }
 
   private async withMembers(space: Workspace): Promise<OwnSpace> {

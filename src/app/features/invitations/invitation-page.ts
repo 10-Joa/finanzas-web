@@ -23,12 +23,121 @@ import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
 import { JoinForm } from './join-form';
+import { LANGUAGE, Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    theSpaceWillBeYours:
+      'El espacio será tuyo, con todo lo que contiene: decides quién entra y qué se hace con él.',
+    youllBeAbleToRecord: 'Podrás registrar y editar movimientos. No podrás gestionar miembros.',
+    youllBeAbleToSee: 'Podrás consultar saldos y reportes. No podrás registrar ni editar.',
+    invitationDeclined: 'Invitación rechazada',
+    youDidntJoinTheSpace: 'No te uniste al espacio. El enlace ya no sirve.',
+    goToMyFinances: 'Ir a mis finanzas',
+    thisInvitationNoLongerWorks: 'Esta invitación ya no sirve',
+    itExpiresAfter7Days: 'Caduca a los 7 días y se usa una sola vez. Pide otra a quien te invitó.',
+    youveBeenInvited: 'Te invitaron',
+    join: 'Únete a ',
+    wantsToHandThisSpace: ' quiere pasarte este espacio',
+    invitedYouAs: ' te invitó como ',
+    createYourAccountToJoin: '. Crea tu cuenta para entrar.',
+    theInvitation: (expiry: Value) => `La invitación ${expiry}.`,
+    youDontNeedToCreate:
+      'No necesitas crear nada más. Si luego quieres un espacio solo tuyo, lo creas en «Tus espacios».',
+    declineTheInvitation: 'Rechazar la invitación',
+    confirmYourEmailToJoin: 'Confirma tu correo para entrar a ',
+    weSentALinkTo: 'Te enviamos un enlace a ',
+    openItInThisBrowser: '. Al abrirlo en este navegador te unes.',
+    ifYouOpenItOn: 'Si lo abres en otro equipo, vuelve después al enlace de la invitación.',
+    thisInvitationIsForAnother: 'Esta invitación es para otra cuenta',
+    itsFor: 'Es para ',
+    andYoureSignedInAs: ' y entraste como ',
+    oneMoment: 'Un momento…',
+    signOutAndUseThat: 'Cerrar sesión y usar esa cuenta',
+    continueWithMyAccount: 'Seguir con mi cuenta',
+    wantsToHandTheirSpaces: ' quiere pasarte sus espacios',
+    wantsToHandASpace: ' quiere pasarte un espacio',
+    wantsToShareASpace: ' quiere compartir un espacio contigo',
+    spaces: 'Espacios',
+    space: 'Espacio',
+    yourRole: 'Tu rol',
+    joinAndAccept: 'Entrar y aceptar',
+    acceptInvitation: 'Aceptar invitación',
+    decline: 'Rechazar',
+    ifYouHaveOtherSpaces:
+      'Si tienes otros espacios, siguen aparte. Podrás cambiar entre ellos cuando quieras.',
+    youllJoinAsAnEditor: (whose: Value, date: Value, invitedBy: Value) =>
+      `Entrarás como editor y ${whose} el ${date}, cuando se elimine la cuenta de ${invitedBy}, salvo que cambie de idea.`,
+    theyllBeYours: 'serán tuyos',
+    itWillBeYours: 'será tuyo',
+    itWillBeYoursWhen: (invitedBy: Value) => `Será tuyo al aceptar, y ${invitedBy} saldrá.`,
+    isNowYours: (name: Value) => `«${name}» ahora es tuyo.`,
+    youreNowPartOf: (name: Value) => `Ya formas parte de «${name}».`,
+    youWereAlreadyPartOf: 'Ya eras parte de ese espacio.',
+    theLinkWillStopWorking:
+      'El enlace dejará de servir. Para unirte después tendrán que invitarte otra vez.',
+  },
+  en: {
+    theSpaceWillBeYours:
+      'The space will be yours, with everything in it: you decide who joins and what happens to it.',
+    youllBeAbleToRecord:
+      'You’ll be able to record and edit transactions. You won’t be able to manage members.',
+    youllBeAbleToSee:
+      'You’ll be able to see balances and reports. You won’t be able to record or edit.',
+    invitationDeclined: 'Invitation declined',
+    youDidntJoinTheSpace: 'You didn’t join the space. The link no longer works.',
+    goToMyFinances: 'Go to my finances',
+    thisInvitationNoLongerWorks: 'This invitation no longer works',
+    itExpiresAfter7Days:
+      'It expires after 7 days and can be used only once. Ask the person who invited you for another one.',
+    youveBeenInvited: 'You’ve been invited',
+    join: 'Join ',
+    wantsToHandThisSpace: ' wants to hand this space over to you',
+    invitedYouAs: ' invited you as ',
+    createYourAccountToJoin: '. Create your account to join.',
+    theInvitation: (expiry: Value) => `The invitation ${expiry}.`,
+    youDontNeedToCreate:
+      'You don’t need to create anything else. If you want a space of your own later, create it in “Your spaces”.',
+    declineTheInvitation: 'Decline the invitation',
+    confirmYourEmailToJoin: 'Confirm your email to join ',
+    weSentALinkTo: 'We sent a link to ',
+    openItInThisBrowser: '. Open it in this browser to join.',
+    ifYouOpenItOn: 'If you open it on another device, come back to the invitation link afterwards.',
+    thisInvitationIsForAnother: 'This invitation is for another account',
+    itsFor: 'It’s for ',
+    andYoureSignedInAs: ' and you’re signed in as ',
+    oneMoment: 'One moment…',
+    signOutAndUseThat: 'Sign out and use that account',
+    continueWithMyAccount: 'Continue with my account',
+    wantsToHandTheirSpaces: ' wants to hand their spaces over to you',
+    wantsToHandASpace: ' wants to hand a space over to you',
+    wantsToShareASpace: ' wants to share a space with you',
+    spaces: 'Spaces',
+    space: 'Space',
+    yourRole: 'Your role',
+    joinAndAccept: 'Join and accept',
+    acceptInvitation: 'Accept invitation',
+    decline: 'Decline',
+    ifYouHaveOtherSpaces:
+      'If you have other spaces, they stay separate. You can switch between them anytime.',
+    youllJoinAsAnEditor: (whose: Value, date: Value, invitedBy: Value) =>
+      `You’ll join as an editor and ${whose} on ${date}, when ${invitedBy}’s account is deleted, unless they change their mind.`,
+    theyllBeYours: 'they’ll be yours',
+    itWillBeYours: 'it will be yours',
+    itWillBeYoursWhen: (invitedBy: Value) =>
+      `It will be yours when you accept, and ${invitedBy} will leave.`,
+    isNowYours: (name: Value) => `“${name}” is now yours.`,
+    youreNowPartOf: (name: Value) => `You’re now part of “${name}”.`,
+    youWereAlreadyPartOf: 'You were already part of that space.',
+    theLinkWillStopWorking:
+      'The link will stop working. To join later, they’ll have to invite you again.',
+  },
+});
 
 const ABILITIES: Record<Role, string> = {
-  OWNER:
-    'El espacio será tuyo, con todo lo que contiene: decides quién entra y qué se hace con él.',
-  EDITOR: 'Podrás registrar y editar movimientos. No podrás gestionar miembros.',
-  VIEWER: 'Podrás consultar saldos y reportes. No podrás registrar ni editar.',
+  OWNER: TEXT.theSpaceWillBeYours,
+  EDITOR: TEXT.youllBeAbleToRecord,
+  VIEWER: TEXT.youllBeAbleToSee,
 };
 
 /**
@@ -41,74 +150,74 @@ const ABILITIES: Record<Role, string> = {
   template: `
     @if (declined()) {
       <div role="status">
-        <app-page-header
-          heading="Invitación rechazada"
-          subtitle="No te uniste al espacio. El enlace ya no sirve."
-        />
+        <app-page-header [heading]="t.invitationDeclined" [subtitle]="t.youDidntJoinTheSpace" />
       </div>
-      <div class="form"><a class="btn btn-primary" routerLink="/">Ir a mis finanzas</a></div>
+      <div class="form">
+        <a class="btn btn-primary" routerLink="/">{{ t.goToMyFinances }}</a>
+      </div>
     } @else if (!links.invitation()) {
       <div role="status">
         <app-page-header
-          heading="Esta invitación ya no sirve"
-          subtitle="Caduca a los 7 días y se usa una sola vez. Pide otra a quien te invitó."
+          [heading]="t.thisInvitationNoLongerWorks"
+          [subtitle]="t.itExpiresAfter7Days"
         />
       </div>
-      <div class="form"><a class="btn btn-primary" routerLink="/">Ir a mis finanzas</a></div>
+      <div class="form">
+        <a class="btn btn-primary" routerLink="/">{{ t.goToMyFinances }}</a>
+      </div>
     } @else if (!invitation.hasValue()) {
-      <app-page-header heading="Te invitaron" />
+      <app-page-header [heading]="t.youveBeenInvited" />
       <app-load-state [of]="invitation" />
     } @else {
       @let invited = invitation.value();
       @switch (step()) {
         @case ('join') {
           <app-page-header
-            [heading]="'Únete a ' + invited.workspaceName"
+            [heading]="t.join + invited.workspaceName"
             [subtitle]="
               (invited.role === 'OWNER'
-                ? invited.invitedBy + ' quiere pasarte este espacio'
-                : invited.invitedBy + ' te invitó como ' + roles[invited.role]) +
-              '. Crea tu cuenta para entrar.'
+                ? invited.invitedBy + t.wantsToHandThisSpace
+                : invited.invitedBy + t.invitedYouAs + roles[invited.role]) +
+              t.createYourAccountToJoin
             "
           />
           @if (!expired()) {
-            <p class="hint">La invitación {{ expiry(invited.expiresAt, now()).toLowerCase() }}.</p>
+            <p class="hint">
+              {{ t.theInvitation(expiry(invited.expiresAt, now(), { inside: true })) }}
+            </p>
           }
           <app-join-form [email]="invited.email" (joining)="intend(true)" />
           <p class="hint">
-            No necesitas crear nada más. Si luego quieres un espacio solo tuyo, lo creas en «Tus
-            espacios».
+            {{ t.youDontNeedToCreate }}
           </p>
-          <button type="button" class="link" (click)="decline()">Rechazar la invitación</button>
+          <button type="button" class="link" (click)="decline()">
+            {{ t.declineTheInvitation }}
+          </button>
         }
         @case ('waiting') {
           <div role="status">
             <app-page-header
-              [heading]="'Confirma tu correo para entrar a ' + invited.workspaceName"
-              [subtitle]="
-                'Te enviamos un enlace a ' +
-                invited.email +
-                '. Al abrirlo en este navegador te unes.'
-              "
+              [heading]="t.confirmYourEmailToJoin + invited.workspaceName"
+              [subtitle]="t.weSentALinkTo + invited.email + t.openItInThisBrowser"
             />
           </div>
           <div class="form">
             <app-resend-email />
             <p class="hint">
-              Si lo abres en otro equipo, vuelve después al enlace de la invitación.
+              {{ t.ifYouOpenItOn }}
             </p>
             @if (!expired()) {
               <p class="hint">
-                La invitación {{ expiry(invited.expiresAt, now()).toLowerCase() }}.
+                {{ t.theInvitation(expiry(invited.expiresAt, now(), { inside: true })) }}
               </p>
             }
           </div>
         }
         @case ('other') {
           <app-page-header
-            heading="Esta invitación es para otra cuenta"
+            [heading]="t.thisInvitationIsForAnother"
             [subtitle]="
-              'Es para ' + invited.email + ' y entraste como ' + (session.user()?.email ?? '') + '.'
+              t.itsFor + invited.email + t.andYoureSignedInAs + (session.user()?.email ?? '') + '.'
             "
           />
           <div class="form">
@@ -118,29 +227,29 @@ const ABILITIES: Record<Role, string> = {
               [attr.aria-disabled]="busy() || null"
               (click)="switchAccount()"
             >
-              {{ busy() ? 'Un momento…' : 'Cerrar sesión y usar esa cuenta' }}
+              {{ busy() ? t.oneMoment : t.signOutAndUseThat }}
             </button>
-            <a class="btn" routerLink="/">Seguir con mi cuenta</a>
+            <a class="btn" routerLink="/">{{ t.continueWithMyAccount }}</a>
           </div>
         }
         @default {
           <app-page-header
-            heading="Te invitaron"
+            [heading]="t.youveBeenInvited"
             [subtitle]="
               invited.invitedBy +
               (invited.role === 'OWNER'
                 ? invited.otherWorkspaces
-                  ? ' quiere pasarte sus espacios'
-                  : ' quiere pasarte un espacio'
-                : ' quiere compartir un espacio contigo')
+                  ? t.wantsToHandTheirSpaces
+                  : t.wantsToHandASpace
+                : t.wantsToShareASpace)
             "
           />
           <div class="form">
             <div class="card">
               <dl>
-                <dt>{{ invited.otherWorkspaces ? 'Espacios' : 'Espacio' }}</dt>
+                <dt>{{ invited.otherWorkspaces ? t.spaces : t.space }}</dt>
                 <dd>{{ spaces(invited) }}</dd>
-                <dt>Tu rol</dt>
+                <dt>{{ t.yourRole }}</dt>
                 <dd>{{ roles[invited.role] }}</dd>
               </dl>
               <p class="hint">{{ abilities[invited.role] }}</p>
@@ -158,13 +267,7 @@ const ABILITIES: Record<Role, string> = {
               [attr.aria-disabled]="busy() || null"
               (click)="accept()"
             >
-              {{
-                busy()
-                  ? 'Un momento…'
-                  : step() === 'login'
-                    ? 'Entrar y aceptar'
-                    : 'Aceptar invitación'
-              }}
+              {{ busy() ? t.oneMoment : step() === 'login' ? t.joinAndAccept : t.acceptInvitation }}
             </button>
             <button
               type="button"
@@ -172,10 +275,10 @@ const ABILITIES: Record<Role, string> = {
               [attr.aria-disabled]="busy() || null"
               (click)="decline()"
             >
-              Rechazar
+              {{ t.decline }}
             </button>
             <p class="hint">
-              Si tienes otros espacios, siguen aparte. Podrás cambiar entre ellos cuando quieras.
+              {{ t.ifYouHaveOtherSpaces }}
             </p>
           </div>
         }
@@ -200,6 +303,7 @@ const ABILITIES: Record<Role, string> = {
   `,
 })
 export class InvitationPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
@@ -290,14 +394,18 @@ export class InvitationPage {
 
   /** El enlace responde por todos. */
   protected spaces({ workspaceName, otherWorkspaces }: InvitationPreview): string {
-    return new Intl.ListFormat('es').format([workspaceName, ...(otherWorkspaces ?? [])]);
+    return new Intl.ListFormat(LANGUAGE).format([workspaceName, ...(otherWorkspaces ?? [])]);
   }
 
   /** Desde cuándo sería suyo. */
   protected since({ invitedBy, handoverAt, otherWorkspaces }: InvitationPreview): string {
     return handoverAt
-      ? `Entrarás como editor y ${otherWorkspaces ? 'serán tuyos' : 'será tuyo'} el ${formatInstant(handoverAt, { time: false })}, cuando se elimine la cuenta de ${invitedBy}, salvo que cambie de idea.`
-      : `Será tuyo al aceptar, y ${invitedBy} saldrá.`;
+      ? TEXT.youllJoinAsAnEditor(
+          otherWorkspaces ? TEXT.theyllBeYours : TEXT.itWillBeYours,
+          formatInstant(handoverAt, { time: false }),
+          invitedBy,
+        )
+      : TEXT.itWillBeYoursWhen(invitedBy);
   }
 
   protected intend(accept: boolean): void {
@@ -338,15 +446,15 @@ export class InvitationPage {
       this.finish();
       this.toaster.show(
         workspace.role === 'OWNER'
-          ? `«${workspace.name}» ahora es tuyo.`
-          : `Ya formas parte de «${workspace.name}».`,
+          ? TEXT.isNowYours(workspace.name)
+          : TEXT.youreNowPartOf(workspace.name),
       );
       await this.workspaces.open(workspace);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (error.code === 'ALREADY_MEMBER') {
         this.finish();
-        this.toaster.show('Ya eras parte de ese espacio.');
+        this.toaster.show(TEXT.youWereAlreadyPartOf);
         await this.leave();
       } else if (!this.discardIfInvalid(error)) {
         this.intend(false);
@@ -361,9 +469,9 @@ export class InvitationPage {
       return;
     }
     askToConfirm(this.dialog, {
-      heading: 'Rechazar la invitación',
-      message: 'El enlace dejará de servir. Para unirte después tendrán que invitarte otra vez.',
-      action: 'Rechazar',
+      heading: TEXT.declineTheInvitation,
+      message: TEXT.theLinkWillStopWorking,
+      action: TEXT.decline,
       run: async () => {
         try {
           await firstValueFrom(this.api.invoke(declineInvitation, { body: { token } }));

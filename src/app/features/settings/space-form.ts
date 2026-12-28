@@ -10,6 +10,30 @@ import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    thisDeviceIsIn: (device: Value) => `Este dispositivo está en ${device}.`,
+    weekStartsOn: 'La semana empieza',
+    monday: 'Lunes',
+    sunday: 'Domingo',
+    amountsAlreadyRecordedArentConverted:
+      'Los montos ya registrados no se convierten: cambia la moneda en la que se muestran los totales.',
+    saveChanges: 'Guardar cambios',
+    changesSaved: 'Cambios guardados.',
+  },
+  en: {
+    thisDeviceIsIn: (device: Value) => `This device is in ${device}.`,
+    weekStartsOn: 'Week starts on',
+    monday: 'Monday',
+    sunday: 'Sunday',
+    amountsAlreadyRecordedArentConverted:
+      'Amounts already recorded aren’t converted: this changes the currency totals are shown in.',
+    saveChanges: 'Save changes',
+    changesSaved: 'Changes saved.',
+  },
+});
 
 type Settings = SpaceData & { weekStartsOn: WeekStart };
 
@@ -21,23 +45,22 @@ type Settings = SpaceData & { weekStartsOn: WeekStart };
     <form class="form" [formRoot]="form.fields">
       <app-space-fields [fields]="form.fields" [initial]="initial">
         @if (elsewhere()) {
-          <p class="hint">Este dispositivo está en {{ device }}.</p>
+          <p class="hint">{{ t.thisDeviceIsIn(device) }}</p>
         }
-        <app-field label="La semana empieza">
+        <app-field [label]="t.weekStartsOn">
           <select appControl [formField]="form.fields.weekStartsOn">
-            <option value="MONDAY">Lunes</option>
-            <option value="SUNDAY">Domingo</option>
+            <option value="MONDAY">{{ t.monday }}</option>
+            <option value="SUNDAY">{{ t.sunday }}</option>
           </select>
         </app-field>
       </app-space-fields>
       @if (changes().baseCurrency) {
         <p class="notice">
-          Los montos ya registrados no se convierten: cambia la moneda en la que se muestran los
-          totales.
+          {{ t.amountsAlreadyRecordedArentConverted }}
         </p>
       }
       <app-error-message [error]="form.error()" />
-      <app-submit-button label="Guardar cambios" [busy]="form.busy()" [wait]="form.wait()" />
+      <app-submit-button [label]="t.saveChanges" [busy]="form.busy()" [wait]="form.wait()" />
     </form>
   `,
   styles: `
@@ -47,6 +70,7 @@ type Settings = SpaceData & { weekStartsOn: WeekStart };
   `,
 })
 export class SpaceForm {
+  protected readonly t = TEXT;
   private readonly active = inject(ActiveWorkspace);
   private readonly workspaces = inject(Workspaces);
   private readonly toaster = inject(Toaster);
@@ -80,6 +104,6 @@ export class SpaceForm {
     if (this.opened && Object.keys(this.changes()).length > 0) {
       await this.workspaces.save(this.opened.id, this.changes());
     }
-    this.toaster.show('Cambios guardados.');
+    this.toaster.show(TEXT.changesSaved);
   }
 }

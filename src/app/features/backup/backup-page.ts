@@ -4,19 +4,32 @@ import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { PageHeader } from '../../shared/ui/page-header';
 import { RestoreCard } from '../../core/backup/restore-card';
 import { SaveSpacesCard } from '../../core/backup/save-spaces-card';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    backToSettings: 'Volver a Ajustes',
+    backup: 'Copia de seguridad',
+    saveAWholeSpaceAnd: 'Guarda un espacio entero y vuelve a cargarlo cuando lo necesites',
+    downloadABackup: 'Descargar una copia',
+  },
+  en: {
+    backToSettings: 'Back to Settings',
+    backup: 'Backup',
+    saveAWholeSpaceAnd: 'Save a whole space and load it again when you need it',
+    downloadABackup: 'Download a backup',
+  },
+});
 
 /** Descargar los espacios propios y volver a cargarlos. */
 @Component({
   selector: 'app-backup-page',
   imports: [PageHeader, RestoreCard, RouterLink, SaveSpacesCard],
   template: `
-    <a class="link" routerLink="/settings">Volver a Ajustes</a>
-    <app-page-header
-      heading="Copia de seguridad"
-      subtitle="Guarda un espacio entero y vuelve a cargarlo cuando lo necesites"
-    />
+    <a class="link" routerLink="/settings">{{ t.backToSettings }}</a>
+    <app-page-header [heading]="t.backup" [subtitle]="t.saveAWholeSpaceAnd" />
     @if (own().length > 0) {
-      <app-save-spaces-card heading="Descargar una copia" [spaces]="own()" />
+      <app-save-spaces-card [heading]="t.downloadABackup" [spaces]="own()" />
     }
     <app-restore-card />
   `,
@@ -36,6 +49,7 @@ import { SaveSpacesCard } from '../../core/backup/save-spaces-card';
   `,
 })
 export class BackupPage {
+  protected readonly t = TEXT;
   private readonly active = inject(ActiveWorkspace);
   protected readonly own = computed(() => this.active.all().filter(({ role }) => role === 'OWNER'));
 }

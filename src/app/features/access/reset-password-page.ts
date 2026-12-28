@@ -15,6 +15,38 @@ import { Control, Field } from '../../shared/ui/field';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    newPassword: 'Nueva contraseña',
+    chooseOneYouDontUse: 'Elige una que no uses en otro sitio',
+    newPasswordAtLeast8: 'Nueva contraseña (mínimo 8)',
+    repeatPassword: 'Repetir contraseña',
+    savePassword: 'Guardar contraseña',
+    savingItWillSignYou: 'Al guardarla se cerrarán tus sesiones abiertas en otros dispositivos.',
+    thisLinkNoLongerWorks: 'Este enlace ya no sirve',
+    itExpiresAfter15Minutes:
+      'Caduca a los 15 minutos y se usa una sola vez. Pide otro para crear tu contraseña.',
+    requestAnotherLink: 'Pedir otro enlace',
+    backToSignIn: 'Volver a entrar',
+    passwordSavedSignInWith: 'Contraseña guardada. Entra con la nueva.',
+  },
+  en: {
+    newPassword: 'New password',
+    chooseOneYouDontUse: 'Choose one you don’t use anywhere else',
+    newPasswordAtLeast8: 'New password (at least 8)',
+    repeatPassword: 'Repeat password',
+    savePassword: 'Save password',
+    savingItWillSignYou: 'Saving it will sign you out on your other devices.',
+    thisLinkNoLongerWorks: 'This link no longer works',
+    itExpiresAfter15Minutes:
+      'It expires after 15 minutes and can be used only once. Request another one to create your password.',
+    requestAnotherLink: 'Request another link',
+    backToSignIn: 'Back to sign in',
+    passwordSavedSignInWith: 'Password saved. Sign in with the new one.',
+  },
+});
 
 /** Destino del enlace del correo: `/reset-password#token=…`. */
 @Component({
@@ -31,9 +63,9 @@ import { Toaster } from '../../shared/ui/toast';
   ],
   template: `
     @if (token()) {
-      <app-page-header heading="Nueva contraseña" subtitle="Elige una que no uses en otro sitio" />
+      <app-page-header [heading]="t.newPassword" [subtitle]="t.chooseOneYouDontUse" />
       <form class="form" [formRoot]="form.fields">
-        <app-field label="Nueva contraseña (mínimo 8)">
+        <app-field [label]="t.newPasswordAtLeast8">
           <input
             appControl
             type="password"
@@ -41,7 +73,7 @@ import { Toaster } from '../../shared/ui/toast';
             [formField]="form.fields.newPassword"
           />
         </app-field>
-        <app-field label="Repetir contraseña">
+        <app-field [label]="t.repeatPassword">
           <input
             appControl
             type="password"
@@ -50,24 +82,25 @@ import { Toaster } from '../../shared/ui/toast';
           />
         </app-field>
         <app-error-message [error]="form.error()" />
-        <app-submit-button label="Guardar contraseña" [busy]="form.busy()" [wait]="form.wait()" />
+        <app-submit-button [label]="t.savePassword" [busy]="form.busy()" [wait]="form.wait()" />
       </form>
-      <p class="hint">Al guardarla se cerrarán tus sesiones abiertas en otros dispositivos.</p>
+      <p class="hint">{{ t.savingItWillSignYou }}</p>
     } @else {
       <div role="status">
         <app-page-header
-          heading="Este enlace ya no sirve"
-          subtitle="Caduca a los 15 minutos y se usa una sola vez. Pide otro para crear tu contraseña."
+          [heading]="t.thisLinkNoLongerWorks"
+          [subtitle]="t.itExpiresAfter15Minutes"
         />
       </div>
       <div class="form">
-        <a class="btn btn-primary" routerLink="/forgot-password">Pedir otro enlace</a>
+        <a class="btn btn-primary" routerLink="/forgot-password">{{ t.requestAnotherLink }}</a>
       </div>
     }
-    <a class="link" routerLink="/login">Volver a entrar</a>
+    <a class="link" routerLink="/login">{{ t.backToSignIn }}</a>
   `,
 })
 export class ResetPasswordPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
@@ -113,7 +146,7 @@ export class ResetPasswordPage {
     }
     // El servidor cerró todas las sesiones de la cuenta, también la que hubiera en este navegador
     this.session.close('person');
-    this.toaster.show('Contraseña guardada. Entra con la nueva.');
+    this.toaster.show(TEXT.passwordSavedSignInWith);
     await this.router.navigateByUrl('/login');
   }
 }

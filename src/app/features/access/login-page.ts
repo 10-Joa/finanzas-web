@@ -8,6 +8,36 @@ import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SubmitButton } from '../../shared/ui/submit-button';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    signInToYourSpace: 'Entra a tu espacio',
+    yourSessionEndedSignIn: 'Tu sesión terminó. Vuelve a entrar.',
+    signInToConfirmYour: 'Entra para confirmar tu correo.',
+    email: 'Correo',
+    password: 'Contraseña',
+    signIn: 'Entrar',
+    forgotYourPassword: '¿Olvidaste tu contraseña?',
+    createAccount: 'Crear cuenta',
+    enterYourEmail: 'Escribe tu correo.',
+    enterYourPassword: 'Escribe tu contraseña.',
+    emailExample: 'tu@correo.com',
+  },
+  en: {
+    signInToYourSpace: 'Sign in to your space',
+    yourSessionEndedSignIn: 'Your session ended. Sign in again.',
+    signInToConfirmYour: 'Sign in to confirm your email.',
+    email: 'Email',
+    password: 'Password',
+    signIn: 'Sign in',
+    forgotYourPassword: 'Forgot your password?',
+    createAccount: 'Create account',
+    enterYourEmail: 'Enter your email.',
+    enterYourPassword: 'Enter your password.',
+    emailExample: 'you@example.com',
+  },
+});
 
 @Component({
   selector: 'app-login-page',
@@ -22,23 +52,23 @@ import { SubmitButton } from '../../shared/ui/submit-button';
     SubmitButton,
   ],
   template: `
-    <app-page-header heading="Finanzas" subtitle="Entra a tu espacio" />
+    <app-page-header heading="Finanzas" [subtitle]="t.signInToYourSpace" />
     @if (session.closedBy() === 'server') {
-      <p class="notice" role="status">Tu sesión terminó. Vuelve a entrar.</p>
+      <p class="notice" role="status">{{ t.yourSessionEndedSignIn }}</p>
     } @else if (confirming) {
-      <p class="notice" role="status">Entra para confirmar tu correo.</p>
+      <p class="notice" role="status">{{ t.signInToConfirmYour }}</p>
     }
     <form class="form" [formRoot]="form.fields">
-      <app-field label="Correo">
+      <app-field [label]="t.email">
         <input
           appControl
           type="email"
           autocomplete="username"
-          placeholder="tu@correo.com"
+          [placeholder]="t.emailExample"
           [formField]="form.fields.email"
         />
       </app-field>
-      <app-field label="Contraseña">
+      <app-field [label]="t.password">
         <input
           appControl
           type="password"
@@ -47,18 +77,21 @@ import { SubmitButton } from '../../shared/ui/submit-button';
         />
       </app-field>
       <app-error-message [error]="form.error()" />
-      <app-submit-button label="Entrar" [busy]="form.busy()" [wait]="form.wait()" />
+      <app-submit-button [label]="t.signIn" [busy]="form.busy()" [wait]="form.wait()" />
     </form>
     <p class="links">
-      <a class="link" routerLink="/forgot-password" queryParamsHandling="preserve"
-        >¿Olvidaste tu contraseña?</a
-      >
+      <a class="link" routerLink="/forgot-password" queryParamsHandling="preserve">{{
+        t.forgotYourPassword
+      }}</a>
       <span aria-hidden="true">·</span>
-      <a class="link" routerLink="/register" queryParamsHandling="preserve">Crear cuenta</a>
+      <a class="link" routerLink="/register" queryParamsHandling="preserve">{{
+        t.createAccount
+      }}</a>
     </p>
   `,
 })
 export class LoginPage {
+  protected readonly t = TEXT;
   private readonly account = inject(Account);
   protected readonly session = inject(Session);
   /** Llega del enlace para confirmar el correo, que exige la sesión. */
@@ -67,8 +100,8 @@ export class LoginPage {
   protected readonly form = apiForm({
     initial: { email: '', password: '' },
     rules: (path) => {
-      required(path.email, { message: 'Escribe tu correo.' });
-      required(path.password, { message: 'Escribe tu contraseña.' });
+      required(path.email, { message: TEXT.enterYourEmail });
+      required(path.password, { message: TEXT.enterYourPassword });
     },
     send: ({ email, password }) => this.account.login({ email: email.trim(), password }),
   });

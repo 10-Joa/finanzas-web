@@ -13,6 +13,80 @@ import { Control, Field } from '../../shared/ui/field';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SubmitButton } from '../../shared/ui/submit-button';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    food: 'Comida',
+    utilities: 'Servicios',
+    transport: 'Transporte',
+    health: 'Salud',
+    home: 'Hogar',
+    shopping: 'Compras',
+    education: 'Educación',
+    tithesAndDonations: 'Diezmo y donaciones',
+    entertainment: 'Ocio',
+    others: 'Otros',
+    salary: 'Sueldo',
+    business: 'Negocio',
+    refunds: 'Devoluciones',
+    otherIncome: 'Otros ingresos',
+    chooseYourCategories: 'Elige tus categorías',
+    checkTheExamples: (space: Value) =>
+      `Para «${space}». Marca los ejemplos que te sirvan o escribe las tuyas. Es opcional.`,
+    addTo: 'Añadir a ',
+    add: 'Añadir',
+    youCanAlsoStartWithout:
+      'Sin ninguna también puedes empezar: las creas al registrar un movimiento o en Ajustes.',
+    youCanChangeThemAnytime: (chosen: Value) =>
+      `${chosen} Puedes cambiarlas cuando quieras en Ajustes.`,
+    oneChosen: '1 elegida.',
+    chosen: (count: Value) => `${count} elegidas.`,
+    start: 'Empezar',
+    expenses: 'Egresos',
+    anotherExpense: 'Otro egreso',
+    forExampleGym: 'Ej.: Gym',
+    income: 'Ingresos',
+    anotherIncome: 'Otro ingreso',
+    forExampleRent: 'Ej.: Alquiler',
+    useUpTo80Characters: 'Usa hasta 80 caracteres.',
+  },
+  en: {
+    food: 'Food',
+    utilities: 'Utilities',
+    transport: 'Transport',
+    health: 'Health',
+    home: 'Home',
+    shopping: 'Shopping',
+    education: 'Education',
+    tithesAndDonations: 'Tithes and donations',
+    entertainment: 'Entertainment',
+    others: 'Others',
+    salary: 'Salary',
+    business: 'Business',
+    refunds: 'Refunds',
+    otherIncome: 'Other income',
+    chooseYourCategories: 'Choose your categories',
+    checkTheExamples: (space: Value) =>
+      `For “${space}”. Check the examples that suit you or write your own. It’s optional.`,
+    addTo: 'Add to ',
+    add: 'Add',
+    youCanAlsoStartWithout:
+      'You can also start without any: create them when you record a transaction or in Settings.',
+    youCanChangeThemAnytime: (chosen: Value) =>
+      `${chosen} You can change them anytime in Settings.`,
+    oneChosen: '1 chosen.',
+    chosen: (count: Value) => `${count} chosen.`,
+    start: 'Start',
+    expenses: 'Expenses',
+    anotherExpense: 'Another expense',
+    forExampleGym: 'E.g. Gym',
+    income: 'Income',
+    anotherIncome: 'Another income',
+    forExampleRent: 'E.g. Rent',
+    useUpTo80Characters: 'Use up to 80 characters.',
+  },
+});
 
 interface Choice {
   kind: CategoryKind;
@@ -23,18 +97,18 @@ interface Choice {
 /** Solo ejemplos: el servidor no crea ninguna. */
 const EXAMPLES: Record<CategoryKind, readonly string[]> = {
   EXPENSE: [
-    'Comida',
-    'Servicios',
-    'Transporte',
-    'Salud',
-    'Hogar',
-    'Compras',
-    'Educación',
-    'Diezmo y donaciones',
-    'Ocio',
-    'Otros',
+    TEXT.food,
+    TEXT.utilities,
+    TEXT.transport,
+    TEXT.health,
+    TEXT.home,
+    TEXT.shopping,
+    TEXT.education,
+    TEXT.tithesAndDonations,
+    TEXT.entertainment,
+    TEXT.others,
   ],
-  INCOME: ['Sueldo', 'Negocio', 'Devoluciones', 'Otros ingresos'],
+  INCOME: [TEXT.salary, TEXT.business, TEXT.refunds, TEXT.otherIncome],
 };
 
 const isSame = (one: Pick<Choice, 'kind' | 'name'>, other: Pick<Choice, 'kind' | 'name'>) =>
@@ -46,12 +120,8 @@ const isSame = (one: Pick<Choice, 'kind' | 'name'>, other: Pick<Choice, 'kind' |
   imports: [Control, ErrorMessage, Field, FormField, FormRoot, LoadState, PageHeader, SubmitButton],
   template: `
     <app-page-header
-      heading="Elige tus categorías"
-      [subtitle]="
-        'Para «' +
-        (active.workspace()?.name ?? '') +
-        '». Marca los ejemplos que te sirvan o escribe las tuyas. Es opcional.'
-      "
+      [heading]="t.chooseYourCategories"
+      [subtitle]="t.checkTheExamples(active.workspace()?.name ?? '')"
     />
     <app-load-state [of]="data" />
     @if (data.hasValue() && data.value()) {
@@ -83,10 +153,10 @@ const isSame = (one: Pick<Choice, 'kind' | 'name'>, other: Pick<Choice, 'kind' |
                 <button
                   type="button"
                   class="btn"
-                  [attr.aria-label]="'Añadir a ' + group.label"
+                  [attr.aria-label]="t.addTo + group.label"
                   (click)="add(group.kind)"
                 >
-                  Añadir
+                  {{ t.add }}
                 </button>
               </div>
             </fieldset>
@@ -94,14 +164,13 @@ const isSame = (one: Pick<Choice, 'kind' | 'name'>, other: Pick<Choice, 'kind' |
         </div>
         <p class="hint" role="status">
           @if (count() === 0) {
-            Sin ninguna también puedes empezar: las creas al registrar un movimiento o en Ajustes.
+            {{ t.youCanAlsoStartWithout }}
           } @else {
-            {{ count() === 1 ? '1 elegida.' : count() + ' elegidas.' }} Puedes cambiarlas cuando
-            quieras en Ajustes.
+            {{ t.youCanChangeThemAnytime(count() === 1 ? t.oneChosen : t.chosen(count())) }}
           }
         </p>
         <app-error-message [error]="form.error()" />
-        <app-submit-button label="Empezar" [busy]="form.busy()" [wait]="form.wait()" />
+        <app-submit-button [label]="t.start" [busy]="form.busy()" [wait]="form.wait()" />
       </form>
     }
   `,
@@ -159,6 +228,7 @@ const isSame = (one: Pick<Choice, 'kind' | 'name'>, other: Pick<Choice, 'kind' |
   `,
 })
 export class FirstCategoriesPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   protected readonly active = inject(ActiveWorkspace);
@@ -171,8 +241,13 @@ export class FirstCategoriesPage {
     own: string;
     example: string;
   }[] = [
-    { kind: 'EXPENSE', label: 'Egresos', own: 'Otro egreso', example: 'Ej.: Gym' },
-    { kind: 'INCOME', label: 'Ingresos', own: 'Otro ingreso', example: 'Ej.: Alquiler' },
+    {
+      kind: 'EXPENSE',
+      label: TEXT.expenses,
+      own: TEXT.anotherExpense,
+      example: TEXT.forExampleGym,
+    },
+    { kind: 'INCOME', label: TEXT.income, own: TEXT.anotherIncome, example: TEXT.forExampleRent },
   ];
 
   protected readonly data = resource({
@@ -189,8 +264,8 @@ export class FirstCategoriesPage {
   protected readonly form = apiForm<Record<CategoryKind, string>>({
     initial: { EXPENSE: '', INCOME: '' },
     rules: (path) => {
-      maxLength(path.EXPENSE, 80, { message: 'Usa hasta 80 caracteres.' });
-      maxLength(path.INCOME, 80, { message: 'Usa hasta 80 caracteres.' });
+      maxLength(path.EXPENSE, 80, { message: TEXT.useUpTo80Characters });
+      maxLength(path.INCOME, 80, { message: TEXT.useUpTo80Characters });
     },
     send: () => this.save(),
   });
