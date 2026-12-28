@@ -204,6 +204,22 @@ test('se cambia en Ajustes, se guarda en la cuenta y vuelve a la misma página',
   expect(asked).toEqual(['es en', 'en es']);
 });
 
+test('una cuenta en inglés no recarga sin fin aunque falte el archivo que pone el idioma', async ({
+  page,
+}) => {
+  let opened = 0;
+  await signedIn(page, {
+    'POST /auth/refresh': (route) => {
+      opened++;
+      return ok({ ...TOKENS, user: { ...PERSON, locale: 'en-US' } })(route);
+    },
+  });
+  await page.route('**/theme.js', (route) => route.abort());
+  await page.goto('/summary');
+  await expect(page.getByRole('link', { name: 'Week' }).first()).toBeVisible();
+  expect(opened).toBe(2);
+});
+
 test('si no se pudo guardar, lo dice y sigue en el que estaba', async ({ page }) => {
   await signedIn(page, {
     ...DATA,

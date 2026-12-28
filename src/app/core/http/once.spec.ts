@@ -9,6 +9,22 @@ const offline = new ApiError('sin red', 0, 'NETWORK');
 const isGym = ({ name }: Thing) => name === 'Gym';
 
 describe('crear una sola vez', () => {
+  it('compara con los que había al primer intento, aunque la lista se ponga al día entre medias', async () => {
+    let shown: Thing[] = [{ id: '1', name: 'Otro' }];
+    const arrived = { id: '2', name: 'Gym' };
+    const once = new Once<Thing>(
+      () => shown,
+      () => Promise.resolve([...shown]),
+    );
+    const send = vi.fn<() => Promise<Thing>>().mockRejectedValueOnce(offline);
+    await expect(once.create(send, isGym)).rejects.toBe(offline);
+    shown = [...shown, arrived];
+    await expect(once.create(send, isGym)).resolves.toBe(arrived);
+    // Ya se sabe: el siguiente es otro distinto
+    send.mockResolvedValue({ id: '3', name: 'Gym' });
+    await expect(once.create(send, isGym)).resolves.toMatchObject({ id: '3' });
+  });
+
   const old = { id: '1', name: 'Gym' };
   const saved = { id: '2', name: 'Gym' };
 

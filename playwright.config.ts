@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 const PORT = 4300;
 
-/** La app compilada para producción, en los tres tamaños del diseño. El API se simula en cada prueba. */
+/** La app como se publica, en los tres tamaños del diseño. El API se simula en cada prueba. */
 export default defineConfig({
   testDir: 'e2e',
   testIgnore: 'integration/**',
@@ -26,10 +26,22 @@ export default defineConfig({
       use: { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true },
     },
     { name: 'tablet', use: { viewport: { width: 820, height: 1100 } } },
+    {
+      // Safari, el del iPhone: lo que más cambia entre navegadores es la sesión, los archivos y las versiones nuevas
+      name: 'movil-safari',
+      testMatch: /(access|backup|published|transactions)\.spec\.ts/,
+      use: {
+        browserName: 'webkit',
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      },
+    },
     { name: 'escritorio', use: { viewport: { width: 1280, height: 760 } } },
   ],
   webServer: {
-    command: `npx ng serve --configuration production --port ${PORT}`,
+    // Los archivos que se publican, con sus cabeceras: lo que la CSP bloquee hace fallar las pruebas
+    command: `npx ng build && node tools/serve-dist.mjs ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env['CI'],
   },

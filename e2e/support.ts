@@ -73,6 +73,13 @@ export async function api(page: Page, answers: Record<string, Answer> = {}): Pro
     'GET /reports/commitments': ok({ months: [] }),
     ...answers,
   };
+  await page.addInitScript(() => {
+    const blocked: string[] = [];
+    Object.assign(window, { blocked });
+    document.addEventListener('securitypolicyviolation', (event) => {
+      blocked.push(`${event.effectiveDirective}: ${event.blockedURI}`);
+    });
+  });
   await page.route('**/api/v1/**', (route) => {
     const request = route.request();
     const name = `${request.method()} ${new URL(request.url()).pathname.replace('/api/v1', '')}`;
@@ -102,6 +109,9 @@ export async function expectSound(page: Page): Promise<void> {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' ')}`)).toEqual([]);
+
+  // Nada que la política de seguridad haya tenido que bloquear
+  expect(await page.evaluate(() => (window as { blocked?: string[] }).blocked ?? [])).toEqual([]);
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

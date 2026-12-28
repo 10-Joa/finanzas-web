@@ -143,6 +143,11 @@ describe('Enlaces del correo', () => {
     TestBed.inject(LinkTokens).keepInvitation({ token: 'abc', accept: true });
     TestBed.resetTestingModule();
     expect(TestBed.inject(LinkTokens).invitation()).toEqual({ token: 'abc', accept: true });
+    vi.setSystemTime(Date.now() + 25 * 60 * 60 * 1000);
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(LinkTokens).invitation(), 'caduca en un día').toBeNull();
+    expect(localStorage.getItem('finanzas.invitation')).toBeNull();
+    vi.useRealTimers();
     localStorage.setItem('finanzas.invitation', '{roto');
     TestBed.resetTestingModule();
     expect(TestBed.inject(LinkTokens).invitation()).toBeNull();

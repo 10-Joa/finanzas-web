@@ -161,4 +161,20 @@ describe('Formularios', () => {
     await press();
     expect(send).toHaveBeenCalledTimes(2);
   });
+
+  it('si hay un error de un campo y otro que no está en el formulario, se ven los dos', async () => {
+    send.mockRejectedValue(
+      new ApiError('Revisa los datos', 400, 'VALIDATION_ERROR', null, [
+        { field: 'email', message: 'Correo inválido.' },
+        { field: 'timezone', message: 'Esa zona horaria no existe.' },
+      ]),
+    );
+    await write('ana@correo.com', 'MiClave2026', 'MiClave2026');
+    root.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(errors()).toContain('Correo inválido.');
+    expect(root.querySelector('app-error-message')?.textContent).toContain(
+      'Esa zona horaria no existe.',
+    );
+  });
 });

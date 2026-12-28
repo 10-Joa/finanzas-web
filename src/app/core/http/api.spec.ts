@@ -71,6 +71,41 @@ describe('Cliente del API', () => {
     return result;
   };
 
+  describe('límite de tiempo', () => {
+    it('si no responden, es un fallo de red y se cancela; un archivo tiene más margen', async () => {
+      vi.useFakeTimers();
+      const [saving, backup] = [
+        track(http.post(`${API}/transactions`, {})),
+        track(http.post(`${API}/backups/restore`, {})),
+      ];
+      const [save, load] = ['transactions', 'backups/restore'].map((path) =>
+        backend.expectOne(`${API}/${path}`),
+      );
+      await vi.advanceTimersByTimeAsync(89_000);
+      expect(saving.error).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(saving.error).toMatchObject({ status: 0 });
+      expect(save.cancelled).toBe(true);
+      expect(backup.error).toBeUndefined();
+      load.flush({ id: 'w' });
+      expect(backup.value).toEqual({ id: 'w' });
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(backup.error).toBeUndefined();
+    });
+
+    it('si el servidor está ocupado dice lo que explica, y cuánto esperar', async () => {
+      const result = track(http.post(`${API}/transactions`, {}));
+      backend
+        .expectOne(`${API}/transactions`)
+        .flush(
+          { status: 503, code: 'SERVICE_BUSY', detail: 'Hay mucha gente a la vez.' },
+          { status: 503, statusText: 'Busy', headers: { 'Retry-After': '5' } },
+        );
+      await settle();
+      expect(result.error).toMatchObject({ message: 'Hay mucha gente a la vez.', retryAfter: 5 });
+    });
+  });
+
   describe('cabeceras', () => {
     it('manda el token, el espacio y un X-Request-Id distinto en cada petición', () => {
       openSession();

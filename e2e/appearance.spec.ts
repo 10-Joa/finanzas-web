@@ -21,6 +21,7 @@ const PAIRS: [string, string, number][] = [
     ['ongoing', under, 4.5],
     ['planned', under, 4.5],
     ['primary', under, 3],
+    ['field-border', under, 3],
   ]),
   ['on-primary', 'primary', 4.5],
   ['on-primary', 'primary-strong', 4.5],

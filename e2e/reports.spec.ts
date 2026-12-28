@@ -240,9 +240,62 @@ test.describe('Resumen', () => {
     expect(sent).toEqual([
       {
         ...{ type: 'EXPENSE', note: 'Agua', categoryId: 'food', accountId: 'cash' },
-        ...{ amount: 10.5, date: '2026-12-22', status: 'POSTED' },
+        ...{ amount: 10.5, date: '2026-12-22', status: 'POSTED', version: 0 },
       },
     ]);
+  });
+
+  test('si falla lo de las metas o lo pendiente, los saldos y las cifras se ven igual', async ({
+    page,
+  }) => {
+    let down = true;
+    const failing =
+      (answer: Answer): Answer =>
+      (route) =>
+        down ? problem(500, 'INTERNAL_ERROR', 'Falló')(route) : answer(route);
+    await signedIn(page, {
+      ...DATA,
+      'GET /savings/goals': failing(ok([])),
+      'GET /recurring-rules': failing(ok([])),
+      'GET /reports/by-category': failing(DATA['GET /reports/by-category']),
+    });
+    await page.goto('/summary');
+    await expect(region(page, 'Saldo por cuenta')).toContainText('1,300.00');
+    await expect(region(page, 'Últimos movimientos')).toContainText('Mercado');
+    await expect(page.getByText('Algo falló en el servidor')).toHaveCount(3);
+    await expectSound(page);
+    down = false;
+    await page.getByRole('button', { name: 'Reintentar' }).first().click();
+    await expect(region(page, 'Pendientes')).toContainText('Agua');
+  });
+
+  test('con más pendientes de los que caben en una página salen todos, primero el más atrasado', async ({
+    page,
+  }) => {
+    const old = { ...WATER, id: 'n-0', note: 'Luz de hace meses', date: '2026-08-02' };
+    await signedIn(page, {
+      ...DATA,
+      'GET /transactions': (route) =>
+        query(route).get('status') !== 'PLANNED'
+          ? ok({ items: [] })(route)
+          : query(route).get('cursor') === 'sigue'
+            ? ok({ items: [old] })(route)
+            : ok({ items: [WATER], nextCursor: 'sigue' })(route),
+    });
+    await page.goto('/summary');
+    const rows = region(page, 'Pendientes').getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText('Luz de hace meses');
+  });
+
+  test('si pasa la medianoche con la app abierta, cambia de mes sola', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-01T04:59:00Z'));
+    await signedIn(page, DATA);
+    await page.goto('/summary');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Diciembre 2026');
+    await page.clock.setFixedTime(new Date('2027-01-01T05:01:00Z'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Enero 2027');
   });
 
   test('una transferencia pendiente conserva su destino y también comprueba el saldo', async ({

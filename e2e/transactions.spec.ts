@@ -61,7 +61,7 @@ test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-24T15:00
 async function openForm(page: Page, answers: Record<string, Answer> = {}): Promise<void> {
   await signedIn(page, { ...DATA, ...answers });
   await page.goto('/summary');
-  if (test.info().project.name === 'movil') {
+  if (test.info().project.name.startsWith('movil')) {
     await page.getByRole('link', { name: 'Nuevo movimiento' }).click();
   } else {
     await page.getByRole('button', { name: '+ Nuevo movimiento' }).click();
@@ -69,7 +69,7 @@ async function openForm(page: Page, answers: Record<string, Answer> = {}): Promi
   await expect(amount(page)).toBeFocused();
 }
 async function pickCategory(page: Page, name: string): Promise<void> {
-  if (test.info().project.name === 'movil') {
+  if (test.info().project.name.startsWith('movil')) {
     await page.getByRole('radio', { name, exact: true }).check();
   } else {
     await page.getByLabel('Categoría').selectOption(name);
@@ -123,7 +123,10 @@ test('no deja gastar ni transferir lo que la cuenta no tiene', async ({ page }) 
   });
   await page.goto('/transactions/new');
   await amount(page).fill('20');
-  await page.getByRole('radio', { name: 'Comida', exact: true }).check();
+  const food = page.getByRole('radio', { name: 'Comida', exact: true });
+  // Con el dedo, como en el teléfono. Al salir del monto aparece su aviso y mueve la lista: con ratón, Safari pierde ese clic
+  await (test.info().project.name.startsWith('movil') ? food.tap() : food.check());
+  await expect(food).toBeChecked();
   await save(page).click();
   await expect(amount(page)).toBeFocused();
   await expect(amount(page)).toHaveAccessibleDescription(
@@ -339,7 +342,7 @@ test('cambiar de egreso a ingreso cambia las categorías', async ({ page }) => {
 test.describe('crear la categoría al registrar', () => {
   const start = async (page: Page, name: string) => {
     await amount(page).fill('80');
-    if (test.info().project.name === 'movil') {
+    if (test.info().project.name.startsWith('movil')) {
       await page.getByRole('radio', { name: '+ Crear' }).check();
     } else {
       await page.getByLabel('Categoría', { exact: true }).selectOption('+ Crear categoría…');
@@ -535,7 +538,66 @@ test.describe('lista y edición', () => {
       projectId: 'p-1',
       projectItemId: 'i-1',
       status: 'POSTED',
+      version: 0,
     });
+    await expect(page.getByText('Cambios guardados.')).toBeVisible();
+  });
+
+  test('si otra persona lo cambió mientras tanto, no se borra su cambio', async ({ page }) => {
+    let mine = false;
+    const versions: unknown[] = [];
+    const theirs = { ...NETFLIX, amount: 1000, version: 1 };
+    await signedIn(page, {
+      ...LISTS,
+      'GET /transactions/t-1': ok(theirs),
+      'PUT /transactions/t-1': (route) => {
+        versions.push((route.request().postDataJSON() as { version: number }).version);
+        return mine
+          ? ok(theirs)(route)
+          : problem(
+              409,
+              'TRANSACTION_CHANGED',
+              'El movimiento cambió mientras lo editabas.',
+            )(route);
+      },
+    });
+    await page.goto('/summary');
+    await page.getByRole('button', { name: /^Editar Netflix/ }).click();
+    await page.getByLabel('Nota (opcional)').fill('Mi nota');
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(page.getByText('El movimiento cambió mientras lo editabas.')).toBeVisible();
+    await expectSound(page);
+    await page.getByRole('button', { name: 'Ver cómo quedó' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(amount(page)).toHaveValue('1,000.00');
+    mine = true;
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(page.getByText('Cambios guardados.')).toBeVisible();
+    expect(versions).toEqual([0, 1]);
+  });
+
+  test('si se cortó la red pero el cambio había llegado, al repetirlo no culpa a nadie', async ({
+    page,
+  }) => {
+    let tries = 0;
+    await signedIn(page, {
+      ...LISTS,
+      'GET /transactions/t-1': ok({ ...NETFLIX, note: 'Mi nota', version: 1 }),
+      'PUT /transactions/t-1': (route) =>
+        ++tries === 1
+          ? route.abort()
+          : problem(
+              409,
+              'TRANSACTION_CHANGED',
+              'El movimiento cambió mientras lo editabas.',
+            )(route),
+    });
+    await page.goto('/summary');
+    await page.getByRole('button', { name: /^Editar Netflix/ }).click();
+    await page.getByLabel('Nota (opcional)').fill('Mi nota');
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(page.getByText('No se pudo conectar con el servidor.')).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page.getByText('Cambios guardados.')).toBeVisible();
   });
 

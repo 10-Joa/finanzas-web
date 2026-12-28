@@ -610,13 +610,14 @@ test('registrar un pago: comprueba el saldo, dice cómo queda y reintenta sin du
   expect(keys[1]).toBe(keys[0]);
 });
 
-test('en otra moneda guarda antes el tipo de cambio, y el programado se confirma en vez de repetirse', async ({
+test('en otra moneda el tipo de cambio va con el pago, y el programado se confirma en vez de repetirse', async ({
   page,
 }) => {
   const order: unknown[] = [];
   await signedIn(page, {
     ...DATA,
-    'PUT /exchange-rates': capture(order, ok({})),
+    // Es solo para proponerlo la próxima vez: si falla, el pago ya está bien guardado
+    'PUT /exchange-rates': capture(order, problem(500, 'INTERNAL_ERROR', 'Falló')),
     'POST /projects/house/payments': capture(order, ok(PAID[0], 201)),
   });
   await page.goto('/projects?project=house');
@@ -630,8 +631,8 @@ test('en otra moneda guarda antes el tipo de cambio, y el programado se confirma
   await dialog.getByRole('button', { name: 'Guardar pago' }).click();
   await expect(page.getByText('Pago guardado.')).toBeVisible();
   expect(order).toEqual([
+    { amount: 100, date: '2026-12-24', accountId: 'usd', exchangeRate: 4 },
     { fromCurrency: 'USD', toCurrency: 'PEN', date: '2026-12-24', rate: 4 },
-    { amount: 100, date: '2026-12-24', accountId: 'usd' },
   ]);
 
   // Tras un pago se ven los pagos

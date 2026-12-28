@@ -118,6 +118,20 @@ test('la contraseña nueva: el token no se queda en la dirección', async ({ pag
   await expect(page.getByText('Contraseña guardada')).toBeVisible();
 });
 
+test('restablecerla con la sesión de otra cuenta abierta también cierra esa en el servidor', async ({
+  page,
+}) => {
+  await signedIn(page, { 'POST /auth/reset-password': ok(), 'POST /auth/logout': ok() });
+  await page.goto('/reset-password#token=secreto');
+  await page.getByLabel('Nueva contraseña').fill('OtraClave2026');
+  await page.getByLabel('Repetir contraseña').fill('OtraClave2026');
+  const request = page.waitForRequest('**/auth/logout');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  expect((await request).postDataJSON()).toEqual({ refreshToken: 'r' });
+  await expect(page).toHaveURL('/login');
+  expect(await page.evaluate(() => localStorage.getItem('finanzas.refresh-token'))).toBeNull();
+});
+
 test('un enlace vencido ofrece pedir otro', async ({ page }) => {
   await api(page, {
     'POST /auth/reset-password': problem(404, 'TOKEN_INVALID_OR_EXPIRED', 'No sirve'),
@@ -142,7 +156,8 @@ test('cambiar la contraseña: el foco no sale del diálogo y la sesión sigue', 
   await page.goto('/settings');
   await expect(page.getByRole('region', { name: 'Tu cuenta' })).toContainText(PERSON.email);
   const open = page.getByRole('button', { name: 'Cambiar contraseña' });
-  await open.click();
+  // Con el teclado: Safari no pone el foco en un botón al tocarlo
+  await open.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Cambiar contraseña' });
   const current = dialog.getByLabel('Contraseña actual');
   await expect(current).toBeFocused();
