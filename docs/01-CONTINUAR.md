@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10E3 hecho (español e inglés completos, con selector).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10F0 hecho (correcciones antes de publicar).
 
 ## 1. Qué es y en qué punto está
 
@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 30). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 31). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -33,7 +33,11 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10E1 | Inglés: base, fechas, entrar, menú, Ajustes y espacios | **Hecho** |
 | F10E2 | Inglés: el resto de las páginas | **Hecho** |
 | F10E3 | Inglés: mensajes y correos del backend, y el selector en Ajustes | **Hecho** (necesita el paso 30 del backend) |
-| F10F en adelante | Publicación | **Siguiente** |
+| F10F0 | Correcciones antes de publicar: seguridad, versiones nuevas, edición simultánea, accesibilidad | **Hecho** (necesita el paso 31 del backend) |
+| F10F1 | Prueba piloto en el equipo: web, API y base en Docker, con sus datos y sus puertos | **Siguiente** |
+| F10F2 | Instalarla en el celular (PWA) | Pendiente |
+| F10F3 | Anotar sin conexión | Pendiente |
+| Publicación | Web en Vercel, API en Render y base en Neon | Pendiente |
 
 **Al retomar:**
 
@@ -86,7 +90,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 ## 5. Pendientes y decisiones abiertas
 
 1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
-2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
+2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). En Vercel se consigue con una regla en `vercel.json` que lo lleve a Render, y se añade al publicar. Entonces se decide también si la sesión pasa a una cookie (ADR 0026).
 3. **El nombre «Espacio»:** decidido, se queda por ahora («Space» en inglés). No volver a preguntarlo.
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
 5. **Novedades:** decidido, solo las ve el dueño, las de cada uno de sus espacios (ADR 0019 y 0023).
@@ -95,6 +99,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
+- Las pruebas de navegador usaban el servidor de Angular, no lo que se publica: no podían ver que la política de seguridad dejaría la app sin estilos. Ahora usan `dist` con las cabeceras de `vercel.json`.
+- `timeout({ first })` no sirve en un interceptor: el primer aviso de `HttpClient` es que la petición salió. Ver `timeout.interceptor.ts`.
+- Safari no pone el foco en un botón al tocarlo con el ratón, y pierde un clic si la página se mueve al salir del campo anterior. En las pruebas: `press('Enter')` y `tap()`.
 - Un componente puede llamar como quiera a sus textos (`transferHint`): al buscar lo que falta por traducir no vale una lista de atributos conocidos. Lo vio la prueba que recorre las páginas en inglés, no el control.
 - Los textos de `texts()` se rellenan un instante después de dibujar la página, porque ya no están fijos en la plantilla: una prueba que mira nada más abrir puede ver botones vacíos. `expectSound()` espera al título.
 - Tras tocar un control, un estilo calculado aún puede ser el de antes: en las pruebas, `expect.poll()` y no una lectura suelta.

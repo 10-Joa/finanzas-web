@@ -118,7 +118,7 @@ Ejemplo completo: `features/access/login-page.ts`.
 - **«Pagar» se apaga sin deuda:** en la ficha de la tarjeta y en su página, también con saldo a favor.
 - **Deuda en positivo:** en una tarjeta la persona escribe 850 y se envía `-850`. Solo `account-dialog.ts` cambia el signo.
 - **Corregir el saldo:** al editar se enseña el saldo de hoy, no el inicial. `openingFor()` calcula el saldo inicial con el que la cuenta queda en lo escrito, con los datos del momento de guardar. Si no se toca, no se envía y el servidor conserva el suyo.
-- **Montos en formularios:** `optionalAmount` valida y `amountText` vuelve a mostrar el monto guardado.
+- **Montos en formularios:** `optionalAmount` y `positiveAmount` validan según la moneda (en pesos chilenos no hay céntimos), y `amountText` vuelve a mostrar el monto guardado.
 - **Eliminar:** `delete-account-dialog.ts` ofrece archivar o borrar con los movimientos, y vuelve a contarlos justo antes (ADR 0006).
 - **Tipos de cuenta:** en la lista del formulario, los de la app van por su código y los propios por su id. «+ Crear tipo…» lo crea al guardar y lo deja elegido: si la cuenta falla, no se crea dos veces.
 - **Mismo nombre:** dos cuentas pueden llamarse igual. Donde solo se ve el nombre se usa `accountLabels()`, que añade tipo y moneda a las repetidas (ADR 0007).
@@ -325,3 +325,15 @@ Español e inglés (ADR 0025). Se elige en Ajustes → Apariencia y se guarda en
 - **`npm run lint`** ejecuta `tools/check-texts.mjs`: textos sueltos, claves sin usar y español en la parte inglesa, en toda la web.
 - **`e2e/language.spec.ts` y `e2e/language-pages.spec.ts`** abren las páginas en inglés, con datos y sin ellos, y buscan palabras en español. Una página o un cuadro nuevo entra en su lista. Las frases que se arman por partes se prueban en `src/app/english.spec.ts`.
 - **Siguen en español:** lo que escribe la persona y las categorías que ya creó el servidor: «Proyectos» e «Intereses y comisiones» nacen en el idioma de quien las estrena (“Projects”, “Interest and fees”).
+
+## 22. Publicación y versiones nuevas
+
+Decisiones en el ADR 0026.
+
+- **Cabeceras y caché:** solo en `vercel.json`. `npm run e2e` compila y sirve `dist` con ellas (`tools/serve-dist.mjs`). `expectSound()` falla si la política de seguridad bloqueó algo.
+- **Descargar un trozo al usarlo:** siempre con `NewVersion.load(() => import('…'))`. Si ya no existe, recarga o avisa. Las rutas ya lo tienen.
+- **Hoy:** en una página, `inject(Today).date`, que cambia sola a medianoche. En un diálogo vale `todayIn()` al abrirlo.
+- **Crear algo que mueve dinero:** dentro de `Transactions.creating()`. Tras un corte de red, la página de atrás se pone al día.
+- **`mayHaveArrived(error)`** dice si pudo haberse guardado aunque diera error.
+- **Un aviso que hay que atender** lleva `stays: true` en `Toaster.show()`. Los avisos viven fuera de `app-root`: dentro, un diálogo abierto los ocultaría al lector de pantalla.
+- **Pruebas en Safari:** el proyecto `movil-safari` de Playwright. La primera vez, `npx playwright install webkit`.
