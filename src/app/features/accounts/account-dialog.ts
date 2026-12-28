@@ -34,6 +34,98 @@ import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { DeleteAccountDialog, DeleteAccountData } from './delete-account-dialog';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    enterADayFrom1: 'Escribe un día del 1 al 31.',
+    editAccount: 'Editar cuenta',
+    newAccount: 'Nueva cuenta',
+    nameIt: 'Nombre',
+    eGWallet: 'Ej.: Billetera',
+    type: 'Tipo',
+    createType: '+ Crear tipo…',
+    newTypeName: 'Nombre del nuevo tipo',
+    eGDigitalWalletInvestment: 'Ej.: Billetera digital, Inversión',
+    currency: 'Moneda',
+    limitOptional: 'Límite (opcional)',
+    bankLinkOptional: 'Enlace al banco (opcional)',
+    closingDayOptional: 'Día de corte (opcional)',
+    dueDayOptional: 'Día de pago (opcional)',
+    theseAreTheUsualClosing:
+      'Corte y pago son los de siempre; puedes ajustarlos mes a mes en el estado de cuenta.',
+    yourTransactionsDontChangeAnd:
+      'Tus movimientos no cambian, y no se anota como gasto ni como ingreso. Si gastaste o recibiste ese dinero y quieres verlo en el Resumen, no lo cambies aquí: anótalo en «+ Movimiento».',
+    youAlreadyHaveWithThat: (name: Value) =>
+      `Ya tienes «${name}» de ese tipo y moneda, pero está archivada. Escribe otro nombre arriba, o:`,
+    reactivateIt: 'Reactivarla',
+    deleteItToUseIts: 'Borrarla para usar su nombre',
+    deleteIt: 'Eliminar',
+    cancel: 'Cancelar',
+    save: 'Guardar',
+    createAccount: 'Crear cuenta',
+    enterTheAccountName: 'Escribe el nombre de la cuenta.',
+    useUpTo80Characters: 'Usa hasta 80 caracteres.',
+    enterTheTypeName: 'Escribe el nombre del tipo.',
+    useUpTo40Characters: 'Usa hasta 40 caracteres.',
+    enterHowMuchThereIs: 'Escribe cuánto hay hoy.',
+    currentDebt: 'Deuda actual',
+    currentBalance: 'Saldo actual',
+    openingBalance: 'Saldo inicial',
+    theDebt: 'La deuda',
+    theBalance: 'El saldo',
+    willGoFromTo: (what: Value, balance: Value, written: Value) =>
+      `${what} pasará de ${balance} a ${written}.`,
+    willBe: (what: Value, written: Value) => `${what} será ${written}.`,
+    changesSaved: 'Cambios guardados.',
+    isReady: (name: Value) => `«${name}» está lista.`,
+    isActiveAgainWithIts: (name: Value) => `«${name}» vuelve a estar activa, con sus movimientos.`,
+  },
+  en: {
+    enterADayFrom1: 'Enter a day from 1 to 31.',
+    editAccount: 'Edit account',
+    newAccount: 'New account',
+    nameIt: 'Name',
+    eGWallet: 'e.g., Wallet',
+    type: 'Type',
+    createType: '+ Create type…',
+    newTypeName: 'New type name',
+    eGDigitalWalletInvestment: 'e.g., Digital wallet, Investments',
+    currency: 'Currency',
+    limitOptional: 'Credit limit (optional)',
+    bankLinkOptional: 'Bank website (optional)',
+    closingDayOptional: 'Closing day (optional)',
+    dueDayOptional: 'Due day (optional)',
+    theseAreTheUsualClosing:
+      'These are your usual closing and due days. You can adjust them for any month in the statement.',
+    yourTransactionsDontChangeAnd:
+      'This won’t change your transactions or count as an expense or income. If you spent or received that money and want it in Summary, don’t edit it here: add it with “+ Transaction”.',
+    youAlreadyHaveWithThat: (name: Value) =>
+      `You already have “${name}” with that type and currency, but it’s archived. Enter another name above, or:`,
+    reactivateIt: 'Unarchive it',
+    deleteItToUseIts: 'Delete it to use its name',
+    deleteIt: 'Delete',
+    cancel: 'Cancel',
+    save: 'Save',
+    createAccount: 'Create account',
+    enterTheAccountName: 'Enter an account name.',
+    useUpTo80Characters: 'Use up to 80 characters.',
+    enterTheTypeName: 'Enter a name for the type.',
+    useUpTo40Characters: 'Use up to 40 characters.',
+    enterHowMuchThereIs: 'Enter today’s amount.',
+    currentDebt: 'Amount owed today',
+    currentBalance: 'Current balance',
+    openingBalance: 'Opening balance',
+    theDebt: 'The amount owed',
+    theBalance: 'The balance',
+    willGoFromTo: (what: Value, balance: Value, written: Value) =>
+      `${what} will go from ${balance} to ${written}.`,
+    willBe: (what: Value, written: Value) => `${what} will be ${written}.`,
+    changesSaved: 'Changes saved.',
+    isReady: (name: Value) => `“${name}” is ready.`,
+    isActiveAgainWithIts: (name: Value) => `“${name}” is back, with all its transactions.`,
+  },
+});
 
 const nameKey = (name: string) => name.trim().toLowerCase();
 
@@ -50,7 +142,7 @@ export interface AccountDialogData {
 function dayOfMonth(path: SchemaPath<string>): void {
   validate(path, ({ value }) =>
     value().trim() && !/^([1-9]|[12]\d|3[01])$/.test(value().trim())
-      ? { kind: 'day', message: 'Escribe un día del 1 al 31.' }
+      ? { kind: 'day', message: TEXT.enterADayFrom1 }
       : undefined,
   );
 }
@@ -60,18 +152,18 @@ function dayOfMonth(path: SchemaPath<string>): void {
   selector: 'app-account-dialog',
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
-    <app-dialog-frame [heading]="account ? 'Editar cuenta' : 'Nueva cuenta'" [busy]="busy()">
+    <app-dialog-frame [heading]="account ? t.editAccount : t.newAccount" [busy]="busy()">
       <form class="form" [formRoot]="form.fields">
         <div class="pair">
-          <app-field label="Nombre">
+          <app-field [label]="t.nameIt">
             <input
               appControl
               autocomplete="off"
-              placeholder="Ej.: Billetera"
+              [placeholder]="t.eGWallet"
               [formField]="form.fields.name"
             />
           </app-field>
-          <app-field label="Tipo">
+          <app-field [label]="t.type">
             <select appControl [formField]="form.fields.type">
               @for (type of builtIn; track type) {
                 <option [value]="type">{{ typeLabels[type] }}</option>
@@ -79,20 +171,20 @@ function dayOfMonth(path: SchemaPath<string>): void {
               @for (type of types(); track type.id) {
                 <option [value]="type.id">{{ type.name }}</option>
               }
-              <option [value]="newType">+ Crear tipo…</option>
+              <option [value]="newType">{{ t.createType }}</option>
             </select>
           </app-field>
           @if (form.model().type === newType) {
-            <app-field class="wide" label="Nombre del nuevo tipo">
+            <app-field class="wide" [label]="t.newTypeName">
               <input
                 appControl
                 autocomplete="off"
-                placeholder="Ej.: Billetera digital, Inversión"
+                [placeholder]="t.eGDigitalWalletInvestment"
                 [formField]="form.fields.typeName"
               />
             </app-field>
           }
-          <app-field label="Moneda">
+          <app-field [label]="t.currency">
             <select appControl [formField]="form.fields.currency">
               @for (currency of currencies; track currency.value) {
                 <option [value]="currency.value">{{ currency.label }}</option>
@@ -109,7 +201,7 @@ function dayOfMonth(path: SchemaPath<string>): void {
             />
           </app-field>
           @if (isCard()) {
-            <app-field label="Límite (opcional)">
+            <app-field [label]="t.limitOptional">
               <input
                 appControl
                 inputmode="decimal"
@@ -118,7 +210,7 @@ function dayOfMonth(path: SchemaPath<string>): void {
                 [formField]="form.fields.limit"
               />
             </app-field>
-            <app-field label="Enlace al banco (opcional)">
+            <app-field [label]="t.bankLinkOptional">
               <input
                 appControl
                 type="url"
@@ -128,7 +220,7 @@ function dayOfMonth(path: SchemaPath<string>): void {
                 [formField]="form.fields.paymentUrl"
               />
             </app-field>
-            <app-field label="Día de corte (opcional)">
+            <app-field [label]="t.closingDayOptional">
               <input
                 appControl
                 inputmode="numeric"
@@ -137,7 +229,7 @@ function dayOfMonth(path: SchemaPath<string>): void {
                 [formField]="form.fields.closingDay"
               />
             </app-field>
-            <app-field label="Día de pago (opcional)">
+            <app-field [label]="t.dueDayOptional">
               <input
                 appControl
                 inputmode="numeric"
@@ -150,30 +242,29 @@ function dayOfMonth(path: SchemaPath<string>): void {
         </div>
         @if (isCard()) {
           <p class="hint">
-            Corte y pago son los de siempre; puedes ajustarlos mes a mes en el estado de cuenta.
+            {{ t.theseAreTheUsualClosing }}
           </p>
         }
         @if (correction(); as text) {
           <p class="notice">
-            <strong>{{ text }}</strong> Tus movimientos no cambian, y no se anota como gasto ni como
-            ingreso. Si gastaste o recibiste ese dinero y quieres verlo en el Resumen, no lo cambies
-            aquí: anótalo en «+ Movimiento».
+            <strong>{{ text }}</strong> {{ t.yourTransactionsDontChangeAnd }}
           </p>
         }
         <div role="alert">
           @if (twin(); as archived) {
             <div class="notice">
               <p>
-                Ya tienes «{{ archived.name }}» de ese tipo y moneda, pero está archivada. Escribe
-                otro nombre arriba, o:
+                {{ t.youAlreadyHaveWithThat(archived.name) }}
               </p>
               <div class="choices">
                 @if (!account) {
-                  <button type="button" class="btn" (click)="restore(archived)">Reactivarla</button>
+                  <button type="button" class="btn" (click)="restore(archived)">
+                    {{ t.reactivateIt }}
+                  </button>
                 }
                 @if (active.isOwner()) {
                   <button type="button" class="btn btn-danger" (click)="purge(archived)">
-                    Borrarla para usar su nombre
+                    {{ t.deleteItToUseIts }}
                   </button>
                 }
               </div>
@@ -183,7 +274,9 @@ function dayOfMonth(path: SchemaPath<string>): void {
         <app-error-message [error]="form.error() ?? error()" />
         <div class="actions">
           @if (account) {
-            <button type="button" class="btn btn-danger first" (click)="remove()">Eliminar</button>
+            <button type="button" class="btn btn-danger first" (click)="remove()">
+              {{ t.deleteIt }}
+            </button>
           }
           <button
             type="button"
@@ -191,10 +284,10 @@ function dayOfMonth(path: SchemaPath<string>): void {
             [attr.aria-disabled]="busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="account ? 'Guardar' : 'Crear cuenta'"
+            [label]="account ? t.save : t.createAccount"
             [busy]="busy()"
             [wait]="form.wait()"
           />
@@ -222,6 +315,7 @@ function dayOfMonth(path: SchemaPath<string>): void {
   `,
 })
 export class AccountDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialogs = inject(Dialog);
   private readonly dialog = inject<DialogRef<'delete'>>(DialogRef);
@@ -244,22 +338,22 @@ export class AccountDialog {
   protected readonly form = apiForm({
     initial: this.initial,
     rules: (path) => {
-      required(path.name, { message: 'Escribe el nombre de la cuenta.' });
-      maxLength(path.name, 80, { message: 'Usa hasta 80 caracteres.' });
+      required(path.name, { message: TEXT.enterTheAccountName });
+      maxLength(path.name, 80, { message: TEXT.useUpTo80Characters });
       validate(path.typeName, ({ value, valueOf }) =>
         valueOf(path.type) !== NEW_TYPE
           ? undefined
           : !value().trim()
-            ? { kind: 'required', message: 'Escribe el nombre del tipo.' }
+            ? { kind: 'required', message: TEXT.enterTheTypeName }
             : value().trim().length > 40
-              ? { kind: 'maxLength', message: 'Usa hasta 40 caracteres.' }
+              ? { kind: 'maxLength', message: TEXT.useUpTo40Characters }
               : undefined,
       );
       optionalAmount(path.balance, this.initial.balance);
       // Vacío no es cero: al editar dejaría la cuenta sin dinero
       validate(path.balance, ({ value }) =>
         this.account && !value().trim()
-          ? { kind: 'required', message: 'Escribe cuánto hay hoy.' }
+          ? { kind: 'required', message: TEXT.enterHowMuchThereIs }
           : undefined,
       );
       optionalAmount(path.limit);
@@ -281,7 +375,7 @@ export class AccountDialog {
   );
   /** Al crear es con cuánto empieza; al editar, cuánto hay hoy. */
   protected readonly balanceLabel = computed(() =>
-    this.isCard() ? 'Deuda actual' : this.account ? 'Saldo actual' : 'Saldo inicial',
+    this.isCard() ? TEXT.currentDebt : this.account ? TEXT.currentBalance : TEXT.openingBalance,
   );
   /** Lo escrito, con el signo del servidor: una deuda es un saldo negativo. */
   private readonly written = computed(() => {
@@ -297,11 +391,11 @@ export class AccountDialog {
     const { currency } = this.form.model();
     const says = (balance: number) =>
       formatMoney(balance && this.isCard() ? -balance : balance, currency);
-    const what = this.isCard() ? 'La deuda' : 'El saldo';
+    const what = this.isCard() ? TEXT.theDebt : TEXT.theBalance;
     // Si pasa a ser tarjeta, o deja de serlo, lo de antes se leería con el signo cambiado
     return this.sameKind()
-      ? `${what} pasará de ${says(this.account.balance)} a ${says(written)}.`
-      : `${what} será ${says(written)}.`;
+      ? TEXT.willGoFromTo(what, says(this.account.balance), says(written))
+      : TEXT.willBe(what, says(written));
   });
 
   private read(account: AccountRow | undefined) {
@@ -415,7 +509,7 @@ export class AccountDialog {
       this.archivedTwin.set(twin);
       return;
     }
-    this.toaster.show(this.account ? 'Cambios guardados.' : `«${body.name}» está lista.`);
+    this.toaster.show(this.account ? TEXT.changesSaved : TEXT.isReady(body.name));
     this.dialog.close();
   }
 
@@ -440,7 +534,7 @@ export class AccountDialog {
     this.error.set(null);
     try {
       await firstValueFrom(this.api.invoke(restoreAccount, { accountId: archived.id }));
-      this.toaster.show(`«${archived.name}» vuelve a estar activa, con sus movimientos.`);
+      this.toaster.show(TEXT.isActiveAgainWithIts(archived.name));
       this.dialog.close();
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;

@@ -25,6 +25,78 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { costOf, costParts, itemsOf, paymentsOf } from './project';
 import { askToRemoveItem } from './remove-item';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    editTask: 'Editar trabajo',
+    addTask: 'Agregar trabajo',
+    task: 'Trabajo',
+    eGPainting: 'Ej.: Pintura',
+    budget: 'Presupuesto (',
+    optional: ') (opcional)',
+    areaOptional: 'Área (opcional)',
+    noArea: 'Sin área',
+    createArea: '+ Crear área…',
+    newAreaName: 'Nombre de la nueva área',
+    eGKitchen: 'Ej.: Cocina',
+    startsOptional: 'Empieza (opcional)',
+    endsOptional: 'Termina (opcional)',
+    deleteIt: 'Eliminar',
+    cancel: 'Cancelar',
+    saveChanges: 'Guardar cambios',
+    add: 'Agregar',
+    enterWhatTheTaskIs: 'Escribe qué trabajo es.',
+    enterTheAreaName: 'Escribe el nombre del área.',
+    itCantEndBeforeIt: 'No puede terminar antes de empezar.',
+    useUpTo120Characters: 'Usa hasta 120 caracteres.',
+    thisTaskAlreadyHasIn: (own: Value) =>
+      `Este trabajo ya tiene ${own} en pagos, más que ese monto. Puedes guardarlo igual.`,
+    withThisTaskYoudHave: (total: Value, total2: Value) =>
+      `Con este trabajo te quedarían ${total} libres de los ${total2} del proyecto.`,
+    youHaveFree: (free: Value) => `Te quedan ${free} libres.`,
+    withThisTaskTheProject: (total: Value, total2: Value, total3: Value) =>
+      `Con este trabajo el proyecto costaría ${total}: ${total2} más que su presupuesto de ${total3}.`,
+    youCanSaveItAnyway: 'Puedes guardarlo igual.',
+    changesSaved: 'Cambios guardados.',
+    taskAdded: 'Trabajo agregado.',
+    taskDeleted: 'Trabajo eliminado.',
+  },
+  en: {
+    editTask: 'Edit task',
+    addTask: 'Add task',
+    task: 'Task',
+    eGPainting: 'e.g., Painting',
+    budget: 'Budget (',
+    optional: ') (optional)',
+    areaOptional: 'Area (optional)',
+    noArea: 'No area',
+    createArea: '+ Create area…',
+    newAreaName: 'New area name',
+    eGKitchen: 'e.g., Kitchen',
+    startsOptional: 'Starts (optional)',
+    endsOptional: 'Ends (optional)',
+    deleteIt: 'Delete',
+    cancel: 'Cancel',
+    saveChanges: 'Save changes',
+    add: 'Add',
+    enterWhatTheTaskIs: 'Enter a name for the task.',
+    enterTheAreaName: 'Enter an area name.',
+    itCantEndBeforeIt: 'It can’t end before it starts.',
+    useUpTo120Characters: 'Use up to 120 characters.',
+    thisTaskAlreadyHasIn: (own: Value) =>
+      `This task already has ${own} in payments, which is more than that amount. You can still save it.`,
+    withThisTaskYoudHave: (total: Value, total2: Value) =>
+      `With this task, you’d have ${total} left of the project’s ${total2}.`,
+    youHaveFree: (free: Value) => `You have ${free} left.`,
+    withThisTaskTheProject: (total: Value, total2: Value, total3: Value) =>
+      `With this task, the project would cost ${total}, ${total2} over its ${total3} budget.`,
+    youCanSaveItAnyway: 'You can still save it.',
+    changesSaved: 'Changes saved.',
+    taskAdded: 'Task added.',
+    taskDeleted: 'Task deleted.',
+  },
+});
 
 export interface ItemDialogData {
   summary: ProjectSummary;
@@ -42,18 +114,18 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
   selector: 'app-item-dialog',
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
-    <app-dialog-frame [heading]="item ? 'Editar trabajo' : 'Agregar trabajo'" [busy]="form.busy()">
+    <app-dialog-frame [heading]="item ? t.editTask : t.addTask" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
-        <app-field label="Trabajo">
+        <app-field [label]="t.task">
           <input
             appControl
             autocomplete="off"
-            placeholder="Ej.: Pintura"
+            [placeholder]="t.eGPainting"
             [formField]="form.fields.name"
           />
         </app-field>
         <div class="pair">
-          <app-field [label]="'Presupuesto (' + base + ') (opcional)'">
+          <app-field [label]="t.budget + base + t.optional">
             <input
               appControl
               inputmode="decimal"
@@ -62,29 +134,29 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
               [formField]="form.fields.budgetAmount"
             />
           </app-field>
-          <app-field label="Área (opcional)">
+          <app-field [label]="t.areaOptional">
             <select appControl [formField]="form.fields.areaId">
-              <option value="">Sin área</option>
+              <option value="">{{ t.noArea }}</option>
               @for (area of areas(); track area.id) {
                 <option [value]="area.id">{{ area.name }}</option>
               }
-              <option [value]="newArea">+ Crear área…</option>
+              <option [value]="newArea">{{ t.createArea }}</option>
             </select>
           </app-field>
           @if (creating()) {
-            <app-field label="Nombre de la nueva área">
+            <app-field [label]="t.newAreaName">
               <input
                 appControl
                 autocomplete="off"
-                placeholder="Ej.: Cocina"
+                [placeholder]="t.eGKitchen"
                 [formField]="form.fields.areaName"
               />
             </app-field>
           }
-          <app-field label="Empieza (opcional)">
+          <app-field [label]="t.startsOptional">
             <input appControl type="date" [formField]="form.fields.startDate" />
           </app-field>
-          <app-field label="Termina (opcional)">
+          <app-field [label]="t.endsOptional">
             <input appControl type="date" [formField]="form.fields.endDate" />
           </app-field>
         </div>
@@ -100,7 +172,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
               [attr.aria-disabled]="form.busy() || null"
               (click)="remove(item)"
             >
-              Eliminar
+              {{ t.deleteIt }}
             </button>
           }
           <button
@@ -109,10 +181,10 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="item ? 'Guardar cambios' : 'Agregar'"
+            [label]="item ? t.saveChanges : t.add"
             [busy]="form.busy()"
             [wait]="form.wait()"
           />
@@ -130,6 +202,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
   `,
 })
 export class ItemDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialogs = inject(Dialog);
   private readonly toaster = inject(Toaster);
@@ -157,20 +230,20 @@ export class ItemDialog {
       endDate: this.item?.endDate ?? '',
     },
     rules: (path) => {
-      required(path.name, { message: 'Escribe qué trabajo es.' });
+      required(path.name, { message: TEXT.enterWhatTheTaskIs });
       optionalAmount(path.budgetAmount);
       validate(path.areaName, ({ value }) =>
         this.creating() && !value().trim()
-          ? { kind: 'required', message: 'Escribe el nombre del área.' }
+          ? { kind: 'required', message: TEXT.enterTheAreaName }
           : undefined,
       );
       validate(path.endDate, ({ value, valueOf }) =>
         value() && value() < valueOf(path.startDate)
-          ? { kind: 'before', message: 'No puede terminar antes de empezar.' }
+          ? { kind: 'before', message: TEXT.itCantEndBeforeIt }
           : undefined,
       );
       for (const field of [path.name, path.areaName]) {
-        maxLength(field, 120, { message: 'Usa hasta 120 caracteres.' });
+        maxLength(field, 120, { message: TEXT.useUpTo120Characters });
       }
     },
     send: () => this.save(),
@@ -190,7 +263,7 @@ export class ItemDialog {
     if (amount < own) {
       return {
         over: true,
-        says: `Este trabajo ya tiene ${money(own)} en pagos, más que ese monto. Puedes guardarlo igual.`,
+        says: TEXT.thisTaskAlreadyHasIn(money(own)),
       };
     }
     const cost = costOf(summary, { itemId: this.item?.id, amount });
@@ -198,17 +271,17 @@ export class ItemDialog {
     if (!over) {
       return {
         over,
-        says: `Con este trabajo te quedarían ${money(total - cost.total)} libres de los ${money(total)} del proyecto.`,
+        says: TEXT.withThisTaskYoudHave(money(total - cost.total), money(total)),
       };
     }
     const free = total - costOf(summary).total;
     return {
       over,
       says: [
-        !this.item && free > 0 && `Te quedan ${money(free)} libres.`,
-        `Con este trabajo el proyecto costaría ${money(cost.total)}: ${money(cost.total - total)} más que su presupuesto de ${money(total)}.`,
+        !this.item && free > 0 && TEXT.youHaveFree(money(free)),
+        TEXT.withThisTaskTheProject(money(cost.total), money(cost.total - total), money(total)),
         costParts(cost, money),
-        'Puedes guardarlo igual.',
+        TEXT.youCanSaveItAnyway,
       ]
         .filter(Boolean)
         .join(' '),
@@ -240,7 +313,7 @@ export class ItemDialog {
         (one) => same(one.name, body.name) && one.areaId === body.areaId,
       );
     }
-    this.toaster.show(item ? 'Cambios guardados.' : 'Trabajo agregado.');
+    this.toaster.show(item ? TEXT.changesSaved : TEXT.taskAdded);
     this.transactions.notify();
     this.dialog.close();
   }
@@ -264,7 +337,7 @@ export class ItemDialog {
     askToRemoveItem(this.dialogs, name, async () => {
       const { projectId } = this;
       await firstValueFrom(this.api.invoke(deleteItem, { projectId, itemId: id }));
-      this.toaster.show('Trabajo eliminado.');
+      this.toaster.show(TEXT.taskDeleted);
       this.transactions.notify();
       this.dialog.close();
     });

@@ -44,23 +44,22 @@ const TEXT = texts({
     inviteTo: 'Invite to ',
     invitationLink: 'Invitation link',
     copyItNowForSecurity:
-      'Copy it now: for security it won’t be shown again. It expires in 7 days.',
+      'Copy it now: for security, you won’t be able to see it again. It expires in 7 days.',
     done: 'Done',
     openWhatsapp: 'Open WhatsApp',
     copyLink: 'Copy link',
-    personsEmail: 'Person’s email',
+    personsEmail: 'Their email',
     role: 'Role',
     viewer: 'Viewer',
     chooseHowToSendIt:
-      'Choose how to send it: by email, by WhatsApp (it opens with the message ready) or by copying the link. If they don’t have an account yet, they create one and enter this space. They’ll only see this space, never your other ones.',
+      'Send it by email, by WhatsApp (with the message ready to go) or by copying the link. If they don’t have an account, they can create one and join this space. They’ll only see this space, never your others.',
     cancel: 'Cancel',
     sendByWhatsapp: 'Send by WhatsApp',
     sendByEmail: 'Send by email',
-    enterThePersonsEmail: 'Enter the person’s email.',
+    enterThePersonsEmail: 'Enter their email.',
     thatEmailDoesntLookValid: 'That email doesn’t look valid.',
     linkCopied: 'Link copied.',
-    imInvitingYouToOn: (name: Value, url: Value) =>
-      `I’m inviting you to “${name}” on Finanzas. Join with this link: ${url}`,
+    imInvitingYouToOn: (name: Value, url: Value) => `Join me in “${name}” on Finanzas: ${url}`,
     invitationSentTo: (address: Value) => `Invitation sent to ${address}.`,
     theInvitationForIsReady: (address: Value) =>
       `The invitation for ${address} is ready, but we couldn’t send the email. Share the link.`,

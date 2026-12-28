@@ -35,10 +35,10 @@ const TEXT = texts({
       `“${name}” will be deleted for everyone on ${day}, because its owner ${reason}.`,
     deletedIt: 'deleted it',
     deletedTheirAccount: 'deleted their account',
-    itWontBeDeletedIf: 'It won’t be deleted if the person they invited agrees to keep it.',
-    ifYouNeedItsTransactions: 'If you need its transactions, download them first.',
+    itWontBeDeletedIf: 'It won’t be deleted if the person they invited agrees to take it over.',
+    ifYouNeedItsTransactions: 'If you need the transactions, download them first.',
     goToReports: 'Go to Reports',
-    staysNothingWasDeleted: (name: Value) => `“${name}” stays. Nothing was deleted.`,
+    staysNothingWasDeleted: (name: Value) => `“${name}” is staying. Nothing was deleted.`,
   },
 });
 

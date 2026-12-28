@@ -40,11 +40,11 @@ const TEXT = texts({
     planned: 'Planned',
     inProgress: 'In progress',
     done: 'Done',
-    cancelled: 'Cancelled',
+    cancelled: 'Canceled',
     active: 'Active',
     paused: 'Paused',
     achieved: 'Achieved',
-    goalCancelled: 'Cancelled',
+    goalCancelled: 'Canceled',
   },
 });
 

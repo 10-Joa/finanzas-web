@@ -23,11 +23,60 @@ import { shortMessage, shortOf, suggestedRate } from './entry';
 import { rememberRate } from './remember-rate';
 import { SETTLED, SettleTarget } from './settle';
 import { Transactions } from './transactions';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    dayYouPaidIt: 'Día en que lo pagaste',
+    dayYouReceivedIt: 'Día en que lo recibiste',
+    dayYouDidIt: 'Día en que lo hiciste',
+    plannedFor: (title: Value, planned: Value, detail: Value) =>
+      `${title} · previsto para el ${planned} · ${detail}`,
+    amount: 'Monto (',
+    account: 'Cuenta',
+    exchangeRate: 'Tipo de cambio: ',
+    per1: ' por 1 ',
+    itsRecordedOnTheDay: (planned: Value) =>
+      `Se anota con el día que pongas, y el del ${planned} ya no volverá a salir. Los demás meses siguen igual.`,
+    viewMyRecurringItems: 'Ver mis fijos',
+    editOrDelete: 'Editar o eliminar',
+    cancel: 'Cancelar',
+    markAs: (part: Value) => `Marcar como ${part}`,
+    chooseTheDate: 'Elige la fecha.',
+    thatDayHasntComeYet: 'Ese día aún no llega.',
+    enterTheExchangeRateLike: 'Escribe el tipo de cambio, como 3.74.',
+    markedAs: (part: Value) => `Marcado como ${part}.`,
+    thatRecurringItemWasAlready: 'Ese fijo ya estaba anotado, o cambió. Mira la lista.',
+  },
+  en: {
+    dayYouPaidIt: 'Date paid',
+    dayYouReceivedIt: 'Date received',
+    dayYouDidIt: 'Date completed',
+    plannedFor: (title: Value, planned: Value, detail: Value) =>
+      `${title} · scheduled for ${planned} · ${detail}`,
+    amount: 'Amount (',
+    account: 'Account',
+    exchangeRate: 'Exchange rate: ',
+    per1: ' per 1 ',
+    itsRecordedOnTheDay: (planned: Value) =>
+      `It’ll be added on the date you enter, and the one due ${planned} won’t show up again. Other months stay the same.`,
+    viewMyRecurringItems: 'View my recurring transactions',
+    editOrDelete: 'Edit or delete',
+    cancel: 'Cancel',
+    markAs: (part: Value) => `Mark as ${part}`,
+    chooseTheDate: 'Choose a date.',
+    thatDayHasntComeYet: 'That date is in the future.',
+    enterTheExchangeRateLike: 'Enter an exchange rate, like 3.74.',
+    markedAs: (part: Value) => `Marked as ${part}.`,
+    thatRecurringItemWasAlready:
+      'That recurring transaction was already added or has changed. Check the list.',
+  },
+});
 
 const WHEN: Record<TxType, string> = {
-  EXPENSE: 'Día en que lo pagaste',
-  INCOME: 'Día en que lo recibiste',
-  TRANSFER: 'Día en que lo hiciste',
+  EXPENSE: TEXT.dayYouPaidIt,
+  INCOME: TEXT.dayYouReceivedIt,
+  TRANSFER: TEXT.dayYouDidIt,
 };
 
 /** Lo previsto ya viene escrito; se cambia lo que haya sido distinto: el día por un feriado, el monto o la cuenta. */
@@ -46,13 +95,13 @@ const WHEN: Record<TxType, string> = {
   template: `
     <app-dialog-frame [heading]="heading" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
-        <p class="hint">{{ row.title }} · previsto para el {{ planned }} · {{ row.detail }}</p>
+        <p class="hint">{{ t.plannedFor(row.title, planned, row.detail) }}</p>
         <div class="pair">
           <app-field [label]="when">
             <input appControl type="date" [formField]="form.fields.date" />
           </app-field>
           @if (!transfer) {
-            <app-field [label]="'Monto (' + currency() + ')'">
+            <app-field [label]="t.amount + currency() + ')'">
               <input
                 appControl
                 inputmode="decimal"
@@ -61,7 +110,7 @@ const WHEN: Record<TxType, string> = {
                 [formField]="form.fields.amount"
               />
             </app-field>
-            <app-field label="Cuenta">
+            <app-field [label]="t.account">
               <select appControl [formField]="form.fields.accountId">
                 @for (account of accounts; track account.id) {
                   <option [value]="account.id">{{ target.catalog.names.get(account.id) }}</option>
@@ -69,7 +118,7 @@ const WHEN: Record<TxType, string> = {
               </select>
             </app-field>
             @if (asksRate()) {
-              <app-field [label]="'Tipo de cambio: ' + base + ' por 1 ' + currency()">
+              <app-field [label]="t.exchangeRate + base + t.per1 + currency()">
                 <input
                   appControl
                   inputmode="decimal"
@@ -83,8 +132,7 @@ const WHEN: Record<TxType, string> = {
         </div>
         @if (target.rule) {
           <p class="notice">
-            Se anota con el día que pongas, y el del {{ planned }} ya no volverá a salir. Los demás
-            meses siguen igual.
+            {{ t.itsRecordedOnTheDay(planned) }}
           </p>
         }
         <!-- En una transferencia no se ve el monto: el aviso de saldo va aquí -->
@@ -92,9 +140,9 @@ const WHEN: Record<TxType, string> = {
         <app-error-message [error]="form.error()" />
         <div class="actions">
           @if (target.rule) {
-            <a class="link" routerLink="/recurring">Ver mis fijos</a>
+            <a class="link" routerLink="/recurring">{{ t.viewMyRecurringItems }}</a>
           } @else {
-            <button type="button" class="link" (click)="edit()">Editar o eliminar</button>
+            <button type="button" class="link" (click)="edit()">{{ t.editOrDelete }}</button>
           }
           <button
             type="button"
@@ -102,7 +150,7 @@ const WHEN: Record<TxType, string> = {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button [label]="heading" [busy]="form.busy()" [wait]="form.wait()" />
         </div>
@@ -125,6 +173,7 @@ const WHEN: Record<TxType, string> = {
   `,
 })
 export class SettleDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -136,7 +185,7 @@ export class SettleDialog {
   protected readonly base = this.workspace?.baseCurrency ?? '';
   private readonly today = todayIn(this.workspace?.timezone ?? 'UTC');
   protected readonly transfer = this.original.type === 'TRANSFER';
-  protected readonly heading = `Marcar como ${SETTLED[this.original.type]}`;
+  protected readonly heading = TEXT.markAs(SETTLED[this.original.type]);
   protected readonly when = WHEN[this.original.type];
   protected readonly planned = formatDate(this.original.date);
   protected readonly row = describe(this.original, this.target.catalog, this.base);
@@ -152,9 +201,9 @@ export class SettleDialog {
       exchangeRate: '',
     },
     rules: (path) => {
-      required(path.date, { message: 'Elige la fecha.' });
+      required(path.date, { message: TEXT.chooseTheDate });
       validate(path.date, ({ value }) =>
-        value() > this.today ? { kind: 'future', message: 'Ese día aún no llega.' } : undefined,
+        value() > this.today ? { kind: 'future', message: TEXT.thatDayHasntComeYet } : undefined,
       );
       positiveAmount(path.amount);
       validate(path.amount, () => {
@@ -163,7 +212,7 @@ export class SettleDialog {
       });
       validate(path.exchangeRate, ({ value }) =>
         this.asksRate() && parseRate(value()) === null
-          ? { kind: 'rate', message: 'Escribe el tipo de cambio, como 3.74.' }
+          ? { kind: 'rate', message: TEXT.enterTheExchangeRateLike }
           : undefined,
       );
     },
@@ -211,7 +260,7 @@ export class SettleDialog {
     const amount = parseAmount(typed.amount) ?? 0;
     const exchangeRate = this.asksRate() ? (parseRate(typed.exchangeRate) ?? undefined) : undefined;
     const { rule } = this.target;
-    let message = `Marcado como ${SETTLED[this.original.type]}.`;
+    let message = TEXT.markedAs(SETTLED[this.original.type]);
     if (rule) {
       const body = { dueDate: this.original.date, date, amount, accountId, exchangeRate };
       try {
@@ -221,7 +270,7 @@ export class SettleDialog {
         if (!(error instanceof ApiError) || error.code !== 'OCCURRENCE_NOT_PENDING') {
           throw error;
         }
-        message = 'Ese fijo ya estaba anotado, o cambió. Mira la lista.';
+        message = TEXT.thatRecurringItemWasAlready;
       }
     } else {
       // Reemplaza el movimiento entero: lo que no se envía se pierde

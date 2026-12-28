@@ -15,12 +15,12 @@ const TEXT = texts({
   en: {
     accounts: ['account', 'accounts'],
     transactions: ['transaction', 'transactions'],
-    installmentPlans: ['installment purchase', 'installment purchases'],
-    recurringRules: ['recurring item', 'recurring items'],
+    installmentPlans: ['installment plan', 'installment plans'],
+    recurringRules: ['recurring transaction', 'recurring transactions'],
     goals: ['goal', 'goals'],
     projects: ['project', 'projects'],
     copy: 'copy',
-    nothingRecordedYet: 'nothing recorded yet',
+    nothingRecordedYet: 'nothing added yet',
   },
 });
 

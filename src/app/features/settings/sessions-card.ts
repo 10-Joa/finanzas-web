@@ -23,15 +23,15 @@ const TEXT = texts({
     youSignedOutOfThe: 'Cerraste las demás sesiones.',
   },
   en: {
-    openSessions: 'Open sessions',
+    openSessions: 'Active sessions',
     ifYouDontRecognizeOne: 'If you don’t recognize one, sign it out and change your password.',
     lastUsed: (lastUsed: Value) => `Last used: ${lastUsed}`,
     thisSession: 'This session',
     signOutOf: 'Sign out of ',
     signOut: 'Sign out',
-    signOutOfTheOthers: 'Sign out of the others',
+    signOutOfTheOthers: 'Sign out of all others',
     signedOut: 'Signed out.',
-    youSignedOutOfThe: 'You signed out of the other sessions.',
+    youSignedOutOfThe: 'You signed out of all other sessions.',
   },
 });
 

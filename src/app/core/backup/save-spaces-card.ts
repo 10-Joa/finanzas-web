@@ -26,7 +26,7 @@ const TEXT = texts({
   },
   en: {
     oneFilePerSpaceWith:
-      'One file per space with everything in it: accounts, transactions, installments, recurring items, goals with their photos, projects, budgets and categories. You can use it to load the space again.',
+      'One file per space with everything in it: accounts, transactions, installments, recurring transactions, goals and their photos, projects, budgets and categories. Use it to restore the space later.',
     itDoesntIncludeMembersOr:
       'It doesn’t include members or the change history. Keep it somewhere safe: anyone with the file can see your data.',
     downloading: 'Downloading…',

@@ -1,16 +1,55 @@
 import { Account, Category, ImportPreview } from '../../shared/api/models';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    all: 'Todas',
+    ready: 'Listas',
+    repeated: 'Repetidas',
+    withErrors: 'Con error',
+    noNote: 'Sin nota',
+    cash: 'Efectivo',
+    expense: 'Egreso',
+    food: 'Comida',
+    expenseExample: 'Ejemplo de gasto',
+    income: 'Ingreso',
+    salary: 'Sueldo',
+    incomeExample: 'Ejemplo de ingreso',
+    columns: 'fecha,tipo,monto,cuenta,categoría,nota',
+    fileName: 'ejemplo-movimientos.csv',
+  },
+  en: {
+    all: 'All',
+    ready: 'Ready',
+    repeated: 'Duplicates',
+    withErrors: 'Errors',
+    noNote: 'No note',
+    cash: 'Cash',
+    expense: 'Expense',
+    food: 'Food',
+    expenseExample: 'Expense example',
+    income: 'Income',
+    salary: 'Salary',
+    incomeExample: 'Income example',
+    columns: 'date,type,amount,account,category,note',
+    fileName: 'transactions-example.csv',
+  },
+});
 
 /** Lo que admite el servidor. */
 export const MAX_BYTES = 10 * 1024 * 1024;
 
 /** Qué filas se ven. `id` es el estado que da el servidor. */
 export const FILTERS = [
-  { id: '', label: 'Todas' },
-  { id: 'OK', label: 'Listas' },
-  { id: 'DUPLICATE', label: 'Repetidas' },
-  { id: 'ERROR', label: 'Con error' },
+  { id: '', label: TEXT.all },
+  { id: 'OK', label: TEXT.ready },
+  { id: 'DUPLICATE', label: TEXT.repeated },
+  { id: 'ERROR', label: TEXT.withErrors },
 ] as const;
 export type Filter = (typeof FILTERS)[number]['id'];
+
+/** Cómo se llama el ejemplo al descargarlo. */
+export const TEMPLATE_NAME = TEXT.fileName;
 
 export interface PreviewRow {
   index: number;
@@ -30,7 +69,7 @@ export function previewRows({ rows }: ImportPreview): PreviewRow[] {
     const [note, category] = [text('note'), text('category')];
     return {
       ...{ index, status, error },
-      title: note || category || text('type') || 'Sin nota',
+      title: note || category || text('type') || TEXT.noNote,
       detail: [text('date'), text('type'), accounts, note ? category : '']
         .filter(Boolean)
         .join(' · '),
@@ -41,19 +80,19 @@ export function previewRows({ rows }: ImportPreview): PreviewRow[] {
 
 const quoted = (text: string) => (/[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
 
-/** Un ejemplo para llenar, con una cuenta y categorías que ya existen: descargado y subido tal cual, se entiende. */
+/** Un ejemplo para llenar, en el idioma de la app (el servidor entiende los dos), con una cuenta y categorías que ya existen: descargado y subido tal cual, se entiende. */
 export function templateCsv(
   accounts: readonly Account[],
   categories: readonly Category[],
   today: string,
 ): string {
-  const account = accounts.find(({ archived }) => !archived)?.name ?? 'Efectivo';
+  const account = accounts.find(({ archived }) => !archived)?.name ?? TEXT.cash;
   const named = (kind: Category['kind'], other: string) =>
     categories.find((one) => one.kind === kind && !one.archived && !one.parentId)?.name ?? other;
   return [
-    ['fecha', 'tipo', 'monto', 'cuenta', 'categoría', 'nota'],
-    [today, 'Egreso', '35.50', account, named('EXPENSE', 'Comida'), 'Ejemplo de gasto'],
-    [today, 'Ingreso', '1500.00', account, named('INCOME', 'Sueldo'), 'Ejemplo de ingreso'],
+    TEXT.columns.split(','),
+    [today, TEXT.expense, '35.50', account, named('EXPENSE', TEXT.food), TEXT.expenseExample],
+    [today, TEXT.income, '1500.00', account, named('INCOME', TEXT.salary), TEXT.incomeExample],
   ]
     .map((row) => `${row.map(quoted).join(',')}\r\n`)
     .join('');

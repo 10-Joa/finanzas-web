@@ -23,7 +23,7 @@ const TEXT = texts({
   en: {
     leaveSpace: (name: Value) => `Leave “${name}”`,
     youllStopSeeingItAnd:
-      'You’ll stop seeing it, and someone will have to invite you again to come back. What you recorded stays in the space.',
+      'You’ll lose access, and someone will need to invite you again if you want to come back. Everything you added stays in the space.',
     yourPassword: 'Your password',
     cancel: 'Cancel',
     leave: 'Leave',

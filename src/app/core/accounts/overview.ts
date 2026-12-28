@@ -1,4 +1,18 @@
 import { Account, AccountBalance } from '../../shared/api/models';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    quoted: (account: Value) => `«${account}»`,
+    theTotalDoesntIncludeThe: (names: Value, currencies: Value, base: Value) =>
+      `El total no incluye ${names}: falta el tipo de cambio de ${currencies} a ${base}.`,
+  },
+  en: {
+    quoted: (account: Value) => `“${account}”`,
+    theTotalDoesntIncludeThe: (names: Value, currencies: Value, base: Value) =>
+      `The total doesn’t include ${names} because there’s no exchange rate from ${currencies} to ${base}.`,
+  },
+});
 
 export interface AccountRow extends Account {
   balance: number;
@@ -25,9 +39,9 @@ export function missingRates(
   base: string,
   nameOf: (account: Account) => string,
 ): string {
-  const names = excluded.map((account) => `«${nameOf(account)}»`).join(', ');
+  const names = excluded.map((account) => TEXT.quoted(nameOf(account))).join(', ');
   const currencies = [...new Set(excluded.map(({ currency }) => currency))].join(', ');
-  return `El total no incluye ${names}: falta el tipo de cambio de ${currencies} a ${base}.`;
+  return TEXT.theTotalDoesntIncludeThe(names, currencies, base);
 }
 
 /** El saldo inicial con el que una cuenta pasa a tener `target`, sin tocar sus movimientos. En céntimos. */

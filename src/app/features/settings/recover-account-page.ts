@@ -31,16 +31,16 @@ const TEXT = texts({
   en: {
     yourAccountWillBeDeleted: 'Your account will be deleted on ',
     untilThatDayYouCan:
-      'Until that day you can recover it and everything will be as you left it. After that there will be no way to do it.',
+      'Until then, you can recover it and pick up right where you left off. After that, there’s no way to get it back.',
     oneMoment: 'One moment…',
     recoverMyAccount: 'Recover my account',
     signingOut: 'Signing out…',
     signOut: 'Sign out',
     thePersonYouWereHanding: (name: Value, day: Value) =>
-      `The person you were handing “${name}” to declined it, left the space or is also deleting their account. If you don’t choose someone else, it will be deleted for everyone on ${day}.`,
+      `The person you chose for “${name}” declined, left the space or is also deleting their account. If you don’t choose someone else, it will be deleted for everyone on ${day}.`,
     youInvitedSomeoneToTake: (name: Value, day: Value) =>
       `You invited someone to take over “${name}” and they haven’t accepted yet. If they don’t before ${day}, it will be deleted.`,
-    youRecoveredYourAccountEverything: 'You recovered your account. Everything is as you left it.',
+    youRecoveredYourAccountEverything: 'Your account is back, just as you left it.',
   },
 });
 

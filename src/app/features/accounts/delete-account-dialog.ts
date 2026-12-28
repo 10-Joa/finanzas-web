@@ -11,6 +11,64 @@ import { DialogFrame } from '../../shared/ui/dialog-frame';
 import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
 import { LoadState } from '../../shared/ui/load-state';
 import { Toaster } from '../../shared/ui/toast';
+import { counted, texts, Value } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    deleteArchived: (name: Value) => `Borrar «${name}»`,
+    deleteAccount: (name: Value) => `Eliminar «${name}»`,
+    itHasWhatDoYou: (movements: Value) => `Tiene ${movements}. ¿Qué quieres hacer?`,
+    archiveIt: 'Archivarla',
+    itsHiddenAndNoLonger:
+      'Deja de verse y de sumar en el total. Conserva sus movimientos y puedes reactivarla cuando quieras.',
+    deleteItWithItsTransactions: 'Borrarla con sus movimientos',
+    asIfItHadNever: 'Como si nunca hubiera existido. Podrás crear otra con el mismo nombre.',
+    itHasNoTransactions: 'No tiene movimientos.',
+    thisCantBeUndone: 'No se puede deshacer.',
+    willBeDeleted: (movements: Value) => `Se borrarán ${movements}.`,
+    ifYouPaidAnInstallment:
+      'Si con alguno pagaste una cuota, volverá a estar pendiente. Si era el aporte a una meta, se quitará de ella.',
+    theBalanceOfTheseAlso: 'También cambia el saldo de:',
+    cancel: 'Cancelar',
+    oneMoment: 'Un momento…',
+    archive: 'Archivar',
+    delete: 'Borrar',
+    deleteTheAccountAnd: (movements: Value) => `Borrar la cuenta y ${movements}`,
+    quoted: (label: Value) => `«${label}»`,
+    youDeleted: (name: Value) => `Borraste ${name}.`,
+    isArchived: (name: Value) => `${name} está archivada.`,
+    itsTransactionsChangedNowThere: (count: Value) =>
+      `Sus movimientos cambiaron: ahora son ${count}. Revísalo.`,
+    transactions: ['movimiento', 'movimientos'],
+  },
+  en: {
+    deleteArchived: (name: Value) => `Delete “${name}”`,
+    deleteAccount: (name: Value) => `Delete “${name}”`,
+    itHasWhatDoYou: (movements: Value) => `It has ${movements}. What would you like to do?`,
+    archiveIt: 'Archive it',
+    itsHiddenAndNoLonger:
+      'It’s hidden and no longer counts toward the total. Its transactions are kept, and you can unarchive it anytime.',
+    deleteItWithItsTransactions: 'Delete it with its transactions',
+    asIfItHadNever: 'As if it never existed. You can create another one with the same name.',
+    itHasNoTransactions: 'It has no transactions.',
+    thisCantBeUndone: 'This can’t be undone.',
+    willBeDeleted: (movements: Value) => `${movements} will be deleted.`,
+    ifYouPaidAnInstallment:
+      'Any installments you paid with them will go back to pending, and any goal contributions will be removed.',
+    theBalanceOfTheseAlso: 'These balances will change too:',
+    cancel: 'Cancel',
+    oneMoment: 'One moment…',
+    archive: 'Archive',
+    delete: 'Delete',
+    deleteTheAccountAnd: (movements: Value) => `Delete the account and ${movements}`,
+    quoted: (label: Value) => `“${label}”`,
+    youDeleted: (name: Value) => `You deleted ${name}.`,
+    isArchived: (name: Value) => `${name} is archived.`,
+    itsTransactionsChangedNowThere: (count: Value) =>
+      `Its transactions have changed. It now has ${count}. Please check.`,
+    transactions: ['transaction', 'transactions'],
+  },
+});
 
 export interface DeleteAccountData {
   account: Account;
@@ -27,7 +85,7 @@ export interface DeleteAccountData {
   imports: [DialogFrame, ErrorMessage, LoadState, MoneyPipe],
   template: `
     <app-dialog-frame
-      [heading]="(account.archived ? 'Borrar «' : 'Eliminar «') + label + '»'"
+      [heading]="account.archived ? t.deleteArchived(label) : t.deleteAccount(label)"
       [busy]="busy()"
     >
       <div class="form">
@@ -36,7 +94,7 @@ export interface DeleteAccountData {
           @let count = preview.value().transactions;
           @if (count > 0 && !account.archived) {
             <fieldset [disabled]="busy()">
-              <legend class="hint">Tiene {{ movements() }}. ¿Qué quieres hacer?</legend>
+              <legend class="hint">{{ t.itHasWhatDoYou(movements()) }}</legend>
               <label class="choice">
                 <input
                   type="radio"
@@ -45,10 +103,9 @@ export interface DeleteAccountData {
                   (change)="everything.set(false)"
                 />
                 <span>
-                  <strong>Archivarla</strong>
+                  <strong>{{ t.archiveIt }}</strong>
                   <span class="hint">
-                    Deja de verse y de sumar en el total. Conserva sus movimientos y puedes
-                    reactivarla cuando quieras.
+                    {{ t.itsHiddenAndNoLonger }}
                   </span>
                 </span>
               </label>
@@ -61,26 +118,27 @@ export interface DeleteAccountData {
                     (change)="everything.set(true)"
                   />
                   <span>
-                    <strong>Borrarla con sus movimientos</strong>
+                    <strong>{{ t.deleteItWithItsTransactions }}</strong>
                     <span class="hint">
-                      Como si nunca hubiera existido. Podrás crear otra con el mismo nombre.
+                      {{ t.asIfItHadNever }}
                     </span>
                   </span>
                 </label>
               }
             </fieldset>
           } @else if (count === 0) {
-            <p>No tiene movimientos.</p>
+            <p>{{ t.itHasNoTransactions }}</p>
           }
           @if (purging() && count > 0) {
             <div class="warning">
-              <p><strong>No se puede deshacer.</strong> Se borrarán {{ movements() }}.</p>
               <p>
-                Si con alguno pagaste una cuota, volverá a estar pendiente. Si era el aporte a una
-                meta, se quitará de ella.
+                <strong>{{ t.thisCantBeUndone }}</strong> {{ t.willBeDeleted(movements()) }}
+              </p>
+              <p>
+                {{ t.ifYouPaidAnInstallment }}
               </p>
               @if (preview.value().affectedAccounts.length > 0) {
-                <p>También cambia el saldo de:</p>
+                <p>{{ t.theBalanceOfTheseAlso }}</p>
                 <ul>
                   @for (other of preview.value().affectedAccounts; track other.accountId) {
                     <li>
@@ -101,7 +159,7 @@ export interface DeleteAccountData {
             [attr.aria-disabled]="busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           @if (preview.hasValue()) {
             <button
@@ -169,6 +227,7 @@ export interface DeleteAccountData {
   `,
 })
 export class DeleteAccountDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject<DialogRef<'purged' | 'archived'>>(DialogRef);
   private readonly toaster = inject(Toaster);
@@ -185,18 +244,16 @@ export class DeleteAccountDialog {
   private readonly count = computed(() =>
     this.preview.hasValue() ? this.preview.value().transactions : 0,
   );
-  protected readonly movements = computed(() =>
-    this.count() === 1 ? '1 movimiento' : `${this.count()} movimientos`,
-  );
+  protected readonly movements = computed(() => counted(this.count(), TEXT.transactions));
   protected readonly purging = computed(() => this.everything() || this.count() === 0);
   protected readonly action = computed(() => {
     if (this.busy()) {
-      return 'Un momento…';
+      return TEXT.oneMoment;
     }
     if (!this.purging()) {
-      return 'Archivar';
+      return TEXT.archive;
     }
-    return this.count() === 0 ? 'Borrar' : `Borrar la cuenta y ${this.movements()}`;
+    return this.count() === 0 ? TEXT.delete : TEXT.deleteTheAccountAnd(this.movements());
   });
 
   protected cancel(): void {
@@ -216,8 +273,8 @@ export class DeleteAccountDialog {
         return;
       }
       const purged = await this.send();
-      const name = `«${this.label}»`;
-      this.toaster.show(purged ? `Borraste ${name}.` : `${name} está archivada.`);
+      const name = TEXT.quoted(this.label);
+      this.toaster.show(purged ? TEXT.youDeleted(name) : TEXT.isArchived(name));
       this.dialog.close(purged ? 'purged' : 'archived');
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
@@ -234,7 +291,7 @@ export class DeleteAccountDialog {
     if (changed) {
       this.preview.set(latest);
       this.error.set({
-        message: `Sus movimientos cambiaron: ahora son ${this.count()}. Revísalo.`,
+        message: TEXT.itsTransactionsChangedNowThere(this.count()),
       });
     }
     return changed;

@@ -21,6 +21,42 @@ import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    backToSettings: 'Volver a Ajustes',
+    changeHistory: 'Historial de cambios',
+    whichChangesToShow: 'Qué cambios ver',
+    allChanges: 'Todos los cambios',
+    viewTheImport: 'Ver la importación',
+    empty: 'Vacío',
+    thereAreNoChangesYet: 'Aún no hay cambios',
+    thereAreNoChangesOf: 'No hay cambios de este tipo.',
+    whenSomeoneRecordsCorrectsOr:
+      'Cuando alguien anote, corrija o elimine algo, aquí quedará quién fue y cuándo.',
+    loading: 'Cargando…',
+    viewOlderOnes: 'Ver más antiguos',
+    whatChanged: 'Qué cambió',
+    viewDetails: 'Ver el detalle',
+  },
+  en: {
+    backToSettings: 'Back to Settings',
+    changeHistory: 'Change history',
+    whichChangesToShow: 'Which changes to show',
+    allChanges: 'All changes',
+    viewTheImport: 'View the import',
+    empty: 'Empty',
+    thereAreNoChangesYet: 'No changes yet',
+    thereAreNoChangesOf: 'No changes of this type.',
+    whenSomeoneRecordsCorrectsOr:
+      'When someone adds, edits or deletes something, you’ll see who did it and when.',
+    loading: 'Loading…',
+    viewOlderOnes: 'View older',
+    whatChanged: 'What changed',
+    viewDetails: 'View details',
+  },
+});
 
 const PAGE = 50;
 
@@ -29,10 +65,15 @@ const PAGE = 50;
   selector: 'app-history-page',
   imports: [EmptyState, LoadState, PageHeader, RouterLink],
   template: `
-    <a class="link" routerLink="/settings">Volver a Ajustes</a>
-    <app-page-header heading="Historial de cambios" [subtitle]="active.workspace()?.name">
-      <select #choice class="control" aria-label="Qué cambios ver" (change)="choose(choice.value)">
-        <option value="" [selected]="!filter()">Todos los cambios</option>
+    <a class="link" routerLink="/settings">{{ t.backToSettings }}</a>
+    <app-page-header [heading]="t.changeHistory" [subtitle]="active.workspace()?.name">
+      <select
+        #choice
+        class="control"
+        [attr.aria-label]="t.whichChangesToShow"
+        (change)="choose(choice.value)"
+      >
+        <option value="" [selected]="!filter()">{{ t.allChanges }}</option>
         @for (one of entities; track one.id) {
           <option [value]="one.id" [selected]="one.id === filter()">{{ one.label }}</option>
         }
@@ -58,7 +99,7 @@ const PAGE = 50;
                       class="link"
                       routerLink="/settings/import"
                       [queryParams]="{ batch: one.batch }"
-                      >Ver la importación</a
+                      >{{ t.viewTheImport }}</a
                     >
                   }
                   @if (one.changes.length > 0) {
@@ -73,7 +114,7 @@ const PAGE = 50;
                             <dt>{{ change.label }}</dt>
                             <dd>
                               @if (one.edited) {
-                                {{ change.before ?? 'Vacío' }} → {{ change.after ?? 'Vacío' }}
+                                {{ change.before ?? t.empty }} → {{ change.after ?? t.empty }}
                               } @else {
                                 {{ change.after ?? change.before }}
                               }
@@ -91,12 +132,8 @@ const PAGE = 50;
         </section>
       } @empty {
         <app-empty-state
-          heading="Aún no hay cambios"
-          [description]="
-            filter()
-              ? 'No hay cambios de este tipo.'
-              : 'Cuando alguien anote, corrija o elimine algo, aquí quedará quién fue y cuándo.'
-          "
+          [heading]="t.thereAreNoChangesYet"
+          [description]="filter() ? t.thereAreNoChangesOf : t.whenSomeoneRecordsCorrectsOr"
         />
       }
       @if (data.value().next) {
@@ -106,7 +143,7 @@ const PAGE = 50;
           [attr.aria-disabled]="loading() || null"
           (click)="more()"
         >
-          {{ loading() ? 'Cargando…' : 'Ver más antiguos' }}
+          {{ loading() ? t.loading : t.viewOlderOnes }}
         </button>
       }
     }
@@ -188,6 +225,7 @@ const PAGE = 50;
   `,
 })
 export class HistoryPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly toaster = inject(Toaster);
@@ -238,7 +276,7 @@ export class HistoryPage {
       changes: entry.entity === 'import' ? [] : changesOf(entry, names),
       about: aboutOf(entry, names),
       edited,
-      title: edited ? 'Qué cambió' : 'Ver el detalle',
+      title: edited ? TEXT.whatChanged : TEXT.viewDetails,
       batch: entry.entity === 'import' ? entry.entityId : undefined,
       time: formatInstant(entry.at).split(', ')[1],
     };

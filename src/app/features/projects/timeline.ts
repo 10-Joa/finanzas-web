@@ -2,6 +2,36 @@ import { ProjectSummary, WeekStart } from '../../shared/api/models';
 import { addDays, addMonths, monthRange, startOfWeek } from '../../shared/format/dates';
 import { Level } from '../../shared/ui/figures';
 import { itemsOf } from './project';
+import { counted, texts, Value } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    days: ['día', 'días'],
+    oneLeft: (left: Value) => `falta ${left}`,
+    manyLeft: (left: Value) => `faltan ${left}`,
+    firstDay: (elapsed: Value, total: Value) => `Va ${elapsed} de ${total}.`,
+    dayOf: (elapsed: Value, total: Value) => `Van ${elapsed} de ${total}.`,
+    startsIn: (until: Value) => `Empieza en ${until}.`,
+    ofPlanned: (elapsed: Value, total: Value) => `Van ${elapsed} de ${total} previstos.`,
+    pastTheDeadlineLate: (left: Value) => `Fuera de plazo: ${left} de retraso.`,
+    endsToday: 'termina hoy',
+    notMuchTimeLeft: 'Queda poco',
+    onTime: 'En tiempo',
+  },
+  en: {
+    days: ['day', 'days'],
+    oneLeft: (left: Value) => `${left} left`,
+    manyLeft: (left: Value) => `${left} left`,
+    firstDay: (elapsed: Value, total: Value) => `${elapsed} of ${total}.`,
+    dayOf: (elapsed: Value, total: Value) => `${elapsed} of ${total}.`,
+    startsIn: (until: Value) => `Starts in ${until}.`,
+    ofPlanned: (elapsed: Value, total: Value) => `${elapsed} of ${total} planned.`,
+    pastTheDeadlineLate: (left: Value) => `Past the deadline: ${left} late.`,
+    endsToday: 'ends today',
+    notMuchTimeLeft: 'Not much time left',
+    onTime: 'On track',
+  },
+});
 
 export interface Timeline {
   start: string;
@@ -18,7 +48,7 @@ export interface Timeline {
 const DAY = 86_400_000;
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / DAY);
-const days = (count: number) => `${count} ${count === 1 ? 'día' : 'días'}`;
+const days = (count: number) => counted(count, TEXT.days);
 
 /** De cuándo a cuándo va. Como en el servidor, la fecha que falte en el proyecto sale de sus trabajos. */
 export function rangeOf(summary: ProjectSummary): { start: string; end: string } | undefined {
@@ -40,23 +70,24 @@ export function timeline({ start, end }: { start: string; end: string }, today: 
   const range = { start, end, percent };
   if (elapsed === 0) {
     const until = daysBetween(today, start);
-    return { ...range, level: 'low', progress: '', outlook: `Empieza en ${days(until)}.` };
+    return { ...range, level: 'low', progress: '', outlook: TEXT.startsIn(days(until)) };
   }
   if (left < 0) {
     return {
       ...range,
       level: 'high',
-      progress: `Van ${days(elapsed)} de ${total} previstos.`,
-      outlook: `Fuera de plazo: ${days(-left)} de retraso.`,
+      progress: TEXT.ofPlanned(days(elapsed), total),
+      outlook: TEXT.pastTheDeadlineLate(days(-left)),
     };
   }
   const near = percent >= 80;
-  const rest = left === 0 ? 'termina hoy' : `${left === 1 ? 'falta' : 'faltan'} ${days(left)}`;
+  const rest =
+    left === 0 ? TEXT.endsToday : (left === 1 ? TEXT.oneLeft : TEXT.manyLeft)(days(left));
   return {
     ...range,
     level: near ? 'medium' : 'low',
-    progress: `${elapsed === 1 ? 'Va' : 'Van'} ${elapsed} de ${days(total)}.`,
-    outlook: `${near ? 'Queda poco' : 'En tiempo'}: ${rest}.`,
+    progress: (elapsed === 1 ? TEXT.firstDay : TEXT.dayOf)(elapsed, days(total)),
+    outlook: `${near ? TEXT.notMuchTimeLeft : TEXT.onTime}: ${rest}.`,
   };
 }
 

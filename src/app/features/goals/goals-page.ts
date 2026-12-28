@@ -8,7 +8,7 @@ import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
 import { goalProgress, savingsSummary } from '../../shared/api/functions';
 import { Goal, GoalProgress, GoalStatus } from '../../shared/api/models';
-import { formatDate } from '../../shared/format/dates';
+import { formatDate, inSentence } from '../../shared/format/dates';
 import { formatMoney } from '../../shared/format/money';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadState } from '../../shared/ui/load-state';
@@ -18,12 +18,69 @@ import { GOAL_STATUS, dateOf, inOrder, matches, statusOf } from './goal';
 import { GoalDetail } from './goal-detail';
 import { openGoal } from './goal-dialog';
 import { GoalTag } from './goal-tag';
+import { counted, listed, texts, Value } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    achieved: 'Logradas',
+    cancelled: 'Canceladas',
+    savingsGoals: 'Metas de ahorro',
+    whatYoureSavingForHow: 'Para qué ahorras, cuánto llevas y cuándo llegarías.',
+    newGoal: '+ Nueva meta',
+    youDontHaveAnyGoals: 'Aún no tienes metas',
+    totalSavedInYourGoals: 'Ahorro total en tus metas:',
+    theOnesInArentIncluded: (currencies: Value) =>
+      `Falta sumar las que están en ${currencies}: no hay tipo de cambio.`,
+    searchGoals: 'Buscar meta',
+    show: 'Mostrar',
+    yourGoals: 'Tus metas',
+    editGoal: 'Editar meta ',
+    edit: 'Editar',
+    noGoalsMatchTryAnother: 'Ninguna meta coincide. Prueba con otra palabra o estado.',
+    viewMore: (more: Value) => `Ver más (${more})`,
+    allStatuses: (cards: Value) => `Todos los estados (${cards})`,
+    noAmountYet: (saved: Value) => `${saved} · Sin monto todavía`,
+    withoutAmount: 'Sin monto todavía',
+    youdGetThereIn: (estimated: Value) => `llegarías en ${estimated}`,
+    savedOf: (saved: Value, target: Value, percent: Value) =>
+      `${saved} de ${target} (${percent} %)`,
+    found: ['meta', 'metas'],
+    startWithTheName:
+      'Un viaje, una casa, un fondo para emergencias. Empieza solo con el nombre: el monto y la fecha los pones cuando los sepas.',
+  },
+  en: {
+    achieved: 'Achieved',
+    cancelled: 'Canceled',
+    savingsGoals: 'Savings goals',
+    whatYoureSavingForHow: 'What you’re saving for, how much you have and when you’d get there.',
+    newGoal: '+ New goal',
+    youDontHaveAnyGoals: 'You don’t have any goals yet',
+    totalSavedInYourGoals: 'Total saved in your goals:',
+    theOnesInArentIncluded: (currencies: Value) =>
+      `Goals in ${currencies} aren’t included because there’s no exchange rate.`,
+    searchGoals: 'Search goals',
+    show: 'Show',
+    yourGoals: 'Your goals',
+    editGoal: 'Edit goal ',
+    edit: 'Edit',
+    noGoalsMatchTryAnother: 'No goals match. Try a different word or status.',
+    viewMore: (more: Value) => `View more (${more})`,
+    allStatuses: (cards: Value) => `All statuses (${cards})`,
+    noAmountYet: (saved: Value) => `${saved} · No amount yet`,
+    withoutAmount: 'No amount yet',
+    youdGetThereIn: (estimated: Value) => `you’ll get there in ${estimated}`,
+    savedOf: (saved: Value, target: Value, percent: Value) => `${saved} of ${target} (${percent}%)`,
+    found: ['goal', 'goals'],
+    startWithTheName:
+      'A trip, a house, an emergency fund. Just start with a name; you can add the amount and date later.',
+  },
+});
 
 /** Cuántas se ven de una vez. */
 const PAGE = 20;
 const DIVIDERS: Partial<Record<GoalStatus, string>> = {
-  ACHIEVED: 'Logradas',
-  CANCELLED: 'Canceladas',
+  ACHIEVED: TEXT.achieved,
+  CANCELLED: TEXT.cancelled,
 };
 
 /** Las metas y el detalle de la elegida. En el celular, primero la lista y al tocar una, su detalle. */
@@ -31,10 +88,7 @@ const DIVIDERS: Partial<Record<GoalStatus, string>> = {
   selector: 'app-goals-page',
   imports: [EmptyState, GoalDetail, GoalTag, LoadState, PageHeader, ProgressBar, RouterLink],
   template: `
-    <app-page-header
-      heading="Metas de ahorro"
-      subtitle="Para qué ahorras, cuánto llevas y cuándo llegarías."
-    >
+    <app-page-header [heading]="t.savingsGoals" [subtitle]="t.whatYoureSavingForHow">
       @if (active.canEdit()) {
         <button
           type="button"
@@ -42,24 +96,21 @@ const DIVIDERS: Partial<Record<GoalStatus, string>> = {
           [disabled]="!data.hasValue()"
           (click)="create()"
         >
-          + Nueva meta
+          {{ t.newGoal }}
         </button>
       }
     </app-page-header>
     <app-load-state [of]="data" />
     @if (data.hasValue()) {
       @if (cards().length === 0) {
-        <app-empty-state
-          heading="Aún no tienes metas"
-          description="Un viaje, una casa, un fondo para emergencias. Empieza solo con el nombre: el monto y la fecha los pones cuando los sepas."
-        />
+        <app-empty-state [heading]="t.youDontHaveAnyGoals" [description]="t.startWithTheName" />
       } @else {
         <div class="split" [class.open]="chosen()">
           <div class="side">
             <p class="hint">
-              Ahorro total en tus metas: <strong>{{ total() }}</strong>
+              {{ t.totalSavedInYourGoals }} <strong>{{ total() }}</strong>
               @if (missing(); as currencies) {
-                <br />Falta sumar las que están en {{ currencies }}: no hay tipo de cambio.
+                <br />{{ t.theOnesInArentIncluded(currencies) }}
               }
             </p>
             @if (cards().length > 1) {
@@ -67,8 +118,8 @@ const DIVIDERS: Partial<Record<GoalStatus, string>> = {
                 <input
                   type="search"
                   class="control"
-                  aria-label="Buscar meta"
-                  placeholder="Buscar meta"
+                  [attr.aria-label]="t.searchGoals"
+                  [placeholder]="t.searchGoals"
                   autocomplete="off"
                   [value]="search()"
                   (input)="search.set(box.value)"
@@ -76,7 +127,7 @@ const DIVIDERS: Partial<Record<GoalStatus, string>> = {
                 />
                 <select
                   class="control"
-                  aria-label="Mostrar"
+                  [attr.aria-label]="t.show"
                   [value]="only()"
                   (change)="only.set(choice.value)"
                   #choice
@@ -90,7 +141,7 @@ const DIVIDERS: Partial<Record<GoalStatus, string>> = {
               </div>
             }
             <p class="hint result" role="status">{{ result() }}</p>
-            <ul class="list" aria-label="Tus metas">
+            <ul class="list" [attr.aria-label]="t.yourGoals">
               @for (card of visible(); track card.goal.id) {
                 <li>
                   @if (card.divider) {
@@ -117,22 +168,22 @@ const DIVIDERS: Partial<Record<GoalStatus, string>> = {
                         <button
                           type="button"
                           class="btn"
-                          [attr.aria-label]="'Editar meta ' + card.goal.name"
+                          [attr.aria-label]="t.editGoal + card.goal.name"
                           (click)="edit(card.goal)"
                         >
-                          Editar
+                          {{ t.edit }}
                         </button>
                       }
                     </div>
                   </div>
                 </li>
               } @empty {
-                <li class="hint">Ninguna meta coincide. Prueba con otra palabra o estado.</li>
+                <li class="hint">{{ t.noGoalsMatchTryAnother }}</li>
               }
             </ul>
             @if (hidden(); as more) {
               <button type="button" class="btn" (click)="limit.set(limit() + PAGE)">
-                Ver más ({{ more }})
+                {{ t.viewMore(more) }}
               </button>
             }
           </div>
@@ -153,6 +204,7 @@ const DIVIDERS: Partial<Record<GoalStatus, string>> = {
   styleUrl: '../../shared/ui/master-detail.scss',
 })
 export class GoalsPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
@@ -191,7 +243,7 @@ export class GoalsPage {
       : '',
   );
   protected readonly missing = computed(() =>
-    this.data.hasValue() ? (this.data.value().savings.currenciesWithoutRate ?? []).join(' y ') : '',
+    this.data.hasValue() ? listed(this.data.value().savings.currenciesWithoutRate ?? []) : '',
   );
   protected readonly chosen = computed(() => this.goals().find(({ id }) => id === this.goal()));
   protected readonly cards = computed(() => inOrder(this.goals()).map((goal) => this.card(goal)));
@@ -212,7 +264,7 @@ export class GoalsPage {
   /** Un estado, o vacío para todos. */
   protected readonly only = signal('');
   protected readonly options = computed(() => [
-    { value: '', label: `Todos los estados (${this.cards().length})` },
+    { value: '', label: TEXT.allStatuses(this.cards().length) },
     ...Object.entries(GOAL_STATUS).map(([value, label]) => ({
       value,
       label: `${label} (${this.cards().filter(({ status }) => status === value).length})`,
@@ -241,7 +293,7 @@ export class GoalsPage {
   /** Para quien no ve la lista cambiar. */
   protected readonly result = computed(() => {
     const count = this.found().length;
-    return this.search() || this.only() ? `${count} ${count === 1 ? 'meta' : 'metas'}` : '';
+    return this.search() || this.only() ? counted(count, TEXT.found) : '';
   });
 
   constructor() {
@@ -261,10 +313,10 @@ export class GoalsPage {
       // Pasar del 100 % aquí es bueno: no se pinta de rojo
       filled: Math.min(100, progressPct),
       amount: targetAmount
-        ? `${money(saved)} de ${money(targetAmount)} (${progressPct} %)`
+        ? TEXT.savedOf(money(saved), money(targetAmount), progressPct)
         : saved > 0
-          ? `${money(saved)} · Sin monto todavía`
-          : 'Sin monto todavía',
+          ? TEXT.noAmountYet(money(saved))
+          : TEXT.withoutAmount,
       when: [
         destination,
         dateOf(goal),
@@ -272,7 +324,7 @@ export class GoalsPage {
         status === 'ACTIVE' &&
           goal.plannedMonthly &&
           estimated &&
-          `llegarías en ${formatDate(estimated, 'month').toLowerCase()}`,
+          TEXT.youdGetThereIn(inSentence(formatDate(estimated, 'month'))),
       ]
         .filter(Boolean)
         .join(' · '),

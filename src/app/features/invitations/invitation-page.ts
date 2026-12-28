@@ -79,38 +79,36 @@ const TEXT = texts({
   },
   en: {
     theSpaceWillBeYours:
-      'The space will be yours, with everything in it: you decide who joins and what happens to it.',
-    youllBeAbleToRecord:
-      'You’ll be able to record and edit transactions. You won’t be able to manage members.',
-    youllBeAbleToSee:
-      'You’ll be able to see balances and reports. You won’t be able to record or edit.',
+      'The space will be yours, with everything in it. You’ll decide who joins and what happens to it.',
+    youllBeAbleToRecord: 'You’ll be able to add and edit transactions, but not manage members.',
+    youllBeAbleToSee: 'You’ll be able to see balances and reports, but not add or edit anything.',
     invitationDeclined: 'Invitation declined',
     youDidntJoinTheSpace: 'You didn’t join the space. The link no longer works.',
     goToMyFinances: 'Go to my finances',
     thisInvitationNoLongerWorks: 'This invitation no longer works',
     itExpiresAfter7Days:
-      'It expires after 7 days and can be used only once. Ask the person who invited you for another one.',
+      'It expires after 7 days and works only once. Ask the person who invited you for a new one.',
     youveBeenInvited: 'You’ve been invited',
     join: 'Join ',
-    wantsToHandThisSpace: ' wants to hand this space over to you',
+    wantsToHandThisSpace: ' wants to transfer this space to you',
     invitedYouAs: ' invited you as ',
     createYourAccountToJoin: '. Create your account to join.',
     theInvitation: (expiry: Value) => `The invitation ${expiry}.`,
     youDontNeedToCreate:
-      'You don’t need to create anything else. If you want a space of your own later, create it in “Your spaces”.',
-    declineTheInvitation: 'Decline the invitation',
+      'You don’t need to set up anything else. If you want your own space later, create it in “Your spaces”.',
+    declineTheInvitation: 'Decline invitation',
     confirmYourEmailToJoin: 'Confirm your email to join ',
     weSentALinkTo: 'We sent a link to ',
     openItInThisBrowser: '. Open it in this browser to join.',
-    ifYouOpenItOn: 'If you open it on another device, come back to the invitation link afterwards.',
-    thisInvitationIsForAnother: 'This invitation is for another account',
+    ifYouOpenItOn: 'If you open it on another device, come back to the invitation link afterward.',
+    thisInvitationIsForAnother: 'This invitation is for a different account',
     itsFor: 'It’s for ',
     andYoureSignedInAs: ' and you’re signed in as ',
     oneMoment: 'One moment…',
     signOutAndUseThat: 'Sign out and use that account',
     continueWithMyAccount: 'Continue with my account',
-    wantsToHandTheirSpaces: ' wants to hand their spaces over to you',
-    wantsToHandASpace: ' wants to hand a space over to you',
+    wantsToHandTheirSpaces: ' wants to transfer their spaces to you',
+    wantsToHandASpace: ' wants to transfer a space to you',
     wantsToShareASpace: ' wants to share a space with you',
     spaces: 'Spaces',
     space: 'Space',
@@ -127,10 +125,10 @@ const TEXT = texts({
     itWillBeYoursWhen: (invitedBy: Value) =>
       `It will be yours when you accept, and ${invitedBy} will leave.`,
     isNowYours: (name: Value) => `“${name}” is now yours.`,
-    youreNowPartOf: (name: Value) => `You’re now part of “${name}”.`,
-    youWereAlreadyPartOf: 'You were already part of that space.',
+    youreNowPartOf: (name: Value) => `You’re now a member of “${name}”.`,
+    youWereAlreadyPartOf: 'You were already a member of that space.',
     theLinkWillStopWorking:
-      'The link will stop working. To join later, they’ll have to invite you again.',
+      'The link will stop working. To join later, you’ll need a new invitation.',
   },
 });
 

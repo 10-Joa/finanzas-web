@@ -29,12 +29,12 @@ const TEXT = texts({
   selector: 'app-period-nav',
   imports: [Icon, RouterLink],
   template: `
-    <nav [attr.aria-label]="unit() === 'mes' ? t.changeMonth : t.changeWeek">
+    <nav [attr.aria-label]="unit() === 'month' ? t.changeMonth : t.changeWeek">
       <a
         class="btn arrow back"
         [routerLink]="[]"
         [queryParams]="previous()"
-        [attr.aria-label]="unit() === 'mes' ? t.previousMonth : t.previousWeek"
+        [attr.aria-label]="unit() === 'month' ? t.previousMonth : t.previousWeek"
         ><app-icon name="chevron"
       /></a>
       <a class="btn" [routerLink]="[]" [queryParams]="today()">{{ t.today }}</a>
@@ -42,7 +42,7 @@ const TEXT = texts({
         class="btn arrow"
         [routerLink]="[]"
         [queryParams]="next()"
-        [attr.aria-label]="unit() === 'mes' ? t.nextMonth : t.nextWeek"
+        [attr.aria-label]="unit() === 'month' ? t.nextMonth : t.nextWeek"
         ><app-icon name="chevron"
       /></a>
     </nav>
@@ -63,7 +63,7 @@ const TEXT = texts({
 })
 export class PeriodNav {
   protected readonly t = TEXT;
-  readonly unit = input.required<'mes' | 'semana'>();
+  readonly unit = input.required<'month' | 'week'>();
   readonly previous = input.required<Params>();
   readonly today = input.required<Params>();
   readonly next = input.required<Params>();

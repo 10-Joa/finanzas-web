@@ -10,8 +10,8 @@ const TEXT = texts({
     somethingWentWrongOnThe: 'Algo falló en el servidor. Inténtalo de nuevo en un momento.',
   },
   en: {
-    weCouldntReachTheServer: 'We couldn’t reach the server. Check your connection and try again.',
-    somethingWentWrongOnThe: 'Something went wrong on the server. Try again in a moment.',
+    weCouldntReachTheServer: 'We couldn’t connect. Check your internet connection and try again.',
+    somethingWentWrongOnThe: 'Something went wrong on our end. Try again in a moment.',
   },
 });
 

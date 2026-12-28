@@ -23,6 +23,109 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { after, statusOf, toInput } from './goal';
 import { savingsAccounts } from './savings-accounts';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    amount: 'Monto (',
+    date: 'Fecha',
+    howDoYouWantTo: '¿Cómo lo registras?',
+    moveMoney: 'Mover dinero',
+    justNoteItDown: 'Solo apuntarlo',
+    from: 'Desde',
+    to: 'Hacia',
+    exchangeRate: 'Tipo de cambio: ',
+    per1: ' por 1 ',
+    noteOptional: 'Nota (opcional)',
+    eGIBoughtThe: 'Ej.: Compré los pasajes',
+    eGDecemberContribution: 'Ej.: Aporte de diciembre',
+    cancel: 'Cancelar',
+    saveChanges: 'Guardar cambios',
+    withdraw: 'Retirar',
+    saveContribution: 'Guardar aporte',
+    withdrawFromTheGoal: 'Retirar de la meta',
+    addContribution: 'Agregar aporte',
+    youHave: (saved: Value) => `Llevas ${saved}`,
+    chooseTheDate: 'Elige la fecha.',
+    thatDayHasntComeYet: 'Ese día aún no llega.',
+    chooseAnAccountOtherThan: 'Elige una cuenta distinta de la otra.',
+    enterTheExchangeRateLike: 'Escribe el tipo de cambio, como 3.74.',
+    useUpTo500Characters: 'Usa hasta 500 caracteres.',
+    youllReceive: 'Entrarán',
+    youllTakeOut: 'Saldrán',
+    theMoneyGoesBackTo:
+      'El dinero vuelve a la cuenta que elijas. Es un traspaso: no cuenta como ingreso.',
+    theMoneyGoesToYour:
+      'El dinero pasa a tu cuenta de ahorro. Es un traspaso: no cuenta como gasto, y lo verás en Semana.',
+    toMoveMoneyYouNeed: (currency: Value) =>
+      ` Para mover dinero necesitas otra cuenta, y que la del ahorro esté en ${currency}.`,
+    itDoesntChangeYourAccount: (reason: Value) =>
+      `No cambia el saldo de tus cuentas: solo lo suma o lo resta en la meta.${reason}`,
+    withThisYouReachYour: ' ¡Con esto llegas a tu meta!',
+    toGo: (remaining: Value) => ` Faltarán ${remaining}.`,
+    youllHave: (saved: Value, of: Value, part: Value) => `Quedarás con ${saved}${of}.${part}`,
+    withThatAmountTheGoal:
+      'Con ese monto la meta quedaría en menos de cero por sus retiros. Elimina antes el que sobra.',
+    thisGoalHasYouCant: (saved: Value) => `En esta meta hay ${saved}: no puedes retirar más.`,
+    changesSaved: 'Cambios guardados.',
+    withdrawalSaved: 'Retiro guardado.',
+    goalAchieved: '¡Meta lograda!',
+    contributionSaved: 'Aporte guardado.',
+    editWithdrawal: 'Editar retiro',
+    editContribution: 'Editar aporte',
+    ofTarget: (target: Value, percent: Value) => ` de ${target} (${percent} %)`,
+  },
+  en: {
+    amount: 'Amount (',
+    date: 'Date',
+    howDoYouWantTo: 'How do you want to add it?',
+    moveMoney: 'Move money',
+    justNoteItDown: 'Just keep track',
+    from: 'From',
+    to: 'To',
+    exchangeRate: 'Exchange rate: ',
+    per1: ' per 1 ',
+    noteOptional: 'Note (optional)',
+    eGIBoughtThe: 'e.g., I bought the tickets',
+    eGDecemberContribution: 'e.g., December contribution',
+    cancel: 'Cancel',
+    saveChanges: 'Save changes',
+    withdraw: 'Withdraw',
+    saveContribution: 'Save contribution',
+    withdrawFromTheGoal: 'Withdraw from goal',
+    addContribution: 'Add contribution',
+    youHave: (saved: Value) => `You have ${saved}`,
+    chooseTheDate: 'Choose a date.',
+    thatDayHasntComeYet: 'That date is in the future.',
+    chooseAnAccountOtherThan: 'Choose a different account.',
+    enterTheExchangeRateLike: 'Enter an exchange rate, like 3.74.',
+    useUpTo500Characters: 'Use up to 500 characters.',
+    youllReceive: 'You’ll receive',
+    youllTakeOut: 'You’ll take out',
+    theMoneyGoesBackTo:
+      'The money goes back to the account you choose. It’s a transfer, so it doesn’t count as income.',
+    theMoneyGoesToYour:
+      'The money goes to your savings account. It’s a transfer, so it doesn’t count as an expense. You’ll see it in Week.',
+    toMoveMoneyYouNeed: (currency: Value) =>
+      ` To move money, you need another account, and your savings account must be in ${currency}.`,
+    itDoesntChangeYourAccount: (reason: Value) =>
+      `This only changes the goal, not your account balances.${reason}`,
+    withThisYouReachYour: ' That gets you to your goal!',
+    toGo: (remaining: Value) => ` ${remaining} to go.`,
+    youllHave: (saved: Value, of: Value, part: Value) => `You’ll have ${saved}${of}.${part}`,
+    withThatAmountTheGoal:
+      'That amount would take the goal below zero because of its withdrawals. Delete the extra withdrawal first.',
+    thisGoalHasYouCant: (saved: Value) =>
+      `This goal has ${saved}. You can’t withdraw more than that.`,
+    changesSaved: 'Changes saved.',
+    withdrawalSaved: 'Withdrawal saved.',
+    goalAchieved: 'Goal achieved!',
+    contributionSaved: 'Contribution saved.',
+    editWithdrawal: 'Edit withdrawal',
+    editContribution: 'Edit contribution',
+    ofTarget: (target: Value, percent: Value) => ` of ${target} (${percent}%)`,
+  },
+});
 
 export interface ContributionDialogData {
   goal: Goal;
@@ -42,7 +145,7 @@ export interface ContributionDialogData {
       <form class="form" [formRoot]="form.fields">
         <p class="hint">{{ goal.name }} · {{ saved }}</p>
         <div class="pair">
-          <app-field [label]="'Monto (' + goal.currency + ')'">
+          <app-field [label]="t.amount + goal.currency + ')'">
             <input
               appControl
               inputmode="decimal"
@@ -51,13 +154,13 @@ export interface ContributionDialogData {
               [formField]="form.fields.amount"
             />
           </app-field>
-          <app-field label="Fecha">
+          <app-field [label]="t.date">
             <input appControl type="date" [formField]="form.fields.date" />
           </app-field>
         </div>
         @if (!original) {
           <fieldset class="segmented">
-            <legend>¿Cómo lo registras?</legend>
+            <legend>{{ t.howDoYouWantTo }}</legend>
             <label>
               <input
                 type="radio"
@@ -66,7 +169,7 @@ export interface ContributionDialogData {
                 [disabled]="!canMove"
                 (change)="move(true)"
               />
-              <span>Mover dinero</span>
+              <span>{{ t.moveMoney }}</span>
             </label>
             <label>
               <input
@@ -75,21 +178,21 @@ export interface ContributionDialogData {
                 [checked]="!moves()"
                 (change)="move(false)"
               />
-              <span>Solo apuntarlo</span>
+              <span>{{ t.justNoteItDown }}</span>
             </label>
           </fieldset>
         }
         <p class="notice">{{ meaning() }}</p>
         @if (moves()) {
           <div class="pair">
-            <app-field label="Desde">
+            <app-field [label]="t.from">
               <select appControl [formField]="form.fields.fromAccountId">
                 @for (account of withdraw ? savings : others; track account.id) {
                   <option [value]="account.id">{{ data.catalog.names.get(account.id) }}</option>
                 }
               </select>
             </app-field>
-            <app-field label="Hacia">
+            <app-field [label]="t.to">
               <select appControl [formField]="form.fields.toAccountId">
                 @for (account of withdraw ? others : savings; track account.id) {
                   <option [value]="account.id">{{ data.catalog.names.get(account.id) }}</option>
@@ -97,7 +200,7 @@ export interface ContributionDialogData {
               </select>
             </app-field>
             @if (change.asked(); as rate) {
-              <app-field [label]="'Tipo de cambio: ' + rate.to + ' por 1 ' + rate.from">
+              <app-field [label]="t.exchangeRate + rate.to + t.per1 + rate.from">
                 <input
                   appControl
                   inputmode="decimal"
@@ -112,11 +215,11 @@ export interface ContributionDialogData {
             <p class="hint">{{ text }}</p>
           }
         }
-        <app-field label="Nota (opcional)">
+        <app-field [label]="t.noteOptional">
           <input
             appControl
             autocomplete="off"
-            [placeholder]="withdraw ? 'Ej.: Compré los pasajes' : 'Ej.: Aporte de diciembre'"
+            [placeholder]="withdraw ? t.eGIBoughtThe : t.eGDecemberContribution"
             [formField]="form.fields.note"
           />
         </app-field>
@@ -129,10 +232,10 @@ export interface ContributionDialogData {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="original ? 'Guardar cambios' : withdraw ? 'Retirar' : 'Guardar aporte'"
+            [label]="original ? t.saveChanges : withdraw ? t.withdraw : t.saveContribution"
             [busy]="form.busy()"
             [wait]="form.wait()"
           />
@@ -150,6 +253,7 @@ export interface ContributionDialogData {
   `,
 })
 export class ContributionDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -163,12 +267,14 @@ export class ContributionDialog {
     ? this.original.amount < 0
     : (this.data.withdraw ?? false);
   protected readonly heading = this.original
-    ? `Editar ${this.withdraw ? 'retiro' : 'aporte'}`
+    ? this.withdraw
+      ? TEXT.editWithdrawal
+      : TEXT.editContribution
     : this.withdraw
-      ? 'Retirar de la meta'
-      : 'Agregar aporte';
+      ? TEXT.withdrawFromTheGoal
+      : TEXT.addContribution;
   private readonly money = (amount: number) => formatMoney(amount, this.goal.currency);
-  protected readonly saved = `Llevas ${this.money(this.goal.saved)}`;
+  protected readonly saved = TEXT.youHave(this.money(this.goal.saved));
   private readonly today = todayIn(this.workspace?.timezone ?? 'UTC');
 
   /** Donde se guarda: la cuenta de la meta o, si no tiene, cualquiera en su moneda. */
@@ -192,21 +298,21 @@ export class ContributionDialog {
     rules: (path) => {
       positiveAmount(path.amount);
       validate(path.amount, () => this.amountProblem());
-      required(path.date, { message: 'Elige la fecha.' });
+      required(path.date, { message: TEXT.chooseTheDate });
       validate(path.date, ({ value }) =>
-        value() > this.today ? { kind: 'future', message: 'Ese día aún no llega.' } : undefined,
+        value() > this.today ? { kind: 'future', message: TEXT.thatDayHasntComeYet } : undefined,
       );
       validate(path.toAccountId, ({ value, valueOf }) =>
         this.moves() && value() === valueOf(path.fromAccountId)
-          ? { kind: 'same', message: 'Elige una cuenta distinta de la otra.' }
+          ? { kind: 'same', message: TEXT.chooseAnAccountOtherThan }
           : undefined,
       );
       validate(path.exchangeRate, ({ value }) =>
         this.moves() && this.change.asked() && parseRate(value()) === null
-          ? { kind: 'rate', message: 'Escribe el tipo de cambio, como 3.74.' }
+          ? { kind: 'rate', message: TEXT.enterTheExchangeRateLike }
           : undefined,
       );
-      maxLength(path.note, 500, { message: 'Usa hasta 500 caracteres.' });
+      maxLength(path.note, 500, { message: TEXT.useUpTo500Characters });
     },
     fieldOfCode: {
       AMOUNT_MUST_BE_POSITIVE: 'amount',
@@ -237,20 +343,15 @@ export class ContributionDialog {
   protected readonly converted = computed(() => {
     const amount = this.change.inAccount(this.amount());
     return this.change.converts() && amount
-      ? `${this.withdraw ? 'Entrarán' : 'Saldrán'} ${formatMoney(amount, this.otherCurrency())}.`
+      ? `${this.withdraw ? TEXT.youllReceive : TEXT.youllTakeOut} ${formatMoney(amount, this.otherCurrency())}.`
       : null;
   });
   protected readonly meaning = computed(() => {
     if (this.moves()) {
-      return this.withdraw
-        ? 'El dinero vuelve a la cuenta que elijas. Es un traspaso: no cuenta como ingreso.'
-        : 'El dinero pasa a tu cuenta de ahorro. Es un traspaso: no cuenta como gasto, y lo verás en Semana.';
+      return this.withdraw ? TEXT.theMoneyGoesBackTo : TEXT.theMoneyGoesToYour;
     }
-    const reason =
-      this.canMove || this.original
-        ? ''
-        : ` Para mover dinero necesitas otra cuenta, y que la del ahorro esté en ${this.goal.currency}.`;
-    return `No cambia el saldo de tus cuentas: solo lo suma o lo resta en la meta.${reason}`;
+    const reason = this.canMove || this.original ? '' : TEXT.toMoveMoneyYouNeed(this.goal.currency);
+    return TEXT.itDoesntChangeYourAccount(reason);
   });
   protected readonly outcome = computed(() => {
     const amount = this.amount();
@@ -262,13 +363,13 @@ export class ContributionDialog {
       return '';
     }
     const of =
-      percent === undefined ? '' : ` de ${this.money(this.goal.targetAmount ?? 0)} (${percent} %)`;
+      percent === undefined ? '' : TEXT.ofTarget(this.money(this.goal.targetAmount ?? 0), percent);
     const left = reached
-      ? ' ¡Con esto llegas a tu meta!'
+      ? TEXT.withThisYouReachYour
       : remaining
-        ? ` Faltarán ${this.money(remaining)}.`
+        ? TEXT.toGo(this.money(remaining))
         : '';
-    return `Quedarás con ${this.money(saved)}${of}.${this.withdraw ? '' : left}`;
+    return TEXT.youllHave(this.money(saved), of, this.withdraw ? '' : left);
   });
 
   /** Lo que cambia en la meta. Al corregir un apunte, solo la diferencia. */
@@ -310,8 +411,8 @@ export class ContributionDialog {
       return {
         kind: 'saved',
         message: this.original
-          ? 'Con ese monto la meta quedaría en menos de cero por sus retiros. Elimina antes el que sobra.'
-          : `En esta meta hay ${this.money(this.goal.saved)}: no puedes retirar más.`,
+          ? TEXT.withThatAmountTheGoal
+          : TEXT.thisGoalHasYouCant(this.money(this.goal.saved)),
       };
     }
     if (!this.moves()) {
@@ -392,12 +493,12 @@ export class ContributionDialog {
     const { reached } = after(goal, this.signed(amount));
     this.toaster.show(
       original
-        ? 'Cambios guardados.'
+        ? TEXT.changesSaved
         : this.withdraw
-          ? 'Retiro guardado.'
+          ? TEXT.withdrawalSaved
           : reached && statusOf(goal) !== 'ACHIEVED'
-            ? '¡Meta lograda!'
-            : 'Aporte guardado.',
+            ? TEXT.goalAchieved
+            : TEXT.contributionSaved,
     );
     this.transactions.notify();
     this.dialog.close(true);

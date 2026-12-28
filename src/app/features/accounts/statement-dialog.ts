@@ -10,16 +10,30 @@ import { DialogFrame } from '../../shared/ui/dialog-frame';
 import { LoadState } from '../../shared/ui/load-state';
 import { addMonths } from '../../shared/format/dates';
 import { StatementForm } from './statement-form';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    statement: 'Estado de cuenta · ',
+    period: 'Periodo',
+    saved: ' · guardado',
+  },
+  en: {
+    statement: 'Statement · ',
+    period: 'Period',
+    saved: ' · saved',
+  },
+});
 
 /** Fechas y montos reales de una tarjeta, mes a mes. */
 @Component({
   selector: 'app-statement-dialog',
   imports: [DialogFrame, LoadState, StatementForm],
   template: `
-    <app-dialog-frame [heading]="'Estado de cuenta · ' + card.name" [busy]="busy()">
+    <app-dialog-frame [heading]="t.statement + card.name" [busy]="busy()">
       <div class="form">
         <div>
-          <label class="hint" for="period">Periodo</label>
+          <label class="hint" for="period">{{ t.period }}</label>
           <select
             id="period"
             class="control"
@@ -28,7 +42,7 @@ import { StatementForm } from './statement-form';
           >
             @for (month of months; track month) {
               <option [value]="month" [selected]="month === period()">
-                {{ name(month) }}{{ saved().has(month) ? ' · guardado' : '' }}
+                {{ name(month) }}{{ saved().has(month) ? t.saved : '' }}
               </option>
             }
           </select>
@@ -56,6 +70,7 @@ import { StatementForm } from './statement-form';
   `,
 })
 export class StatementDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly workspace = inject(ActiveWorkspace).workspace();
   protected readonly dialog = inject<DialogRef>(DialogRef);

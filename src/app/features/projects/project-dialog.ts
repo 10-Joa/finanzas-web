@@ -18,21 +18,110 @@ import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { PROJECT_STATUS, detectedStatus, isBehind, itemsBudget, statusOf } from './project';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    youreStillThinkingAboutIt:
+      'Aún lo estás pensando. Al agregarle trabajos pasará solo a «Planificado».',
+    youKnowWhatYoullDo:
+      'Ya sabes qué harás. Con el primer pago, hecho o programado, pasará solo a «En curso».',
+    itsUnderWayWithThe:
+      'Ya está en marcha. Con el último pago pasará solo a «Terminado». Si sobra presupuesto, lo terminas tú.',
+    nothingIsLeftToDo: 'Ya no falta nada. Baja en la lista, con los terminados.',
+    itWontHappenItStays: 'No se hará. Queda guardado al final de la lista, y puedes reabrirlo.',
+    itAlreadyHasTasks: 'ya tiene trabajos',
+    itAlreadyHasPayments: 'ya tiene pagos',
+    everythingIsAlreadyPaid: 'ya está todo pagado',
+    nameIt: 'Nombre',
+    eGHomeRenovation: 'Ej.: Remodelación casa',
+    totalBudget: 'Presupuesto total (',
+    optional: ') (opcional)',
+    status: 'Estado',
+    chooseAStatus: 'Elige un estado',
+    yourTasksAddUpTo: (inItems: Value) =>
+      `Tus trabajos suman ${inItems}. Si dejas vacío el presupuesto, será esa suma.`,
+    datesPlaceAndPersonIn: 'Fechas, lugar y responsable (opcional)',
+    starts: 'Empieza',
+    ends: 'Termina',
+    place: 'Lugar',
+    personInCharge: 'Responsable',
+    note: 'Nota',
+    onlyTheNameAndThe:
+      'Solo el nombre y el estado son obligatorios. Al crearlo podrás agregar sus trabajos y programar sus pagos.',
+    cancel: 'Cancelar',
+    saveChanges: 'Guardar cambios',
+    createProject: 'Crear proyecto',
+    editProject: 'Editar proyecto',
+    newProject: 'Nuevo proyecto',
+    enterAName: 'Escribe un nombre.',
+    statusRequired: 'Elige un estado.',
+    itCantEndBeforeIt: 'No puede terminar antes de empezar.',
+    useUpTo120Characters: 'Usa hasta 120 caracteres.',
+    useUpTo500Characters: 'Usa hasta 500 caracteres.',
+    theStatusSaysHowIts: 'El estado dice en qué va. Después avanza solo con tus trabajos y pagos.',
+    changesSaved: 'Cambios guardados.',
+    projectCreated: 'Proyecto creado.',
+  },
+  en: {
+    youreStillThinkingAboutIt:
+      'You’re still thinking about it. Once you add tasks, it switches to “Planned” automatically.',
+    youKnowWhatYoullDo:
+      'You know what you’re going to do. With the first payment, made or scheduled, it switches to “In progress” automatically.',
+    itsUnderWayWithThe:
+      'It’s underway. With the last payment, it switches to “Done” automatically. If there’s budget left, you mark it as done yourself.',
+    nothingIsLeftToDo: 'There’s nothing left to do. It moves down the list with the finished ones.',
+    itWontHappenItStays:
+      'It’s not going to happen. It stays at the bottom of the list, and you can reopen it.',
+    itAlreadyHasTasks: 'it already has tasks',
+    itAlreadyHasPayments: 'it already has payments',
+    everythingIsAlreadyPaid: 'everything is already paid',
+    nameIt: 'Name',
+    eGHomeRenovation: 'e.g., Home renovation',
+    totalBudget: 'Total budget (',
+    optional: ') (optional)',
+    status: 'Status',
+    chooseAStatus: 'Choose a status',
+    yourTasksAddUpTo: (inItems: Value) =>
+      `Your tasks add up to ${inItems}. Leave the budget empty to use that total.`,
+    datesPlaceAndPersonIn: 'Dates, place and person in charge (optional)',
+    starts: 'Starts',
+    ends: 'Ends',
+    place: 'Place',
+    personInCharge: 'Person in charge',
+    note: 'Note',
+    onlyTheNameAndThe:
+      'Only the name and status are required. Once it’s created, you can add tasks and schedule payments.',
+    cancel: 'Cancel',
+    saveChanges: 'Save changes',
+    createProject: 'Create project',
+    editProject: 'Edit project',
+    newProject: 'New project',
+    enterAName: 'Enter a name.',
+    statusRequired: 'Choose a status.',
+    itCantEndBeforeIt: 'It can’t end before it starts.',
+    useUpTo120Characters: 'Use up to 120 characters.',
+    useUpTo500Characters: 'Use up to 500 characters.',
+    theStatusSaysHowIts:
+      'The status shows where things stand. After that, it updates on its own with your tasks and payments.',
+    changesSaved: 'Changes saved.',
+    projectCreated: 'Project created.',
+  },
+});
 
 /** Qué significa cada uno y cómo sigue. */
 const MEANING: Record<ProjectStatus, string> = {
-  IDEA: 'Aún lo estás pensando. Al agregarle trabajos pasará solo a «Planificado».',
-  PLANNED: 'Ya sabes qué harás. Con el primer pago, hecho o programado, pasará solo a «En curso».',
-  IN_PROGRESS:
-    'Ya está en marcha. Con el último pago pasará solo a «Terminado». Si sobra presupuesto, lo terminas tú.',
-  DONE: 'Ya no falta nada. Baja en la lista, con los terminados.',
-  CANCELLED: 'No se hará. Queda guardado al final de la lista, y puedes reabrirlo.',
+  IDEA: TEXT.youreStillThinkingAboutIt,
+  PLANNED: TEXT.youKnowWhatYoullDo,
+  IN_PROGRESS: TEXT.itsUnderWayWithThe,
+  DONE: TEXT.nothingIsLeftToDo,
+  CANCELLED: TEXT.itWontHappenItStays,
 };
 /** Por qué ya no se puede elegir uno anterior. */
 const REACHED: Partial<Record<ProjectStatus, string>> = {
-  PLANNED: 'ya tiene trabajos',
-  IN_PROGRESS: 'ya tiene pagos',
-  DONE: 'ya está todo pagado',
+  PLANNED: TEXT.itAlreadyHasTasks,
+  IN_PROGRESS: TEXT.itAlreadyHasPayments,
+  DONE: TEXT.everythingIsAlreadyPaid,
 };
 
 export interface ProjectDialogData {
@@ -54,16 +143,16 @@ export function openProject(dialog: Dialog, data: ProjectDialogData) {
   template: `
     <app-dialog-frame [heading]="heading" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
-        <app-field label="Nombre">
+        <app-field [label]="t.nameIt">
           <input
             appControl
             autocomplete="off"
-            placeholder="Ej.: Remodelación casa"
+            [placeholder]="t.eGHomeRenovation"
             [formField]="form.fields.name"
           />
         </app-field>
         <div class="pair">
-          <app-field [label]="'Presupuesto total (' + base + ') (opcional)'">
+          <app-field [label]="t.totalBudget + base + t.optional">
             <input
               appControl
               inputmode="decimal"
@@ -72,10 +161,10 @@ export function openProject(dialog: Dialog, data: ProjectDialogData) {
               [formField]="form.fields.budgetTotal"
             />
           </app-field>
-          <app-field label="Estado">
+          <app-field [label]="t.status">
             <select appControl [formField]="form.fields.status">
               @if (!project) {
-                <option value="">Elige un estado</option>
+                <option value="">{{ t.chooseAStatus }}</option>
               }
               @for (status of statuses; track status.value) {
                 <option [value]="status.value" [disabled]="status.behind">
@@ -88,35 +177,34 @@ export function openProject(dialog: Dialog, data: ProjectDialogData) {
         <p class="notice" aria-live="polite">{{ meaning() }}</p>
         @if (inItems) {
           <p class="hint">
-            Tus trabajos suman {{ inItems }}. Si dejas vacío el presupuesto, será esa suma.
+            {{ t.yourTasksAddUpTo(inItems) }}
           </p>
         }
         <details [open]="!!project">
-          <summary class="link">Fechas, lugar y responsable (opcional)</summary>
+          <summary class="link">{{ t.datesPlaceAndPersonIn }}</summary>
           <div class="form">
             <div class="pair">
-              <app-field label="Empieza">
+              <app-field [label]="t.starts">
                 <input appControl type="date" [formField]="form.fields.startDate" />
               </app-field>
-              <app-field label="Termina">
+              <app-field [label]="t.ends">
                 <input appControl type="date" [formField]="form.fields.endDate" />
               </app-field>
-              <app-field label="Lugar">
+              <app-field [label]="t.place">
                 <input appControl autocomplete="off" [formField]="form.fields.location" />
               </app-field>
-              <app-field label="Responsable">
+              <app-field [label]="t.personInCharge">
                 <input appControl autocomplete="off" [formField]="form.fields.responsible" />
               </app-field>
             </div>
-            <app-field label="Nota">
+            <app-field [label]="t.note">
               <input appControl autocomplete="off" [formField]="form.fields.note" />
             </app-field>
           </div>
         </details>
         @if (!project) {
           <p class="hint">
-            Solo el nombre y el estado son obligatorios. Al crearlo podrás agregar sus trabajos y
-            programar sus pagos.
+            {{ t.onlyTheNameAndThe }}
           </p>
         }
         <app-error-message [error]="form.error()" />
@@ -127,10 +215,10 @@ export function openProject(dialog: Dialog, data: ProjectDialogData) {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="project ? 'Guardar cambios' : 'Crear proyecto'"
+            [label]="project ? t.saveChanges : t.createProject"
             [busy]="form.busy()"
             [wait]="form.wait()"
           />
@@ -148,6 +236,7 @@ export function openProject(dialog: Dialog, data: ProjectDialogData) {
   `,
 })
 export class ProjectDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -155,7 +244,7 @@ export class ProjectDialog {
   protected readonly data = inject<ProjectDialogData>(DIALOG_DATA);
   private readonly summary = this.data.summary;
   protected readonly project = this.summary?.project;
-  protected readonly heading = this.project ? 'Editar proyecto' : 'Nuevo proyecto';
+  protected readonly heading = this.project ? TEXT.editProject : TEXT.newProject;
   protected readonly base = inject(ActiveWorkspace).workspace()?.baseCurrency ?? '';
   private readonly itemsSum = this.summary ? itemsBudget(this.summary) : 0;
   protected readonly inItems = this.itemsSum ? formatMoney(this.itemsSum, this.base) : null;
@@ -184,27 +273,25 @@ export class ProjectDialog {
       note: this.project?.note ?? '',
     },
     rules: (path) => {
-      required(path.name, { message: 'Escribe un nombre.' });
-      required(path.status, { message: 'Elige un estado.' });
+      required(path.name, { message: TEXT.enterAName });
+      required(path.status, { message: TEXT.statusRequired });
       optionalAmount(path.budgetTotal);
       validate(path.endDate, ({ value, valueOf }) =>
         value() && value() < valueOf(path.startDate)
-          ? { kind: 'before', message: 'No puede terminar antes de empezar.' }
+          ? { kind: 'before', message: TEXT.itCantEndBeforeIt }
           : undefined,
       );
       for (const field of [path.name, path.location, path.responsible]) {
-        maxLength(field, 120, { message: 'Usa hasta 120 caracteres.' });
+        maxLength(field, 120, { message: TEXT.useUpTo120Characters });
       }
-      maxLength(path.note, 500, { message: 'Usa hasta 500 caracteres.' });
+      maxLength(path.note, 500, { message: TEXT.useUpTo500Characters });
     },
     send: () => this.save(),
   });
 
   protected readonly meaning = computed(() => {
     const { status } = this.form.model();
-    return status
-      ? MEANING[status]
-      : 'El estado dice en qué va. Después avanza solo con tus trabajos y pagos.';
+    return status ? MEANING[status] : TEXT.theStatusSaysHowIts;
   });
 
   private async save(): Promise<void> {
@@ -228,7 +315,7 @@ export class ProjectDialog {
           () => firstValueFrom(this.api.invoke(createProject, { body })),
           (one) => one.name === body.name && one.budgetTotal === body.budgetTotal,
         );
-    this.toaster.show(project ? 'Cambios guardados.' : 'Proyecto creado.');
+    this.toaster.show(project ? TEXT.changesSaved : TEXT.projectCreated);
     this.transactions.notify();
     this.dialog.close(saved);
   }

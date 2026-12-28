@@ -5,15 +5,27 @@ import { SILENT } from '../../core/http/loading.interceptor';
 import { Api } from '../../shared/api/api';
 import { getGoalCover$Jpeg } from '../../shared/api/functions';
 import { Goal } from '../../shared/api/models';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    photoOf: 'Foto de ',
+    thePhotoCouldntBeLoaded: 'No se pudo cargar la foto.',
+  },
+  en: {
+    photoOf: 'Photo of ',
+    thePhotoCouldntBeLoaded: 'We couldn’t load the photo.',
+  },
+});
 
 /** La foto de una meta. Exige sesión, así que no vale ponerla directamente en un `<img>`: se pide y se muestra. */
 @Component({
   selector: 'app-goal-photo',
   template: `
     @if (url(); as src) {
-      <img [src]="src" [alt]="'Foto de ' + goal().name" />
+      <img [src]="src" [alt]="t.photoOf + goal().name" />
     } @else if (photo.error()) {
-      <p class="hint">No se pudo cargar la foto.</p>
+      <p class="hint">{{ t.thePhotoCouldntBeLoaded }}</p>
     }
   `,
   styles: `
@@ -34,6 +46,7 @@ import { Goal } from '../../shared/api/models';
   `,
 })
 export class GoalPhoto {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   readonly goal = input.required<Goal>();
 

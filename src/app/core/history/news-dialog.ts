@@ -10,6 +10,30 @@ import { ActiveWorkspace } from '../workspace/active-workspace';
 import { amountOf, kindOf, whatOf, whoOf } from './history';
 import { historyNames } from './history-names';
 import { News } from './news';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    news: 'Novedades',
+    newOne: 'nueva',
+    newMany: 'nuevas',
+    newBadge: 'Nuevo',
+    thereAreNoChangesIn: 'Todavía no hay cambios en este espacio.',
+    viewFullHistory: 'Ver todo el historial',
+    today: 'Hoy',
+    yesterday: 'Ayer',
+  },
+  en: {
+    news: 'Activity',
+    newOne: 'new',
+    newMany: 'new',
+    newBadge: 'New',
+    thereAreNoChangesIn: 'Nothing has happened in this space yet.',
+    viewFullHistory: 'View full history',
+    today: 'Today',
+    yesterday: 'Yesterday',
+  },
+});
 
 type Tone = 'income' | 'expense' | 'money' | 'plan' | 'space';
 
@@ -44,11 +68,11 @@ const LOOKS: Record<string, [IconName, Tone] | undefined> = {
   selector: 'app-news-dialog',
   imports: [DialogFrame, Icon, LoadState, RouterLink],
   template: `
-    <app-dialog-frame heading="Novedades">
+    <app-dialog-frame [heading]="t.news">
       <p class="hint space">
         {{ active.workspace()?.name }}
         @if (fresh(); as count) {
-          <span class="count">{{ count }} {{ count === 1 ? 'nueva' : 'nuevas' }}</span>
+          <span class="count">{{ count }} {{ count === 1 ? t.newOne : t.newMany }}</span>
         }
       </p>
       <app-load-state [of]="data" />
@@ -67,7 +91,7 @@ const LOOKS: Record<string, [IconName, Tone] | undefined> = {
                     <p class="hint">
                       {{ one.time }}
                       @if (one.fresh) {
-                        <span class="visually-hidden">Nuevo</span>
+                        <span class="visually-hidden">{{ t.newBadge }}</span>
                       }
                     </p>
                   </div>
@@ -81,11 +105,11 @@ const LOOKS: Record<string, [IconName, Tone] | undefined> = {
         } @empty {
           <div class="empty">
             <span class="badge space"><app-icon name="bell" /></span>
-            <p>Todavía no hay cambios en este espacio.</p>
+            <p>{{ t.thereAreNoChangesIn }}</p>
           </div>
         }
         <footer>
-          <a class="btn" routerLink="/settings/history">Ver todo el historial</a>
+          <a class="btn" routerLink="/settings/history">{{ t.viewFullHistory }}</a>
         </footer>
       }
     </app-dialog-frame>
@@ -206,6 +230,7 @@ const LOOKS: Record<string, [IconName, Tone] | undefined> = {
   `,
 })
 export class NewsDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly news = inject(News);
   protected readonly active = inject(ActiveWorkspace);
@@ -234,9 +259,9 @@ export class NewsDialog {
     const today = todayIn(timeZone);
     const nameOf = (date: string) =>
       date === today
-        ? 'Hoy'
+        ? TEXT.today
         : date === addDays(today, -1)
-          ? 'Ayer'
+          ? TEXT.yesterday
           : formatDate(date, date.slice(0, 4) === today.slice(0, 4) ? 'day' : 'short');
     const read = (entry: AuditEntry) => {
       const [icon, tone] = LOOKS[kindOf(entry)] ?? (['settings', 'space'] as const);

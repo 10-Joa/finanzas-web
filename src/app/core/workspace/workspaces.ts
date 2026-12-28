@@ -32,9 +32,9 @@ const TEXT = texts({
   en: {
     youLeft: (name: Value) => `You left “${name}”.`,
     nowBelongsTo: (name: Value, owner: Value) => `“${name}” now belongs to ${owner}.`,
-    isLoadedYoureNowIn: (name: Value) => `“${name}” is loaded. You’re now in it.`,
-    isLoaded: (name: Value) => `“${name}” is loaded.`,
-    youNoLongerBelongTo: (name: Value) => `You no longer belong to “${name}”.`,
+    isLoadedYoureNowIn: (name: Value) => `“${name}” has been restored, and you’re now in it.`,
+    isLoaded: (name: Value) => `“${name}” has been restored.`,
+    youNoLongerBelongTo: (name: Value) => `You’re no longer a member of “${name}”.`,
   },
 });
 

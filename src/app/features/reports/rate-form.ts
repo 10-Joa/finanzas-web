@@ -9,6 +9,28 @@ import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    youHavePaymentsInEnter: (from: Value) =>
+      `Tienes pagos en ${from}. Escribe a cuánto está hoy para poder sumarlos.`,
+    exchangeRate: 'Tipo de cambio: ',
+    per1: ' por 1 ',
+    saveExchangeRate: 'Guardar tipo de cambio',
+    enterTheExchangeRateLike: 'Escribe el tipo de cambio, como 3.74.',
+    exchangeRateSaved: 'Tipo de cambio guardado.',
+  },
+  en: {
+    youHavePaymentsInEnter: (from: Value) =>
+      `You have payments in ${from}. Enter today’s exchange rate to include them.`,
+    exchangeRate: 'Exchange rate: ',
+    per1: ' per 1 ',
+    saveExchangeRate: 'Save exchange rate',
+    enterTheExchangeRateLike: 'Enter an exchange rate, like 3.74.',
+    exchangeRateSaved: 'Exchange rate saved.',
+  },
+});
 
 /** Guarda el tipo de cambio de hoy que falta para poder sumar. */
 @Component({
@@ -16,8 +38,8 @@ import { Toaster } from '../../shared/ui/toast';
   imports: [Control, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
     <form class="form" [formRoot]="form.fields">
-      <p>Tienes pagos en {{ from() }}. Escribe a cuánto está hoy para poder sumarlos.</p>
-      <app-field [label]="'Tipo de cambio: ' + to() + ' por 1 ' + from()">
+      <p>{{ t.youHavePaymentsInEnter(from()) }}</p>
+      <app-field [label]="t.exchangeRate + to() + t.per1 + from()">
         <input
           appControl
           inputmode="decimal"
@@ -28,16 +50,13 @@ import { Toaster } from '../../shared/ui/toast';
       </app-field>
       <app-error-message [error]="form.error()" />
       <div class="actions">
-        <app-submit-button
-          label="Guardar tipo de cambio"
-          [busy]="form.busy()"
-          [wait]="form.wait()"
-        />
+        <app-submit-button [label]="t.saveExchangeRate" [busy]="form.busy()" [wait]="form.wait()" />
       </div>
     </form>
   `,
 })
 export class RateForm {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   readonly from = input.required<string>();
@@ -50,7 +69,7 @@ export class RateForm {
     rules: (path) => {
       validate(path.rate, ({ value }) =>
         parseRate(value()) === null
-          ? { kind: 'rate', message: 'Escribe el tipo de cambio, como 3.74.' }
+          ? { kind: 'rate', message: TEXT.enterTheExchangeRateLike }
           : undefined,
       );
     },
@@ -62,7 +81,7 @@ export class RateForm {
         rate: parseRate(rate) ?? 0,
       };
       await firstValueFrom(this.api.invoke(setRate, { body }));
-      this.toaster.show('Tipo de cambio guardado.');
+      this.toaster.show(TEXT.exchangeRateSaved);
       this.saved.emit();
     },
   });

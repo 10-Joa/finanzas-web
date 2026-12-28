@@ -17,12 +17,23 @@ function chosen(): string | null {
   }
 }
 
+/** `Casa, Negocio y Viaje`. En inglés, `Casa, Negocio, and Viaje`. */
+export const listed = (names: readonly string[]): string =>
+  new Intl.ListFormat(LANGUAGE, { type: 'conjunction' }).format(names);
+
+/** `16.9 %`. En inglés va junto: `16.9%`. */
+export const PERCENT = LANGUAGE === 'en' ? '%' : ' %';
+
 /** Lo que se puede poner dentro de una frase. */
 export type Value = string | number;
 /** Un texto, uno con huecos, o la pareja «uno, varios». */
 type Entry = string | [one: string, many: string] | ((...values: Value[]) => string);
 
 type Same<T> = T extends string ? string : T;
+
+/** `1 cuenta` · `3 cuentas`. */
+export const counted = (count: number, [one, many]: [one: string, many: string]): string =>
+  `${count} ${count === 1 ? one : many}`;
 
 /** Los textos de un archivo en todos los idiomas. Si a uno le falta una clave, no compila. */
 export function texts<T extends Record<string, Entry>>(all: {

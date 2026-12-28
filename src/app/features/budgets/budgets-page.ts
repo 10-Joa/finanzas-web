@@ -15,7 +15,15 @@ import {
   upsertBudget,
 } from '../../shared/api/functions';
 import { Budget } from '../../shared/api/models';
-import { addMonths, formatDate, isDate, monthRange, todayIn } from '../../shared/format/dates';
+import {
+  addMonths,
+  formatDate,
+  inSentence,
+  isDate,
+  monthName,
+  monthRange,
+  todayIn,
+} from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { FORM_DIALOG } from '../../shared/ui/dialog-frame';
 import { EmptyState } from '../../shared/ui/empty-state';
@@ -28,6 +36,99 @@ import { ProgressBar } from '../../shared/ui/progress-bar';
 import { Toaster } from '../../shared/ui/toast';
 import { BudgetLine, budgetLines, missingFrom, spentBy, totalOf, withoutLimit } from './budget';
 import { BudgetDialog, BudgetDialogData } from './budget-dialog';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    budgets: 'Presupuestos',
+    newLimit: '+ Nuevo límite',
+    eachPurchaseCountsOnThe:
+      'Cada compra cuenta el día que la haces, también con tarjeta. Un límite incluye las subcategorías.',
+    limits: 'Límites',
+    of: (limitAmount: Value) => `de ${limitAmount}`,
+    alreadyCountedWithinItsCategory: '· Ya cuenta dentro de su categoría',
+    changeTheLimitFor: 'Cambiar el límite de ',
+    switch: 'Cambiar',
+    removeTheLimitFor: 'Quitar el límite de ',
+    remove: 'Quitar',
+    thereAreNoLimitsFor: 'Aún no hay límites para este mes',
+    tapNewLimitAndChoose:
+      'Toca «+ Nuevo límite» y elige cuánto quieres gastar en una categoría, como Comida. Si aún no la tienes, la creas ahí mismo.',
+    whenSomeoneSetsALimit:
+      'Cuando alguien ponga un límite a una categoría, aquí se verá cuánto queda.',
+    oneMoment: 'Un momento…',
+    copyTheOnesFrom: 'Copiar los de ',
+    expensesWithoutALimit: 'Gastos sin límite',
+    setALimitFor: 'Poner límite a ',
+    setLimit: 'Poner límite',
+    inYouHad: (previousName: Value, many: Value, part: Value, part2: Value) =>
+      `En ${previousName} tenías ${many} ${part}${part2}`,
+    limit: 'límite',
+    limitMany: 'límites',
+    more: ' más',
+    limitForTheMonth: 'Límite del mes',
+    spent: 'Gastado',
+    inCategoriesWithALimit: 'En las categorías con límite.',
+    youWentOverBy: 'Te pasaste por',
+    youHaveLeft: 'Te queda',
+    todayIsTheLastDay: 'Hoy es el último día del mes.',
+    forDaysCountingToday: (days: Value) => `Para ${days} días, contando hoy.`,
+    overBy: (left: Value) => `Te pasaste por ${left}`,
+    youDontWantToSpend: 'No quieres gastar aquí, y vas bien',
+    youreRightAtTheLimit: 'Llegaste justo al límite',
+    left: (left: Value) => `Quedan ${left}`,
+    youreAlmostThere: (text: Value) => `${text}: ya casi llegas`,
+    noExpenses: (text: Value) => `${text}, sin gastos`,
+    youRemovedTheLimitFor: (name: Value) => `Quitaste el límite de ${name}.`,
+    undo: 'Deshacer',
+    limitCopied: 'Límite copiado.',
+    limitsCopied: 'Límites copiados.',
+  },
+  en: {
+    budgets: 'Budgets',
+    newLimit: '+ New limit',
+    eachPurchaseCountsOnThe:
+      'Purchases count on the day you make them, including card purchases. A limit includes its subcategories.',
+    limits: 'Limits',
+    of: (limitAmount: Value) => `of ${limitAmount}`,
+    alreadyCountedWithinItsCategory: '· Already included in its category',
+    changeTheLimitFor: 'Change the limit for ',
+    switch: 'Change',
+    removeTheLimitFor: 'Remove the limit for ',
+    remove: 'Remove',
+    thereAreNoLimitsFor: 'No limits for this month yet',
+    tapNewLimitAndChoose:
+      'Tap “+ New limit” and choose how much you want to spend on a category, like Food. If it doesn’t exist yet, you can create it right there.',
+    whenSomeoneSetsALimit: 'When someone sets a limit, you’ll see how much is left here.',
+    oneMoment: 'One moment…',
+    copyTheOnesFrom: 'Copy limits from ',
+    expensesWithoutALimit: 'Spending without a limit',
+    setALimitFor: 'Set limit for ',
+    setLimit: 'Set limit',
+    inYouHad: (previousName: Value, many: Value, part: Value, part2: Value) =>
+      `In ${previousName} you had ${many}${part2} ${part}`,
+    limit: 'limit',
+    limitMany: 'limits',
+    more: ' more',
+    limitForTheMonth: 'Monthly limit',
+    spent: 'Spent',
+    inCategoriesWithALimit: 'In categories with a limit.',
+    youWentOverBy: 'Over by',
+    youHaveLeft: 'Left to spend',
+    todayIsTheLastDay: 'Today’s the last day of the month.',
+    forDaysCountingToday: (days: Value) => `For ${days} days, including today.`,
+    overBy: (left: Value) => `${left} over`,
+    youDontWantToSpend: 'You don’t want to spend here, and you haven’t',
+    youreRightAtTheLimit: 'You’ve hit your limit',
+    left: (left: Value) => `${left} left`,
+    youreAlmostThere: (text: Value) => `${text}: you’re close to your limit`,
+    noExpenses: (text: Value) => `${text}, nothing spent`,
+    youRemovedTheLimitFor: (name: Value) => `You removed the limit for ${name}.`,
+    undo: 'Undo',
+    limitCopied: 'Limit copied.',
+    limitsCopied: 'Limits copied.',
+  },
+});
 
 /** Cuánto se quiere gastar en cada categoría este mes, y cuánto se lleva. El mes va en la dirección. */
 @Component({
@@ -43,16 +144,16 @@ import { BudgetDialog, BudgetDialogData } from './budget-dialog';
     ProgressBar,
   ],
   template: `
-    <app-page-header heading="Presupuestos" [subtitle]="subtitle()">
+    <app-page-header [heading]="t.budgets" [subtitle]="subtitle()">
       <div class="tools">
         <app-period-nav
-          unit="mes"
+          unit="month"
           [previous]="{ month: near(-1) }"
           [today]="{}"
           [next]="{ month: near(1) }"
         />
         @if (active.canEdit() && data.hasValue()) {
-          <button type="button" class="btn btn-primary" (click)="edit({})">+ Nuevo límite</button>
+          <button type="button" class="btn btn-primary" (click)="edit({})">{{ t.newLimit }}</button>
         }
       </div>
     </app-page-header>
@@ -62,25 +163,24 @@ import { BudgetDialog, BudgetDialogData } from './budget-dialog';
       @if (lines().length > 0) {
         <app-figures [items]="figures()" />
         <p class="hint criterion">
-          Cada compra cuenta el día que la haces, también con tarjeta. Un límite incluye las
-          subcategorías.
+          {{ t.eachPurchaseCountsOnThe }}
         </p>
-        <ul class="card rows" aria-label="Límites">
+        <ul class="card rows" [attr.aria-label]="t.limits">
           @for (line of lines(); track line.budget.id) {
             <li>
               <div>
                 <div class="line">
                   <h2>{{ line.name }}</h2>
                   <p>
-                    <strong>{{ line.spent | money: base() }}</strong> de
-                    {{ line.budget.limitAmount | money: base() }}
+                    <strong>{{ line.spent | money: base() }}</strong>
+                    {{ t.of(line.budget.limitAmount | money: base()) }}
                   </p>
                 </div>
                 <app-progress-bar [percent]="line.percent" />
                 <p class="hint">
                   <span [class]="line.level">{{ says(line) }}</span>
                   @if (line.inside) {
-                    · Ya cuenta dentro de su categoría
+                    {{ t.alreadyCountedWithinItsCategory }}
                   }
                 </p>
               </div>
@@ -89,19 +189,19 @@ import { BudgetDialog, BudgetDialogData } from './budget-dialog';
                   <button
                     type="button"
                     class="btn"
-                    [attr.aria-label]="'Cambiar el límite de ' + line.name"
+                    [attr.aria-label]="t.changeTheLimitFor + line.name"
                     (click)="edit({ original: { budget: line.budget, name: line.name } })"
                   >
-                    Cambiar
+                    {{ t.switch }}
                   </button>
                   <button
                     type="button"
                     class="btn"
-                    [attr.aria-label]="'Quitar el límite de ' + line.name"
+                    [attr.aria-label]="t.removeTheLimitFor + line.name"
                     [attr.aria-disabled]="busy() || null"
                     (click)="remove(line)"
                   >
-                    Quitar
+                    {{ t.remove }}
                   </button>
                 </div>
               }
@@ -110,12 +210,8 @@ import { BudgetDialog, BudgetDialogData } from './budget-dialog';
         </ul>
       } @else {
         <app-empty-state
-          heading="Aún no hay límites para este mes"
-          [description]="
-            active.canEdit()
-              ? 'Toca «+ Nuevo límite» y elige cuánto quieres gastar en una categoría, como Comida. Si aún no la tienes, la creas ahí mismo.'
-              : 'Cuando alguien ponga un límite a una categoría, aquí se verá cuánto queda.'
-          "
+          [heading]="t.thereAreNoLimitsFor"
+          [description]="active.canEdit() ? t.tapNewLimitAndChoose : t.whenSomeoneSetsALimit"
         />
       }
       @if (active.canEdit() && missing().length > 0) {
@@ -123,13 +219,13 @@ import { BudgetDialog, BudgetDialogData } from './budget-dialog';
           <h2 id="copy">{{ copyTitle() }}</h2>
           <p class="hint">{{ missingNames() }}</p>
           <button type="button" class="btn" [attr.aria-disabled]="busy() || null" (click)="copy()">
-            {{ busy() ? 'Un momento…' : 'Copiar los de ' + previousName() }}
+            {{ busy() ? t.oneMoment : t.copyTheOnesFrom + previousName() }}
           </button>
         </section>
       }
       @if (others().length > 0) {
         <section class="card" aria-labelledby="others">
-          <h2 id="others">Gastos sin límite</h2>
+          <h2 id="others">{{ t.expensesWithoutALimit }}</h2>
           <ul class="rows">
             @for (one of others(); track one.id) {
               <li>
@@ -139,10 +235,10 @@ import { BudgetDialog, BudgetDialogData } from './budget-dialog';
                   <button
                     type="button"
                     class="btn"
-                    [attr.aria-label]="'Poner límite a ' + one.name"
+                    [attr.aria-label]="t.setALimitFor + one.name"
                     (click)="edit({ categoryId: one.id })"
                   >
-                    Poner límite
+                    {{ t.setLimit }}
                   </button>
                 }
               </li>
@@ -221,6 +317,7 @@ import { BudgetDialog, BudgetDialogData } from './budget-dialog';
   `,
 })
 export class BudgetsPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
@@ -236,9 +333,7 @@ export class BudgetsPage {
     return isDate(month, 'month') ? month : this.today().slice(0, 7);
   });
   protected readonly near = (months: number) => addMonths(this.period(), months);
-  protected readonly previousName = computed(() =>
-    formatDate(this.near(-1), 'month').split(' ')[0].toLowerCase(),
-  );
+  protected readonly previousName = computed(() => inSentence(monthName(this.near(-1))));
   protected readonly subtitle = computed(() =>
     [formatDate(this.period(), 'month'), this.active.workspace()?.name].filter(Boolean).join(' · '),
   );
@@ -281,7 +376,12 @@ export class BudgetsPage {
   protected readonly copyTitle = computed(() => {
     const some = this.lines().length > 0;
     const many = this.missing().length;
-    return `En ${this.previousName()} tenías ${many} ${many === 1 ? 'límite' : 'límites'}${some ? ' más' : ''}`;
+    return TEXT.inYouHad(
+      this.previousName(),
+      many,
+      many === 1 ? TEXT.limit : TEXT.limitMany,
+      some ? TEXT.more : '',
+    );
   });
   protected readonly missingNames = computed(() =>
     budgetLines(this.missing(), this.all()?.categories ?? [], new Map())
@@ -299,10 +399,10 @@ export class BudgetsPage {
   protected readonly figures = computed((): Figure[] => {
     const { limit, spent, left } = totalOf(this.lines());
     return [
-      { label: 'Límite del mes', value: this.money(limit) },
-      { label: 'Gastado', value: this.money(spent), note: 'En las categorías con límite.' },
+      { label: TEXT.limitForTheMonth, value: this.money(limit) },
+      { label: TEXT.spent, value: this.money(spent), note: TEXT.inCategoriesWithALimit },
       {
-        label: left < 0 ? 'Te pasaste por' : 'Te queda',
+        label: left < 0 ? TEXT.youWentOverBy : TEXT.youHaveLeft,
         value: this.money(Math.abs(left)),
         tone: left < 0 ? 'expense' : 'income',
         note: this.daysLeft(),
@@ -323,24 +423,24 @@ export class BudgetsPage {
       return undefined;
     }
     const days = Number(monthRange(this.period()).to.slice(8)) - Number(this.today().slice(8)) + 1;
-    return days === 1 ? 'Hoy es el último día del mes.' : `Para ${days} días, contando hoy.`;
+    return days === 1 ? TEXT.todayIsTheLastDay : TEXT.forDaysCountingToday(days);
   }
 
   protected says({ level, left, budget, spent }: BudgetLine): string {
     if (level === 'over') {
-      return `Te pasaste por ${this.money(-left)}`;
+      return TEXT.overBy(this.money(-left));
     }
     if (budget.limitAmount === 0) {
-      return 'No quieres gastar aquí, y vas bien';
+      return TEXT.youDontWantToSpend;
     }
     if (left === 0) {
-      return 'Llegaste justo al límite';
+      return TEXT.youreRightAtTheLimit;
     }
-    const text = `Quedan ${this.money(left)}`;
+    const text = TEXT.left(this.money(left));
     return level === 'near'
-      ? `${text}: ya casi llegas`
+      ? TEXT.youreAlmostThere(text)
       : spent === 0
-        ? `${text}, sin gastos`
+        ? TEXT.noExpenses(text)
         : text;
   }
 
@@ -365,8 +465,8 @@ export class BudgetsPage {
   protected async remove({ budget, name }: BudgetLine): Promise<void> {
     await this.run(async () => {
       await firstValueFrom(this.api.invoke(deleteBudget, { budgetId: budget.id }));
-      this.toaster.show(`Quitaste el límite de ${name}.`, {
-        label: 'Deshacer',
+      this.toaster.show(TEXT.youRemovedTheLimitFor(name), {
+        label: TEXT.undo,
         run: () => void this.run(() => this.put(budget, budget.month)),
       });
     });
@@ -379,7 +479,7 @@ export class BudgetsPage {
       for (const budget of missing) {
         await this.put(budget, month);
       }
-      this.toaster.show(missing.length === 1 ? 'Límite copiado.' : 'Límites copiados.');
+      this.toaster.show(missing.length === 1 ? TEXT.limitCopied : TEXT.limitsCopied);
     });
   }
 

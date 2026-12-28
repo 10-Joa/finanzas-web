@@ -27,9 +27,9 @@ const TEXT = texts({
   en: {
     changeName: 'Change name',
     yourName: 'Your name',
-    forExampleAna: 'E.g. Ana Torres',
+    forExampleAna: 'e.g., Ana Torres',
     thisIsHowOthersSee:
-      'This is how others see you and how you appear in the change history, including what you did before.',
+      'This is how others see you, including in the change history for things you did before.',
     cancel: 'Cancel',
     save: 'Save',
     enterYourName: 'Enter your name.',

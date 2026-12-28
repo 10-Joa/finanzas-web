@@ -26,11 +26,11 @@ const TEXT = texts({
   },
   en: {
     space: 'Space',
-    youCanAlsoHandIt: 'You can also hand it over to another member.',
+    youCanAlsoHandIt: 'You can also transfer it to another member.',
     deleteSpace: (name: Value) => `Delete ${name}`,
     itsYourOnlySpaceAnd:
       'It’s your only space, and you need at least one. To delete it, create another one first.',
-    onlyTheOwnerCanChange: 'Only the owner can change these details.',
+    onlyTheOwnerCanChange: 'Only the owner can change these settings.',
     name: 'Name',
     baseCurrency: 'Base currency',
     timeZone: 'Time zone',

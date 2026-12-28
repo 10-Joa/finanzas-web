@@ -13,7 +13,7 @@ const TEXT = texts({
   en: {
     space: 'Space: ',
     switch: '. Switch',
-    theresNewsInAnotherSpace: ', there’s news in another space',
+    theresNewsInAnotherSpace: ', new activity in another space',
   },
 });
 

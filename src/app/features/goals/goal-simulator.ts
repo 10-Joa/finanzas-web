@@ -24,6 +24,71 @@ import { formatMoney } from '../../shared/format/money';
 import { LoadState } from '../../shared/ui/load-state';
 import { Toaster } from '../../shared/ui/toast';
 import { dateOf, duration, slider, toInput } from './goal';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    simulator: 'Simulador',
+    setAnAmountForYour: 'Ponle un monto a tu meta y te diré cuándo llegarías aportando cada mes.',
+    setAnAmount: 'Poner un monto',
+    youveAlreadySavedItAll: 'Ya juntaste todo: no hace falta calcular nada más.',
+    moveTheSliderToSee: 'Mueve la barra para ver cuándo llegarías. No cambia nada de tu meta.',
+    ifIContributeEachMonth: 'Si aporto al mes',
+    monthlyEnding: ' al mes',
+    planAMonth: (monthly: Value) => `Planear ${monthly} al mes`,
+    howSoonDoYouWant: '¿En cuánto tiempo la quieres?',
+    anotherTimeFrameYears: 'Otro plazo (años)',
+    eG4: 'Ej.: 4',
+    toGoThisIsWhat: (remaining: Value) =>
+      `Faltan ${remaining}. Esto tendrías que aportar cada mes:`,
+    enterTheYearsFrom0: 'Escribe los años, de 0.1 a 100.',
+    aMonth: 'al mes',
+    moreThan100Years: 'Más de 100 años',
+    withAMonthYoudGet: (monthly: Value) => `Con ${monthly} al mes llegarías en`,
+    ifYouGoOnAs: (monthly: Value) => `Si sigues como hasta ahora (${monthly} al mes)`,
+    toGetThereIn: (date: Value) => `Para llegar en ${date}`,
+    amountAMonth: (needed: Value) => `${needed} al mes`,
+    year: 'año',
+    years: 'años',
+    youCanAffordItIs: (averageMonthly: Value) =>
+      `«Te alcanza» es lo que cabe en tu promedio de ${averageMonthly} al mes.`,
+    whenYouHaveContributionsIn:
+      'Cuando tengas aportes en 3 meses distintos te diré cuáles te alcanzan.',
+    monthlyContributionSaved: 'Aporte al mes guardado.',
+    reachable: '✓ Te alcanza',
+  },
+  en: {
+    simulator: 'Simulator',
+    setAnAmountForYour:
+      'Set a goal amount and you’ll see when you’d get there by saving every month.',
+    setAnAmount: 'Set an amount',
+    youveAlreadySavedItAll: 'You’ve already saved it all. There’s nothing left to calculate.',
+    moveTheSliderToSee: 'Move the slider to see when you’d get there. It won’t change your goal.',
+    ifIContributeEachMonth: 'Saving each month:',
+    monthlyEnding: ' a month',
+    planAMonth: (monthly: Value) => `Plan on ${monthly} a month`,
+    howSoonDoYouWant: 'How soon do you want it?',
+    anotherTimeFrameYears: 'Other time frame (years)',
+    eG4: 'e.g., 4',
+    toGoThisIsWhat: (remaining: Value) =>
+      `${remaining} to go. Here’s what you’d need to save each month:`,
+    enterTheYearsFrom0: 'Enter a number of years from 0.1 to 100.',
+    aMonth: 'a month',
+    moreThan100Years: 'More than 100 years',
+    withAMonthYoudGet: (monthly: Value) => `With ${monthly} a month you’d get there in`,
+    ifYouGoOnAs: (monthly: Value) => `If you keep going as you are (${monthly} a month)`,
+    toGetThereIn: (date: Value) => `To get there by ${date}`,
+    amountAMonth: (needed: Value) => `${needed} a month`,
+    year: 'year',
+    years: 'years',
+    youCanAffordItIs: (averageMonthly: Value) =>
+      `“Within reach” means it fits your average of ${averageMonthly} a month.`,
+    whenYouHaveContributionsIn:
+      'Once you have contributions in 3 different months, you’ll see which ones are within reach.',
+    monthlyContributionSaved: 'Monthly contribution saved.',
+    reachable: '✓ Within reach',
+  },
+});
 
 /** Lo que se espera a que se deje de mover antes de preguntar al servidor. */
 const PAUSE = 300;
@@ -35,20 +100,22 @@ const PAUSE = 300;
   template: `
     @if (!goal().targetAmount) {
       <section class="card">
-        <h3>Simulador</h3>
-        <p class="hint">Ponle un monto a tu meta y te diré cuándo llegarías aportando cada mes.</p>
+        <h3>{{ t.simulator }}</h3>
+        <p class="hint">{{ t.setAnAmountForYour }}</p>
         @if (active.canEdit()) {
-          <button type="button" class="btn" (click)="wantsTarget.emit()">Poner un monto</button>
+          <button type="button" class="btn" (click)="wantsTarget.emit()">
+            {{ t.setAnAmount }}
+          </button>
         }
       </section>
     } @else if (goal().remaining === 0) {
-      <p class="notice">Ya juntaste todo: no hace falta calcular nada más.</p>
+      <p class="notice">{{ t.youveAlreadySavedItAll }}</p>
     } @else {
       <section class="card" aria-labelledby="simulator">
-        <h3 id="simulator">Simulador</h3>
-        <p class="hint">Mueve la barra para ver cuándo llegarías. No cambia nada de tu meta.</p>
+        <h3 id="simulator">{{ t.simulator }}</h3>
+        <p class="hint">{{ t.moveTheSliderToSee }}</p>
         <label for="monthly">
-          Si aporto al mes <strong>{{ money(monthly()) }}</strong>
+          {{ t.ifIContributeEachMonth }} <strong>{{ money(monthly()) }}</strong>
         </label>
         <input
           id="monthly"
@@ -57,7 +124,7 @@ const PAUSE = 300;
           [max]="range().max"
           [step]="range().step"
           [value]="monthly()"
-          [attr.aria-valuetext]="money(monthly()) + ' al mes'"
+          [attr.aria-valuetext]="money(monthly()) + t.monthlyEnding"
           (input)="monthly.set(+bar.value)"
           #bar
         />
@@ -77,20 +144,20 @@ const PAUSE = 300;
             [attr.aria-disabled]="saving() || null"
             (click)="plan()"
           >
-            Planear {{ money(monthly()) }} al mes
+            {{ t.planAMonth(money(monthly())) }}
           </button>
         }
       </section>
       <section class="card" aria-labelledby="terms">
         <div class="head">
-          <h3 id="terms">¿En cuánto tiempo la quieres?</h3>
+          <h3 id="terms">{{ t.howSoonDoYouWant }}</h3>
           <label>
-            Otro plazo (años)
+            {{ t.anotherTimeFrameYears }}
             <input
               class="control"
               inputmode="decimal"
               autocomplete="off"
-              placeholder="Ej.: 4"
+              [placeholder]="t.eG4"
               [value]="years()"
               (input)="years.set(box.value)"
               [attr.aria-invalid]="invalid() || null"
@@ -99,16 +166,16 @@ const PAUSE = 300;
           </label>
         </div>
         <p class="hint">
-          Faltan {{ money(goal().remaining ?? 0) }}. Esto tendrías que aportar cada mes:
+          {{ t.toGoThisIsWhat(money(goal().remaining ?? 0)) }}
         </p>
-        <p class="wrong" role="alert">{{ invalid() ? 'Escribe los años, de 0.1 a 100.' : '' }}</p>
+        <p class="wrong" role="alert">{{ invalid() ? t.enterTheYearsFrom0 : '' }}</p>
         <app-load-state [of]="terms" />
         <ul class="terms">
           @for (term of options(); track term.years) {
             <li [class.chosen]="term.chosen">
               <span>{{ term.label }}</span>
               <strong>{{ term.amount }}</strong>
-              <span class="hint">{{ term.reachable ? '✓ Te alcanza' : 'al mes' }}</span>
+              <span class="hint">{{ term.reachable ? t.reachable : t.aMonth }}</span>
             </li>
           }
         </ul>
@@ -206,6 +273,7 @@ const PAUSE = 300;
   `,
 })
 export class GoalSimulator {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -252,25 +320,30 @@ export class GoalSimulator {
     const goal = this.goal();
     const says = (one: GoalProjection) =>
       one.months === undefined || !one.estimatedDate
-        ? 'Más de 100 años'
+        ? TEXT.moreThan100Years
         : `${formatDate(one.estimatedDate, 'month')} · ${duration(one.months)}`;
     const now = this.lastSimulated();
     const average = this.average.hasValue() ? this.average.value() : undefined;
     const needed = this.progress().requiredMonthly;
     return [
       ...(now
-        ? [{ label: `Con ${this.money(now.monthly)} al mes llegarías en`, value: says(now) }]
+        ? [{ label: TEXT.withAMonthYoudGet(this.money(now.monthly)), value: says(now) }]
         : []),
       ...(average
         ? [
             {
-              label: `Si sigues como hasta ahora (${this.money(average.monthly)} al mes)`,
+              label: TEXT.ifYouGoOnAs(this.money(average.monthly)),
               value: says(average),
             },
           ]
         : []),
       ...(needed && goal.targetDate
-        ? [{ label: `Para llegar en ${dateOf(goal)}`, value: `${this.money(needed)} al mes` }]
+        ? [
+            {
+              label: TEXT.toGetThereIn(dateOf(goal) ?? ''),
+              value: TEXT.amountAMonth(this.money(needed)),
+            },
+          ]
         : []),
     ];
   });
@@ -303,15 +376,15 @@ export class GoalSimulator {
       ...term,
       chosen: term === custom,
       reachable: term.reachable && this.rhythm(),
-      label: `${term.years} ${term.years === 1 ? 'año' : 'años'}`,
+      label: `${term.years} ${term.years === 1 ? TEXT.year : TEXT.years}`,
       amount: this.money(term.requiredMonthly),
     }));
   });
   protected readonly reach = computed(() => {
     const { averageMonthly } = this.progress();
     return this.rhythm()
-      ? `«Te alcanza» es lo que cabe en tu promedio de ${this.money(averageMonthly)} al mes.`
-      : 'Cuando tengas aportes en 3 meses distintos te diré cuáles te alcanzan.';
+      ? TEXT.youCanAffordItIs(this.money(averageMonthly))
+      : TEXT.whenYouHaveContributionsIn;
   });
   protected readonly saving = signal(false);
 
@@ -332,7 +405,7 @@ export class GoalSimulator {
     try {
       const body = toInput(this.goal(), { plannedMonthly: this.monthly() });
       await firstValueFrom(this.api.invoke(updateGoal, { goalId: this.goal().id, body }));
-      this.toaster.show('Aporte al mes guardado.');
+      this.toaster.show(TEXT.monthlyContributionSaved);
       this.transactions.notify();
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;

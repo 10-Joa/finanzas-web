@@ -2,6 +2,56 @@ import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../shared/format/money';
 import { AccountRow } from '../../core/accounts/overview';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    openTheBankFor: 'Abrir banco de ',
+    anotherTab: ' (otra pestaña)',
+    openBank: 'Abrir banco',
+    payOne: 'Pagar ',
+    youDontOweAnythingOn: 'No debes nada en esta tarjeta.',
+    pay: 'Pagar',
+    purchaseWith: 'Compra con ',
+    purchase: '+ Compra',
+    statementOf: 'Estado de cuenta de ',
+    statement: 'Estado de cuenta',
+    transactionsOf: 'Movimientos de ',
+    transactions: 'Movimientos',
+    editOne: 'Editar ',
+    edit: 'Editar',
+    creditBalance: 'Saldo a favor',
+    debt: 'Deuda',
+    limit: 'Límite',
+    closingDue: 'Corte / pago',
+    youUsed: 'Usaste el ',
+    ofTheLimit: ' % del límite',
+    day: (value: Value) => `día ${value}`,
+  },
+  en: {
+    openTheBankFor: 'Bank website for ',
+    anotherTab: ' (opens in a new tab)',
+    openBank: 'Bank website',
+    payOne: 'Pay ',
+    youDontOweAnythingOn: 'You don’t owe anything on this card.',
+    pay: 'Pay',
+    purchaseWith: 'Purchase with ',
+    purchase: '+ Purchase',
+    statementOf: 'Statement for ',
+    statement: 'Statement',
+    transactionsOf: 'Transactions for ',
+    transactions: 'Transactions',
+    editOne: 'Edit ',
+    edit: 'Edit',
+    creditBalance: 'Credit balance',
+    debt: 'You owe',
+    limit: 'Limit',
+    closingDue: 'Closing / due',
+    youUsed: 'You’ve used ',
+    ofTheLimit: '% of your limit',
+    day: (value: Value) => `day ${value}`,
+  },
+});
 
 /** Una tarjeta de crédito: deuda, límite, fechas y cuánto del límite está usado. */
 @Component({
@@ -17,76 +67,72 @@ import { AccountRow } from '../../core/accounts/overview';
             target="_blank"
             rel="noopener noreferrer"
             [href]="url"
-            [attr.aria-label]="'Abrir banco de ' + card().name + ' (otra pestaña)'"
-            >Abrir banco</a
+            [attr.aria-label]="t.openTheBankFor + card().name + t.anotherTab"
+            >{{ t.openBank }}</a
           >
         }
         @if (editable()) {
           <button
             type="button"
             class="btn btn-primary"
-            [attr.aria-label]="'Pagar ' + card().name"
+            [attr.aria-label]="t.payOne + card().name"
             [disabled]="card().debt <= 0"
-            [title]="card().debt > 0 ? '' : 'No debes nada en esta tarjeta.'"
+            [title]="card().debt > 0 ? '' : t.youDontOweAnythingOn"
             (click)="pay.emit()"
           >
-            Pagar
+            {{ t.pay }}
           </button>
           <button
             type="button"
             class="btn"
-            [attr.aria-label]="'Compra con ' + card().name"
+            [attr.aria-label]="t.purchaseWith + card().name"
             (click)="purchase.emit()"
           >
-            + Compra
+            {{ t.purchase }}
           </button>
         }
         <button
           type="button"
           class="btn"
-          [attr.aria-label]="'Estado de cuenta de ' + card().name"
+          [attr.aria-label]="t.statementOf + card().name"
           (click)="statement.emit()"
         >
-          Estado de cuenta
+          {{ t.statement }}
         </button>
         <a
           class="btn"
           [routerLink]="['/accounts', card().id]"
-          [attr.aria-label]="'Movimientos de ' + card().name"
-          >Movimientos</a
+          [attr.aria-label]="t.transactionsOf + card().name"
+          >{{ t.transactions }}</a
         >
         @if (editable()) {
           <button
             type="button"
             class="btn"
-            [attr.aria-label]="'Editar ' + card().name"
+            [attr.aria-label]="t.editOne + card().name"
             (click)="edit.emit()"
           >
-            Editar
+            {{ t.edit }}
           </button>
         }
       </div>
     </header>
     <dl>
       <div>
-        <dt>{{ card().balance > 0 ? 'Saldo a favor' : 'Deuda' }}</dt>
+        <dt>{{ card().balance > 0 ? t.creditBalance : t.debt }}</dt>
         <dd>{{ (card().balance > 0 ? card().balance : card().debt) | money: card().currency }}</dd>
       </div>
       <div>
-        <dt>Límite</dt>
+        <dt>{{ t.limit }}</dt>
         <dd>{{ card().creditLimit | money: card().currency }}</dd>
       </div>
       <div>
-        <dt>Corte / pago</dt>
+        <dt>{{ t.closingDue }}</dt>
         <dd>{{ days() }}</dd>
       </div>
     </dl>
     @if (card().used !== undefined) {
-      <div
-        class="track"
-        role="img"
-        [attr.aria-label]="'Usaste el ' + card().used + ' % del límite'"
-      >
+      <div class="track" role="img" [attr.aria-label]="t.youUsed + card().used + t.ofTheLimit">
         <div [class.over]="card().used! > 100" [style.inline-size.%]="card().used"></div>
       </div>
     }
@@ -145,6 +191,7 @@ import { AccountRow } from '../../core/accounts/overview';
   `,
 })
 export class CreditCard {
+  protected readonly t = TEXT;
   readonly card = input.required<AccountRow>();
   readonly editable = input(false);
   readonly edit = output();
@@ -153,7 +200,7 @@ export class CreditCard {
   readonly purchase = output();
   protected readonly days = computed(() => {
     const { closingDay, dueDay } = this.card();
-    const day = (value?: number) => (value ? `día ${value}` : '—');
+    const day = (value?: number) => (value ? TEXT.day(value) : '—');
     return closingDay || dueDay ? `${day(closingDay)} / ${day(dueDay)}` : '—';
   });
 }

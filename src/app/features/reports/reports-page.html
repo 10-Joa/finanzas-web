@@ -1,11 +1,11 @@
-<app-page-header heading="Reportes" [subtitle]="subtitle()">
+<app-page-header [heading]="t.reports" [subtitle]="subtitle()">
   <button type="button" class="btn" [attr.aria-disabled]="exporting() || null" (click)="export()">
-    {{ exporting() ? 'Un momento…' : 'Exportar CSV' }}
+    {{ exporting() ? t.oneMoment : t.exportCsv }}
   </button>
 </app-page-header>
 <app-error-message [error]="exportError()" />
 <div class="filters">
-  <nav aria-label="Periodo">
+  <nav [attr.aria-label]="t.period">
     @for (one of periods; track one.id) {
       <a
         class="btn"
@@ -18,8 +18,8 @@
     }
   </nav>
   @if (accounts().length > 1) {
-    <select #account class="control" aria-label="Cuenta" (change)="choose(account.value)">
-      <option value="" [selected]="!filter()">Todas las cuentas</option>
+    <select #account class="control" [attr.aria-label]="t.account" (change)="choose(account.value)">
+      <option value="" [selected]="!filter()">{{ t.allAccounts }}</option>
       @for (one of accounts(); track one.id) {
         <option [value]="one.id" [selected]="one.id === filter()?.id">{{ one.name }}</option>
       }
@@ -44,8 +44,8 @@
       @if (isEmpty()) {
         <app-empty-state
           class="wide"
-          heading="Sin movimientos en este periodo"
-          description="Cuando anotes ingresos y gastos, aquí verás cómo cambian mes a mes."
+          [heading]="t.noTransactionsInThisPeriod"
+          [description]="t.onceYouRecord"
         />
       } @else {
         @let byWeek = all.period.months === 1;
@@ -55,27 +55,31 @@
           [class.stale]="monthly.isLoading()"
           [class.wide]="isCard()"
         >
-          <h2 id="flows">Ingresos y egresos por {{ byWeek ? 'semana' : 'mes' }}</h2>
+          <h2 id="flows">{{ t.incomeAndExpensesBy(byWeek ? t.week : t.month) }}</h2>
           <app-bar-chart [series]="both" [rows]="flows()" [currency]="base()" />
           @if (average(); as mean) {
             <p class="hint">
-              Promedio al mes: {{ mean.income | money: base() }} de ingresos y
-              {{ mean.expense | money: base() }} de egresos. Sale de {{ mean.months }} meses
-              terminados.
+              {{
+                t.monthlyAverageOfIncomeAnd(
+                  mean.income | money: base(),
+                  mean.expense | money: base(),
+                  mean.months
+                )
+              }}
             </p>
           }
           @if (byWeek) {
-            <p class="hint">Cada semana cuenta solo sus días de este mes.</p>
+            <p class="hint">{{ t.eachWeekOnlyCountsIts }}</p>
           }
           <details>
-            <summary class="link">Ver los montos</summary>
+            <summary class="link">{{ t.viewTheAmounts }}</summary>
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{{ byWeek ? 'Semana' : 'Mes' }}</th>
-                  <th scope="col">Ingresos</th>
-                  <th scope="col">Egresos</th>
-                  <th scope="col">Neto</th>
+                  <th scope="col">{{ byWeek ? t.weekColumn : t.monthColumn }}</th>
+                  <th scope="col">{{ t.income }}</th>
+                  <th scope="col">{{ t.expenses }}</th>
+                  <th scope="col">{{ t.net }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -93,11 +97,11 @@
         </section>
         @if (!isCard()) {
           <section class="card" aria-labelledby="nets" [class.stale]="monthly.isLoading()">
-            <h2 id="nets">Ahorro neto por {{ byWeek ? 'semana' : 'mes' }}</h2>
+            <h2 id="nets">{{ t.netSavingsBy(byWeek ? t.week : t.month) }}</h2>
             <app-bar-chart [series]="one" [rows]="nets()" [currency]="base()" />
             @if (average(); as mean) {
               <p class="hint">
-                Promedio al mes: {{ mean.net | money: base() }}, sin contar el mes en curso.
+                {{ t.monthlyAverageNotCountingThe(mean.net | money: base()) }}
               </p>
             }
           </section>
@@ -106,9 +110,9 @@
     }
   }
   <section class="card" aria-labelledby="categories">
-    <h2 id="categories">Categorías: este mes y su promedio</h2>
+    <h2 id="categories">{{ t.categoriesThisMonthAndIts }}</h2>
     @if (filter()) {
-      <span class="tag">De todas las cuentas</span>
+      <span class="tag">{{ t.ofAllAccounts }}</span>
     }
     <p class="hint">{{ soFar() }}</p>
     <app-load-state [of]="categories" />
@@ -120,14 +124,14 @@
           [currency]="base()"
         />
       } @else {
-        <p>Aún no hay gastos este mes.</p>
+        <p>{{ t.thereAreNoExpensesThis }}</p>
       }
     }
   </section>
   <section class="card" aria-labelledby="commitments">
-    <h2 id="commitments">Lo que viene (estimado)</h2>
+    <h2 id="commitments">{{ t.comingUpEstimate }}</h2>
     @if (filter()) {
-      <span class="tag">De todas las cuentas</span>
+      <span class="tag">{{ t.ofAllAccounts }}</span>
     }
     @if (missingCurrency(); as currency) {
       <app-rate-form
@@ -141,7 +145,7 @@
     }
     @if (commitments.hasValue()) {
       @if (owesNothing()) {
-        <p>No tienes pagos anotados para los próximos meses.</p>
+        <p>{{ t.youHaveNoPaymentsRecorded }}</p>
       } @else {
         <ul class="rows">
           @for (one of owed(); track one.month) {
@@ -150,17 +154,17 @@
                 <p>
                   {{ one.month | businessDate: 'month' }}
                   @if ($first) {
-                    · lo que falta
+                    {{ t.whatsLeft }}
                   }
                 </p>
-                <p class="hint">{{ one.parts || 'Nada por pagar' }}</p>
+                <p class="hint">{{ one.parts || t.nothingToPay }}</p>
               </div>
               <strong>{{ one.total | money: base() }}</strong>
             </li>
           }
         </ul>
       }
-      <p class="hint">Suma tus cuotas, los pagos programados y los gastos fijos.</p>
+      <p class="hint">{{ t.addsUpYourInstallmentsScheduled }}</p>
     }
   </section>
 </div>

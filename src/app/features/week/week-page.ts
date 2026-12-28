@@ -27,6 +27,52 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { PeriodNav } from '../../shared/ui/period-nav';
 import { staysOnCard } from '../../core/transactions/cards';
 import { MARKS, markOf, weekOf } from './week';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    viewBy: 'Ver por',
+    week: 'Semana',
+    month: 'Mes',
+    weeksOfTheMonth: 'Semanas del mes',
+    income: 'Ingresos',
+    expenses: 'Egresos',
+    net: 'Neto',
+    weeksAreShownInFull:
+      'Las semanas salen completas: la primera y la última pueden incluir días de otro mes.',
+    today: 'Hoy',
+    noTransactions: 'Sin movimientos',
+    edit: 'Editar',
+    cardPurchasesThisWeek: 'Compras con tarjeta de esta semana',
+    theyArentAnExpenseYet: 'No son un egreso todavía: lo serán cuando pagues la tarjeta.',
+    weekOf: (start: Value) => `Semana ${start}`,
+    byWeek: 'Por semanas',
+    recordedInAMinute: 'Se anota en un minuto',
+    netForTheWeek: 'Neto de la semana',
+    averageDailySpending: 'Gasto diario promedio',
+  },
+  en: {
+    viewBy: 'View by',
+    week: 'Week',
+    month: 'Month',
+    weeksOfTheMonth: 'Weeks of the month',
+    income: 'Income',
+    expenses: 'Expenses',
+    net: 'Net',
+    weeksAreShownInFull:
+      'Weeks are shown in full: the first and the last may include days from another month.',
+    today: 'Today',
+    noTransactions: 'No transactions',
+    edit: 'Edit',
+    cardPurchasesThisWeek: 'Card purchases this week',
+    theyArentAnExpenseYet: 'They’re not expenses yet: they will be when you pay the card.',
+    weekOf: (start: Value) => `${start}`,
+    byWeek: 'By week',
+    recordedInAMinute: 'Will be added in a minute',
+    netForTheWeek: 'Net for the week',
+    averageDailySpending: 'Average daily spending',
+  },
+});
 
 /** Una semana día por día, o las semanas de un mes con sus totales. La fecha va en la dirección. */
 @Component({
@@ -45,25 +91,25 @@ import { MARKS, markOf, weekOf } from './week';
     <app-page-header [heading]="heading()" [subtitle]="subtitle()">
       <div class="tools">
         <app-period-nav
-          [unit]="byMonth() ? 'mes' : 'semana'"
+          [unit]="byMonth() ? 'month' : 'week'"
           [previous]="go(-1)"
           [today]="{ view: view() }"
           [next]="go(1)"
         />
-        <nav aria-label="Ver por" class="views">
+        <nav [attr.aria-label]="t.viewBy" class="views">
           <a
             class="btn"
             [routerLink]="[]"
             [queryParams]="{ date: day() }"
             [attr.aria-current]="byMonth() ? null : 'true'"
-            >Semana</a
+            >{{ t.week }}</a
           >
           <a
             class="btn"
             [routerLink]="[]"
             [queryParams]="{ date: day(), view: 'month' }"
             [attr.aria-current]="byMonth() ? 'true' : null"
-            >Mes</a
+            >{{ t.month }}</a
           >
         </nav>
         <app-new-transaction-button />
@@ -73,7 +119,7 @@ import { MARKS, markOf, weekOf } from './week';
     @if (byMonth()) {
       @if (data.hasValue()) {
         <section class="card" aria-labelledby="weeks">
-          <h2 id="weeks">Semanas del mes</h2>
+          <h2 id="weeks">{{ t.weeksOfTheMonth }}</h2>
           <ul class="rows">
             @for (week of data.value().report.weeks; track week.weekStart) {
               <li>
@@ -82,15 +128,15 @@ import { MARKS, markOf, weekOf } from './week';
                 </a>
                 <dl>
                   <div>
-                    <dt>Ingresos</dt>
+                    <dt>{{ t.income }}</dt>
                     <dd class="INCOME">{{ week.income | money: base() }}</dd>
                   </div>
                   <div>
-                    <dt>Egresos</dt>
+                    <dt>{{ t.expenses }}</dt>
                     <dd class="EXPENSE">{{ week.expense | money: base() }}</dd>
                   </div>
                   <div>
-                    <dt>Neto</dt>
+                    <dt>{{ t.net }}</dt>
                     <dd [class.EXPENSE]="week.net < 0">{{ week.net | money: base() }}</dd>
                   </div>
                 </dl>
@@ -98,7 +144,7 @@ import { MARKS, markOf, weekOf } from './week';
             }
           </ul>
           <p class="hint">
-            Las semanas salen completas: la primera y la última pueden incluir días de otro mes.
+            {{ t.weeksAreShownInFull }}
           </p>
         </section>
       }
@@ -114,11 +160,11 @@ import { MARKS, markOf, weekOf } from './week';
               >
                 {{ day.name }}
                 @if (day.date === today()) {
-                  <span class="hint">Hoy</span>
+                  <span class="hint">{{ t.today }}</span>
                 }
               </h2>
               @if (day.rows.length === 0) {
-                <p class="hint none">Sin movimientos</p>
+                <p class="hint none">{{ t.noTransactions }}</p>
               } @else {
                 <ul>
                   @for (row of day.rows; track row.transaction.id) {
@@ -142,7 +188,7 @@ import { MARKS, markOf, weekOf } from './week';
                           class="entry"
                           (click)="transactions.open({ original: row.transaction, card: row.card })"
                         >
-                          <span class="unseen">Editar </span>
+                          <span class="unseen">{{ t.edit }} </span>
                           <ng-container [ngTemplateOutlet]="entry" />
                         </button>
                       } @else {
@@ -168,8 +214,8 @@ import { MARKS, markOf, weekOf } from './week';
         </div>
         @if (onCards().length > 0) {
           <section class="notice" aria-labelledby="on-cards">
-            <h2 id="on-cards">Compras con tarjeta de esta semana</h2>
-            <p>No son un egreso todavía: lo serán cuando pagues la tarjeta.</p>
+            <h2 id="on-cards">{{ t.cardPurchasesThisWeek }}</h2>
+            <p>{{ t.theyArentAnExpenseYet }}</p>
             <p>
               @for (card of onCards(); track card.id) {
                 <a class="link" [routerLink]="['/accounts', card.id]"
@@ -194,6 +240,7 @@ import { MARKS, markOf, weekOf } from './week';
   styleUrl: './week-page.scss',
 })
 export class WeekPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly transactions = inject(Transactions);
@@ -216,10 +263,10 @@ export class WeekPage {
   );
 
   protected readonly heading = computed(() =>
-    this.byMonth() ? formatDate(this.month(), 'month') : `Semana ${formatWeek(this.start())}`,
+    this.byMonth() ? formatDate(this.month(), 'month') : TEXT.weekOf(formatWeek(this.start())),
   );
   protected readonly subtitle = computed(() =>
-    [this.byMonth() ? 'Por semanas' : this.start().slice(0, 4), this.active.workspace()?.name]
+    [this.byMonth() ? TEXT.byWeek : this.start().slice(0, 4), this.active.workspace()?.name]
       .filter(Boolean)
       .join(' · '),
   );
@@ -288,7 +335,7 @@ export class WeekPage {
             ...row,
             hint: canEdit && next && !arriving ? settleHint(row) : '',
             mark: 'fixed' as const,
-            tags: [MARKS.fixed.label, ...(arriving ? ['Se anota en un minuto'] : [])],
+            tags: [MARKS.fixed.label, ...(arriving ? [TEXT.recordedInAMinute] : [])],
           })),
       ],
     }));
@@ -321,10 +368,10 @@ export class WeekPage {
     const { income = 0, expense = 0, net = 0 } = this.week()?.totals ?? {};
     const money = (amount: number) => formatMoney(amount, this.base());
     return [
-      { label: 'Ingresos', value: money(income), tone: 'income' },
-      { label: 'Egresos', value: money(expense), tone: 'expense' },
-      { label: 'Neto de la semana', value: money(net), tone: net < 0 ? 'expense' : undefined },
-      { label: 'Gasto diario promedio', value: money(expense / 7) },
+      { label: TEXT.income, value: money(income), tone: 'income' },
+      { label: TEXT.expenses, value: money(expense), tone: 'expense' },
+      { label: TEXT.netForTheWeek, value: money(net), tone: net < 0 ? 'expense' : undefined },
+      { label: TEXT.averageDailySpending, value: money(expense / 7) },
     ];
   });
 

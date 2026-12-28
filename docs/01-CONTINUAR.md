@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10E1 hecho (base del idioma, entrar, menú, Ajustes y espacios en inglés; sin selector todavía).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10E2 hecho (toda la web en inglés; sin selector todavía).
 
 ## 1. Qué es y en qué punto está
 
@@ -31,8 +31,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10C | Copia de seguridad, y cuotas dentro del pago de la tarjeta | **Hecho** (necesita el paso 28 del backend) |
 | F10D | Novedades de cada espacio, color de la app y modo oscuro | **Hecho** (necesita el paso 29 del backend) |
 | F10E1 | Inglés: base, fechas, entrar, menú, Ajustes y espacios | **Hecho** (sin selector: aún no se ve) |
-| F10E2 | Inglés: el resto de las páginas | **Siguiente** |
-| F10E3 | Inglés: mensajes y correos del backend, y el selector en Ajustes | Pendiente |
+| F10E2 | Inglés: el resto de las páginas | **Hecho** (sin selector: aún no se ve) |
+| F10E3 | Inglés: mensajes y correos del backend, y el selector en Ajustes | **Siguiente** |
 | F10F en adelante | Publicación | Pendiente |
 
 **Al retomar:**

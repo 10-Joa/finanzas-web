@@ -63,37 +63,36 @@ const TEXT = texts({
     deleteASpace: 'Delete a space',
     backToSettings: 'Back to Settings',
     isAlreadyGoingToBe: (name: Value, day: Value) =>
-      `“${name}” is already going to be deleted on ${day}. You can keep it from Settings, while working in that space.`,
+      `“${name}” is already set to be deleted on ${day}. To keep it, switch to that space and go to Settings.`,
     isYourOnlySpaceAnd: (name: Value) =>
       `“${name}” is your only space, and you need at least one. To delete it, create another one first.`,
     theInvitationIsReadyBut: 'The invitation is ready, but the email wasn’t sent',
     shareThisLinkWith: (email: Value) => `Share this link with ${email}`,
     copyItNowForSecurity:
-      'Copy it now: for security it won’t be shown again. It expires in 7 days, and the space is still yours until they accept.',
+      'Copy it now: for security, you won’t be able to see it again. It expires in 7 days, and the space is yours until they accept.',
     done: 'Done',
     whatWillHappen: 'What will happen',
     itWillBeDeletedWith:
-      'It will be deleted with everything in it: accounts, transactions, projects and goals. Your other spaces don’t change.',
+      'It will be deleted with everything in it: accounts, transactions, projects and goals. Your other spaces won’t change.',
     youllHave: 'You’ll have',
     fourteenDays: '14 days to change your mind',
-    everythingStaysTheSameUntil:
-      '. Everything stays the same until then; after that it can’t be recovered.',
+    everythingStaysTheSameUntil: '. Nothing changes until then; after that, it can’t be recovered.',
     pendingInvitationsWillStopWorking: 'Pending invitations will stop working.',
     confirmItsYou: 'Confirm it’s you',
     yourPassword: 'Your password',
     cancel: 'Cancel',
     thatSpaceIsntYoursOr: 'That space isn’t yours or no longer exists.',
-    chooseWhetherToHandIt: 'Choose whether to hand it over or delete it.',
+    chooseWhetherToHandIt: 'Choose whether to transfer it or delete it.',
     enterYourPassword: 'Enter your password.',
     invitationSentToTheyllBe: (email: Value) =>
-      `Invitation sent to ${email}. They’ll be the owner once they accept.`,
+      `Invitation sent to ${email}. They’ll become the owner once they accept.`,
     doneYouHave14Days: 'Done. You have 14 days to change your mind.',
-    handOverTo: (name: Value) => `Hand over to ${name}`,
-    sendTheInvitation: 'Send the invitation',
-    deleteTheSpace: 'Delete the space',
-    transferHint: 'They’ll be the owner from this moment and you’ll leave. Nothing is deleted.',
+    handOverTo: (name: Value) => `Transfer to ${name}`,
+    sendTheInvitation: 'Send invitation',
+    deleteTheSpace: 'Delete space',
+    transferHint: 'They’ll become the owner right away and you’ll leave. Nothing is deleted.',
     guestHint:
-      'We’ll send them an invitation. When they accept it, they’ll be the owner and you’ll leave. Until then it’s still yours.',
+      'We’ll invite them. When they accept, they’ll become the owner and you’ll leave. Until then, it’s still yours.',
   },
 });
 

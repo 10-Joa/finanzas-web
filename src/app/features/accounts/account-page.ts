@@ -16,6 +16,60 @@ import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    allAccounts: '‹ Todas las cuentas',
+    account: 'Cuenta',
+    youDontOweAnythingOn: 'No debes nada en esta tarjeta.',
+    payCard: 'Pagar tarjeta',
+    moveMoney: 'Mover dinero',
+    transaction: '+ Movimiento',
+    pending: 'Pendientes',
+    theyDontChangeThisAccounts: 'Aún no cambian el saldo de esta cuenta.',
+    transactions: 'Movimientos',
+    nothingHasComeInOr: 'Todavía no entró ni salió nada.',
+    withWhatCameInAnd:
+      'Con + lo que entró y con − lo que salió. Una transferencia no es un gasto ni un ingreso: solo cambia de cuenta.',
+    loading: 'Cargando…',
+    viewOlderOnes: 'Ver más antiguos',
+    thatAccountDoesntExist: 'Esa cuenta no existe',
+    creditBalance: 'Saldo a favor',
+    archived: ' · Archivada',
+    todaysBalance: 'Saldo de hoy',
+    todaysDebt: 'Deuda de hoy',
+    openingBalanceAndCorrections: 'Saldo inicial y correcciones',
+    openingDebtAndCorrections: 'Deuda inicial y correcciones',
+    pay: (label: Value) => `Pagar ${label}`,
+    itMayBeGone: 'Puede que se haya borrado, o que sea de otro espacio.',
+  },
+  en: {
+    allAccounts: '‹ All accounts',
+    account: 'Account',
+    youDontOweAnythingOn: 'You don’t owe anything on this card.',
+    payCard: 'Pay card',
+    moveMoney: 'Move money',
+    transaction: '+ Transaction',
+    pending: 'Pending',
+    theyDontChangeThisAccounts: 'They don’t affect this account’s balance yet.',
+    transactions: 'Transactions',
+    nothingHasComeInOr: 'No money in or out yet.',
+    withWhatCameInAnd:
+      '+ is money in, − is money out. A transfer isn’t an expense or income: it only moves money between accounts.',
+    loading: 'Loading…',
+    viewOlderOnes: 'View older',
+    thatAccountDoesntExist: 'We can’t find that account',
+    creditBalance: 'Credit balance',
+    archived: ' · Archived',
+    todaysBalance: 'Today’s balance',
+    todaysDebt: 'You owe today',
+    openingBalanceAndCorrections: 'Opening balance and adjustments',
+    openingDebtAndCorrections: 'Opening debt and adjustments',
+    pay: (label: Value) => `Pay ${label}`,
+    itMayBeGone: 'It may have been deleted, or it may belong to another space.',
+  },
+});
 
 /** Cuántos se piden de una vez. */
 const PAGE = 50;
@@ -25,8 +79,8 @@ const PAGE = 50;
   selector: 'app-account-page',
   imports: [EmptyState, LoadState, PageHeader, RouterLink, TransactionList],
   template: `
-    <a class="link" routerLink="/accounts">‹ Todas las cuentas</a>
-    <app-page-header [heading]="account()?.label ?? 'Cuenta'" [subtitle]="account()?.type">
+    <a class="link" routerLink="/accounts">{{ t.allAccounts }}</a>
+    <app-page-header [heading]="account()?.label ?? t.account" [subtitle]="account()?.type">
       @if (account(); as one) {
         @if (active.canEdit() && !one.archived) {
           <div class="buttons">
@@ -35,16 +89,18 @@ const PAGE = 50;
                 type="button"
                 class="btn btn-primary"
                 [disabled]="!one.debt"
-                [title]="one.debt ? '' : 'No debes nada en esta tarjeta.'"
+                [title]="one.debt ? '' : t.youDontOweAnythingOn"
                 (click)="pay()"
               >
-                Pagar tarjeta
+                {{ t.payCard }}
               </button>
             } @else if (canMove()) {
-              <button type="button" class="btn btn-primary" (click)="move()">Mover dinero</button>
+              <button type="button" class="btn btn-primary" (click)="move()">
+                {{ t.moveMoney }}
+              </button>
             }
             <button type="button" class="btn" (click)="transactions.open({ accountId: one.id })">
-              + Movimiento
+              {{ t.transaction }}
             </button>
           </div>
         }
@@ -61,19 +117,18 @@ const PAGE = 50;
         }
         @if (all.pending.length > 0) {
           <section class="card" aria-labelledby="pending">
-            <h2 id="pending">Pendientes</h2>
-            <p class="hint">Aún no cambian el saldo de esta cuenta.</p>
+            <h2 id="pending">{{ t.pending }}</h2>
+            <p class="hint">{{ t.theyDontChangeThisAccounts }}</p>
             <app-transaction-list [items]="all.pending" [catalog]="all.catalog" [of]="one.id" />
           </section>
         }
         <section class="card" aria-labelledby="movements">
-          <h2 id="movements">Movimientos</h2>
+          <h2 id="movements">{{ t.transactions }}</h2>
           @if (all.items.length === 0) {
-            <p class="hint">Todavía no entró ni salió nada.</p>
+            <p class="hint">{{ t.nothingHasComeInOr }}</p>
           } @else {
             <p class="hint">
-              Con + lo que entró y con − lo que salió. Una transferencia no es un gasto ni un
-              ingreso: solo cambia de cuenta.
+              {{ t.withWhatCameInAnd }}
             </p>
           }
           @for (month of months(); track month.name) {
@@ -87,7 +142,7 @@ const PAGE = 50;
               [attr.aria-disabled]="loading() || null"
               (click)="more()"
             >
-              {{ loading() ? 'Cargando…' : 'Ver más antiguos' }}
+              {{ loading() ? t.loading : t.viewOlderOnes }}
             </button>
           } @else {
             <p class="opening">
@@ -96,10 +151,7 @@ const PAGE = 50;
           }
         </section>
       } @else {
-        <app-empty-state
-          heading="Esa cuenta no existe"
-          description="Puede que se haya borrado, o que sea de otro espacio."
-        />
+        <app-empty-state [heading]="t.thatAccountDoesntExist" [description]="t.itMayBeGone" />
       }
     }
   `,
@@ -152,6 +204,7 @@ const PAGE = 50;
   `,
 })
 export class AccountPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   protected readonly transactions = inject(Transactions);
@@ -202,19 +255,19 @@ export class AccountPage {
     const says = (amount: number, plain: string, debt: string) =>
       card && amount <= 0
         ? { label: debt, amount: money(Math.abs(amount)) }
-        : { label: card ? 'Saldo a favor' : plain, amount: money(amount) };
+        : { label: card ? TEXT.creditBalance : plain, amount: money(amount) };
     return {
       id: found.id,
       card,
       archived: found.archived,
       label: catalog.names.get(found.id) ?? found.name,
-      type: accountTypeName(found, catalog.types) + (found.archived ? ' · Archivada' : ''),
+      type: accountTypeName(found, catalog.types) + (found.archived ? TEXT.archived : ''),
       debt: balance?.debt,
-      balance: balance && says(balance.balance, 'Saldo de hoy', 'Deuda de hoy'),
+      balance: balance && says(balance.balance, TEXT.todaysBalance, TEXT.todaysDebt),
       opening: says(
         found.openingBalance,
-        'Saldo inicial y correcciones',
-        'Deuda inicial y correcciones',
+        TEXT.openingBalanceAndCorrections,
+        TEXT.openingDebtAndCorrections,
       ),
     };
   });
@@ -290,7 +343,7 @@ export class AccountPage {
     const card = this.account();
     if (card) {
       void this.transactions.open({
-        heading: `Pagar ${card.label}`,
+        heading: TEXT.pay(card.label),
         type: 'TRANSFER',
         toAccountId: card.id,
         arrives: card.debt,

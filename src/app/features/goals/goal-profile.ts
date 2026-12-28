@@ -24,6 +24,107 @@ import { ItemDialog, ItemDialogData } from './item-dialog';
 import { shrinkPhoto } from './photo';
 import { PlaceDialog, PlaceDialogData } from './place-dialog';
 import { ProfileDialog } from './profile-dialog';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    profile: 'Ficha',
+    editProfile: 'Editar ficha',
+    uploading: 'Subiendo…',
+    changePhoto: 'Cambiar foto',
+    addPhoto: 'Agregar foto',
+    removePhoto: 'Quitar foto',
+    goalPhoto: 'Foto de la meta',
+    giveItAPhotoA: 'Ponle una foto, el destino y una frase que te anime a seguir.',
+    whatWillTheMoneyGo: '¿En qué se irá el dinero?',
+    addExpense: '+ Agregar gasto',
+    goalExpenses: 'Gastos de la meta',
+    ofYourGoal: (percent: Value) => `${percent} % de tu meta`,
+    editExpense: 'Editar gasto ',
+    edit: 'Editar',
+    deleteExpense: 'Eliminar gasto ',
+    deleteIt: 'Eliminar',
+    placesToVisit: 'Lugares por visitar',
+    addPlace: '+ Agregar lugar',
+    editPlace: 'Editar lugar ',
+    deletePlace: 'Eliminar lugar ',
+    destination: 'Destino',
+    duration: 'Duración',
+    notes: 'Notas',
+    ticketsHotelFoodTheyreParts: 'Pasajes, hotel, comida… Son partes de tu meta. Son opcionales.',
+    theyAddUpToAnd: (sum: Value) =>
+      `Suman ${sum}, y ese es el monto de tu meta porque no escribiste otro.`,
+    theyAddUpToMore: (sum: Value, left: Value, targetAmount: Value) =>
+      `Suman ${sum}: ${left} más que tu meta de ${targetAmount}.`,
+    ofInExpensesAndUnassigned: (targetAmount: Value, sum: Value, left: Value) =>
+      `De ${targetAmount}: ${sum} en gastos y ${left} sin repartir.`,
+    writeDownWhereYouWant: 'Anota a dónde quieres ir y márcalo cuando lo hayas visitado.',
+    youVisitedOf: (visited: Value, all: Value) => `Visitaste ${visited} de ${all}.`,
+    thatImageCouldntBeOpened: 'No se pudo abrir esa imagen. Prueba con una JPG o PNG.',
+    photoSaved: 'Foto guardada.',
+    removeThePhoto: '¿Quitar la foto?',
+    theGoalWillHaveNo: 'La meta se queda sin foto. Puedes poner otra cuando quieras.',
+    photoRemoved: 'Foto quitada.',
+    deleteThisExpense: '¿Eliminar este gasto?',
+    isRemovedFromTheList: (name: Value, part: Value) => `«${name}» sale de la lista. ${part}`,
+    yourGoalIsTheSum: 'Tu meta vale la suma de sus gastos: también bajará.',
+    yourGoalAmountDoesntChange: 'El monto de tu meta no cambia.',
+    expenseDeleted: 'Gasto eliminado.',
+    deleteThisPlace: '¿Eliminar este lugar?',
+    placeIsRemoved: (name: Value) => `«${name}» sale de la lista. No cambia el monto de tu meta.`,
+    placeDeleted: 'Lugar eliminado.',
+  },
+  en: {
+    profile: 'Details',
+    editProfile: 'Edit details',
+    uploading: 'Uploading…',
+    changePhoto: 'Change photo',
+    addPhoto: 'Add photo',
+    removePhoto: 'Remove photo',
+    goalPhoto: 'Goal photo',
+    giveItAPhotoA: 'Add a photo, a destination and a quote to keep you motivated.',
+    whatWillTheMoneyGo: 'What’s the money for?',
+    addExpense: '+ Add expense',
+    goalExpenses: 'Goal expenses',
+    ofYourGoal: (percent: Value) => `${percent}% of your goal`,
+    editExpense: 'Edit expense ',
+    edit: 'Edit',
+    deleteExpense: 'Delete expense ',
+    deleteIt: 'Delete',
+    placesToVisit: 'Places to visit',
+    addPlace: '+ Add place',
+    editPlace: 'Edit place ',
+    deletePlace: 'Delete place ',
+    destination: 'Destination',
+    duration: 'Duration',
+    notes: 'Notes',
+    ticketsHotelFoodTheyreParts:
+      'Tickets, hotel, food… They’re part of your goal, and they’re optional.',
+    theyAddUpToAnd: (sum: Value) =>
+      `They add up to ${sum}. That’s your goal amount, since you didn’t set a different one.`,
+    theyAddUpToMore: (sum: Value, left: Value, targetAmount: Value) =>
+      `They add up to ${sum}, ${left} over your ${targetAmount} goal.`,
+    ofInExpensesAndUnassigned: (targetAmount: Value, sum: Value, left: Value) =>
+      `Out of ${targetAmount}, ${sum} is in expenses and ${left} isn’t assigned.`,
+    writeDownWhereYouWant: 'List the places you want to go and check them off as you visit them.',
+    youVisitedOf: (visited: Value, all: Value) => `Visited ${visited} of ${all}.`,
+    thatImageCouldntBeOpened: 'We couldn’t open that image. Try a JPG or PNG.',
+    photoSaved: 'Photo saved.',
+    removeThePhoto: 'Remove the photo?',
+    theGoalWillHaveNo: 'The goal won’t have a photo. You can add another one anytime.',
+    photoRemoved: 'Photo removed.',
+    deleteThisExpense: 'Delete this expense?',
+    isRemovedFromTheList: (name: Value, part: Value) =>
+      `“${name}” will be removed from the list. ${part}`,
+    yourGoalIsTheSum: 'Your goal is the total of its expenses, so it will go down too.',
+    yourGoalAmountDoesntChange: 'Your goal amount won’t change.',
+    expenseDeleted: 'Expense deleted.',
+    deleteThisPlace: 'Delete this place?',
+    placeIsRemoved: (name: Value) =>
+      `“${name}” will be removed from the list. Your goal amount won’t change.`,
+    placeDeleted: 'Place deleted.',
+  },
+});
 
 /** Lo que la hace tuya: foto, frase, en qué se irá el dinero y los lugares. */
 @Component({
@@ -32,27 +133,27 @@ import { ProfileDialog } from './profile-dialog';
   template: `
     <section class="card" aria-labelledby="profile">
       <div class="head">
-        <h3 id="profile">Ficha</h3>
+        <h3 id="profile">{{ t.profile }}</h3>
         @if (active.canEdit()) {
           <div class="buttons">
-            <button type="button" class="btn" (click)="editProfile()">Editar ficha</button>
+            <button type="button" class="btn" (click)="editProfile()">{{ t.editProfile }}</button>
             <button
               type="button"
               class="btn"
               [attr.aria-disabled]="uploading() || null"
               (click)="uploading() || file.click()"
             >
-              {{ uploading() ? 'Subiendo…' : goal().coverUrl ? 'Cambiar foto' : 'Agregar foto' }}
+              {{ uploading() ? t.uploading : goal().coverUrl ? t.changePhoto : t.addPhoto }}
             </button>
             @if (goal().coverUrl) {
               <button type="button" class="btn btn-danger" (click)="removePhoto()">
-                Quitar foto
+                {{ t.removePhoto }}
               </button>
             }
             <input
               type="file"
               accept="image/*"
-              aria-label="Foto de la meta"
+              [attr.aria-label]="t.goalPhoto"
               hidden
               (change)="upload(file)"
               #file
@@ -76,25 +177,25 @@ import { ProfileDialog } from './profile-dialog';
           }
         </dl>
       } @else if (!goal().coverUrl && !goal().motivationQuote) {
-        <p class="hint">Ponle una foto, el destino y una frase que te anime a seguir.</p>
+        <p class="hint">{{ t.giveItAPhotoA }}</p>
       }
     </section>
 
     <section class="card" aria-labelledby="items">
       <div class="head">
-        <h3 id="items">¿En qué se irá el dinero?</h3>
+        <h3 id="items">{{ t.whatWillTheMoneyGo }}</h3>
         @if (active.canEdit()) {
-          <button type="button" class="btn" (click)="openItem()">+ Agregar gasto</button>
+          <button type="button" class="btn" (click)="openItem()">{{ t.addExpense }}</button>
         }
       </div>
       <p class="hint">{{ shared() }}</p>
-      <ul class="rows" aria-label="Gastos de la meta">
+      <ul class="rows" [attr.aria-label]="t.goalExpenses">
         @for (row of costs(); track row.item.id) {
           <li>
             <div>
               <p class="name">{{ row.item.name }}</p>
               <app-progress-bar [percent]="row.percent" />
-              <p class="hint">{{ row.percent }} % de tu meta</p>
+              <p class="hint">{{ t.ofYourGoal(row.percent) }}</p>
             </div>
             <strong>{{ row.amount }}</strong>
             @if (active.canEdit()) {
@@ -102,18 +203,18 @@ import { ProfileDialog } from './profile-dialog';
                 <button
                   type="button"
                   class="btn"
-                  [attr.aria-label]="'Editar gasto ' + row.item.name"
+                  [attr.aria-label]="t.editExpense + row.item.name"
                   (click)="openItem(row.item)"
                 >
-                  Editar
+                  {{ t.edit }}
                 </button>
                 <button
                   type="button"
                   class="btn btn-danger"
-                  [attr.aria-label]="'Eliminar gasto ' + row.item.name"
+                  [attr.aria-label]="t.deleteExpense + row.item.name"
                   (click)="removeItem(row.item)"
                 >
-                  Eliminar
+                  {{ t.deleteIt }}
                 </button>
               </div>
             }
@@ -124,13 +225,13 @@ import { ProfileDialog } from './profile-dialog';
 
     <section class="card" aria-labelledby="places">
       <div class="head">
-        <h3 id="places">Lugares por visitar</h3>
+        <h3 id="places">{{ t.placesToVisit }}</h3>
         @if (active.canEdit()) {
-          <button type="button" class="btn" (click)="openPlace()">+ Agregar lugar</button>
+          <button type="button" class="btn" (click)="openPlace()">{{ t.addPlace }}</button>
         }
       </div>
       <p class="hint">{{ visited() }}</p>
-      <ul class="rows" aria-label="Lugares por visitar">
+      <ul class="rows" [attr.aria-label]="t.placesToVisit">
         @for (place of shown(); track place.id) {
           <li>
             <label class="check">
@@ -156,18 +257,18 @@ import { ProfileDialog } from './profile-dialog';
                 <button
                   type="button"
                   class="btn"
-                  [attr.aria-label]="'Editar lugar ' + place.name"
+                  [attr.aria-label]="t.editPlace + place.name"
                   (click)="openPlace(place)"
                 >
-                  Editar
+                  {{ t.edit }}
                 </button>
                 <button
                   type="button"
                   class="btn btn-danger"
-                  [attr.aria-label]="'Eliminar lugar ' + place.name"
+                  [attr.aria-label]="t.deletePlace + place.name"
                   (click)="removePlace(place)"
                 >
-                  Eliminar
+                  {{ t.deleteIt }}
                 </button>
               </div>
             }
@@ -248,6 +349,7 @@ import { ProfileDialog } from './profile-dialog';
   `,
 })
 export class GoalProfile {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
@@ -261,9 +363,9 @@ export class GoalProfile {
   protected readonly facts = computed(() => {
     const { destination, durationLabel, notes } = this.goal();
     return [
-      { label: 'Destino', value: destination },
-      { label: 'Duración', value: durationLabel },
-      { label: 'Notas', value: notes },
+      { label: TEXT.destination, value: destination },
+      { label: TEXT.duration, value: durationLabel },
+      { label: TEXT.notes, value: notes },
     ].filter(({ value }) => value);
   });
 
@@ -272,15 +374,15 @@ export class GoalProfile {
     const { targetAmount, targetFromItems } = this.goal();
     const sum = itemsTotal(this.items());
     if (sum === 0) {
-      return 'Pasajes, hotel, comida… Son partes de tu meta. Son opcionales.';
+      return TEXT.ticketsHotelFoodTheyreParts;
     }
     if (!targetAmount || targetFromItems) {
-      return `Suman ${this.money(sum)}, y ese es el monto de tu meta porque no escribiste otro.`;
+      return TEXT.theyAddUpToAnd(this.money(sum));
     }
     const left = targetAmount - sum;
     return left < 0
-      ? `Suman ${this.money(sum)}: ${this.money(-left)} más que tu meta de ${this.money(targetAmount)}.`
-      : `De ${this.money(targetAmount)}: ${this.money(sum)} en gastos y ${this.money(left)} sin repartir.`;
+      ? TEXT.theyAddUpToMore(this.money(sum), this.money(-left), this.money(targetAmount))
+      : TEXT.ofInExpensesAndUnassigned(this.money(targetAmount), this.money(sum), this.money(left));
   });
   protected readonly costs = computed(() => {
     const total = this.goal().targetAmount ?? itemsTotal(this.items());
@@ -296,8 +398,8 @@ export class GoalProfile {
   protected readonly visited = computed(() => {
     const all = this.shown();
     return all.length === 0
-      ? 'Anota a dónde quieres ir y márcalo cuando lo hayas visitado.'
-      : `Visitaste ${all.filter(({ visited }) => visited).length} de ${all.length}.`;
+      ? TEXT.writeDownWhereYouWant
+      : TEXT.youVisitedOf(all.filter(({ visited }) => visited).length, all.length);
   });
 
   protected money(amount: number): string {
@@ -320,11 +422,11 @@ export class GoalProfile {
     try {
       const photo = await shrinkPhoto(file);
       if (!photo) {
-        this.toaster.show('No se pudo abrir esa imagen. Prueba con una JPG o PNG.');
+        this.toaster.show(TEXT.thatImageCouldntBeOpened);
         return;
       }
       await firstValueFrom(this.api.invoke(uploadGoalCover, { goalId, body: { file: photo } }));
-      this.toaster.show('Foto guardada.');
+      this.toaster.show(TEXT.photoSaved);
       this.transactions.notify();
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
@@ -337,10 +439,10 @@ export class GoalProfile {
   protected removePhoto(): void {
     const goalId = this.goal().id;
     askToConfirm(this.dialog, {
-      heading: '¿Quitar la foto?',
-      message: 'La meta se queda sin foto. Puedes poner otra cuando quieras.',
-      action: 'Quitar foto',
-      run: () => this.done(this.api.invoke(deleteGoalCover, { goalId }), 'Foto quitada.'),
+      heading: TEXT.removeThePhoto,
+      message: TEXT.theGoalWillHaveNo,
+      action: TEXT.removePhoto,
+      run: () => this.done(this.api.invoke(deleteGoalCover, { goalId }), TEXT.photoRemoved),
     });
   }
 
@@ -352,14 +454,14 @@ export class GoalProfile {
   protected removeItem({ id: itemId, name }: GoalItem): void {
     const { id: goalId, targetFromItems } = this.goal();
     askToConfirm(this.dialog, {
-      heading: '¿Eliminar este gasto?',
-      message: `«${name}» sale de la lista. ${
-        targetFromItems
-          ? 'Tu meta vale la suma de sus gastos: también bajará.'
-          : 'El monto de tu meta no cambia.'
-      }`,
-      action: 'Eliminar',
-      run: () => this.done(this.api.invoke(deleteGoalItem, { goalId, itemId }), 'Gasto eliminado.'),
+      heading: TEXT.deleteThisExpense,
+      message: TEXT.isRemovedFromTheList(
+        name,
+        targetFromItems ? TEXT.yourGoalIsTheSum : TEXT.yourGoalAmountDoesntChange,
+      ),
+      action: TEXT.deleteIt,
+      run: () =>
+        this.done(this.api.invoke(deleteGoalItem, { goalId, itemId }), TEXT.expenseDeleted),
     });
   }
 
@@ -371,10 +473,10 @@ export class GoalProfile {
   protected removePlace({ id: placeId, name }: GoalPlace): void {
     const goalId = this.goal().id;
     askToConfirm(this.dialog, {
-      heading: '¿Eliminar este lugar?',
-      message: `«${name}» sale de la lista. No cambia el monto de tu meta.`,
-      action: 'Eliminar',
-      run: () => this.done(this.api.invoke(deletePlace, { goalId, placeId }), 'Lugar eliminado.'),
+      heading: TEXT.deleteThisPlace,
+      message: TEXT.placeIsRemoved(name),
+      action: TEXT.deleteIt,
+      run: () => this.done(this.api.invoke(deletePlace, { goalId, placeId }), TEXT.placeDeleted),
     });
   }
 

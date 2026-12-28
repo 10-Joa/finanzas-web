@@ -22,6 +22,74 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { payingAccounts, payingMoney } from './payment-money';
 import { Every, itemsOf, splitPayments } from './project';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    schedulePayments: 'Programar pagos',
+    task: 'Trabajo',
+    theWholeProject: 'Todo el proyecto',
+    totalToPay: 'Total por pagar (',
+    numberOfPayments: 'N.º de pagos',
+    firstPayment: 'Primer pago',
+    every: 'Cada',
+    week: 'Semana',
+    twoWeeks: 'Dos semanas',
+    month: 'Mes',
+    account: 'Cuenta',
+    exchangeRate: 'Tipo de cambio: ',
+    per1: ' por 1 ',
+    theyStayPendingTheyDont: (outcome: Value) =>
+      `${outcome} Quedan pendientes: no salen de tu cuenta hasta que confirmes cada uno.`,
+    cancel: 'Cancelar',
+    schedule: 'Programar',
+    enterANumberFrom1: (max: Value) => `Escribe un número del 1 al ${max}.`,
+    thatsTooManyPaymentsFor: 'Son demasiados pagos para ese total.',
+    chooseTheDate: 'Elige la fecha.',
+    enterTheExchangeRateLike: 'Escribe el tipo de cambio, como 3.74.',
+    onePaymentOfOn: (amount: Value, from: Value) => `Un pago de ${amount}, el ${from}.`,
+    paymentsOf: (all: Value, amount: Value) => `${all} pagos de ${amount}`,
+    ofAndTheLastOne: (all: Value, part: Value, amount: Value, amount2: Value) =>
+      `${all} ${part} de ${amount} y el último de ${amount2}`,
+    payment: 'pago',
+    payments: 'pagos',
+    fromTo: (each: Value, from: Value, date: Value) => `${each}, del ${from} al ${date}.`,
+    paymentScheduled: 'Pago programado.',
+    paymentsScheduled: 'Pagos programados.',
+  },
+  en: {
+    schedulePayments: 'Schedule payments',
+    task: 'Task',
+    theWholeProject: 'The whole project',
+    totalToPay: 'Total to pay (',
+    numberOfPayments: 'Number of payments',
+    firstPayment: 'First payment',
+    every: 'Every',
+    week: 'Week',
+    twoWeeks: 'Two weeks',
+    month: 'Month',
+    account: 'Account',
+    exchangeRate: 'Exchange rate: ',
+    per1: ' per 1 ',
+    theyStayPendingTheyDont: (outcome: Value) =>
+      `${outcome} They stay pending and don’t leave your account until you confirm each one.`,
+    cancel: 'Cancel',
+    schedule: 'Schedule',
+    enterANumberFrom1: (max: Value) => `Enter a number from 1 to ${max}.`,
+    thatsTooManyPaymentsFor: 'That’s too many payments for that total.',
+    chooseTheDate: 'Choose a date.',
+    enterTheExchangeRateLike: 'Enter an exchange rate, like 3.74.',
+    onePaymentOfOn: (amount: Value, from: Value) => `One payment of ${amount}, on ${from}.`,
+    paymentsOf: (all: Value, amount: Value) => `${all} payments of ${amount}`,
+    ofAndTheLastOne: (all: Value, part: Value, amount: Value, amount2: Value) =>
+      `${all} ${part} of ${amount} and the last one of ${amount2}`,
+    payment: 'payment',
+    payments: 'payments',
+    fromTo: (each: Value, from: Value, date: Value) => `${each}, from ${from} to ${date}.`,
+    paymentScheduled: 'Payment scheduled.',
+    paymentsScheduled: 'Payments scheduled.',
+  },
+});
 
 export interface ScheduleDialogData {
   catalog: Catalog;
@@ -35,13 +103,13 @@ const MAX = 60;
   selector: 'app-schedule-dialog',
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
-    <app-dialog-frame heading="Programar pagos" [busy]="form.busy()">
+    <app-dialog-frame [heading]="t.schedulePayments" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
         <p class="hint">{{ data.summary.project.name }}</p>
         @if (items.length > 0) {
-          <app-field label="Trabajo">
+          <app-field [label]="t.task">
             <select appControl [formField]="form.fields.projectItemId">
-              <option value="">Todo el proyecto</option>
+              <option value="">{{ t.theWholeProject }}</option>
               @for (one of items; track one.item.id) {
                 <option [value]="one.item.id">
                   {{ one.area ? one.area + ' · ' : '' }}{{ one.item.name }}
@@ -51,7 +119,7 @@ const MAX = 60;
           </app-field>
         }
         <div class="pair">
-          <app-field [label]="'Total por pagar (' + paying.currency() + ')'">
+          <app-field [label]="t.totalToPay + paying.currency() + ')'">
             <input
               appControl
               inputmode="decimal"
@@ -60,7 +128,7 @@ const MAX = 60;
               [formField]="form.fields.amount"
             />
           </app-field>
-          <app-field label="N.º de pagos">
+          <app-field [label]="t.numberOfPayments">
             <input
               appControl
               inputmode="numeric"
@@ -68,17 +136,17 @@ const MAX = 60;
               [formField]="form.fields.count"
             />
           </app-field>
-          <app-field label="Primer pago">
+          <app-field [label]="t.firstPayment">
             <input appControl type="date" [formField]="form.fields.first" />
           </app-field>
-          <app-field label="Cada">
+          <app-field [label]="t.every">
             <select appControl [formField]="form.fields.every">
-              <option value="WEEK">Semana</option>
-              <option value="FORTNIGHT">Dos semanas</option>
-              <option value="MONTH">Mes</option>
+              <option value="WEEK">{{ t.week }}</option>
+              <option value="FORTNIGHT">{{ t.twoWeeks }}</option>
+              <option value="MONTH">{{ t.month }}</option>
             </select>
           </app-field>
-          <app-field label="Cuenta">
+          <app-field [label]="t.account">
             <select appControl [formField]="form.fields.accountId">
               @for (account of accounts; track account.id) {
                 <option [value]="account.id">{{ data.catalog.names.get(account.id) }}</option>
@@ -86,7 +154,7 @@ const MAX = 60;
             </select>
           </app-field>
           @if (paying.asksRate()) {
-            <app-field [label]="'Tipo de cambio: ' + base + ' por 1 ' + paying.currency()">
+            <app-field [label]="t.exchangeRate + base + t.per1 + paying.currency()">
               <input
                 appControl
                 inputmode="decimal"
@@ -98,7 +166,7 @@ const MAX = 60;
           }
         </div>
         <p class="notice" aria-live="polite">
-          {{ outcome() }} Quedan pendientes: no salen de tu cuenta hasta que confirmes cada uno.
+          {{ t.theyStayPendingTheyDont(outcome()) }}
         </p>
         <app-error-message [error]="form.error()" />
         <div class="actions">
@@ -108,9 +176,9 @@ const MAX = 60;
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
-          <app-submit-button label="Programar" [busy]="form.busy()" [wait]="form.wait()" />
+          <app-submit-button [label]="t.schedule" [busy]="form.busy()" [wait]="form.wait()" />
         </div>
       </form>
     </app-dialog-frame>
@@ -122,6 +190,7 @@ const MAX = 60;
   `,
 })
 export class ScheduleDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -156,17 +225,17 @@ export class ScheduleDialog {
         const count = Number(value());
         return Number.isInteger(count) && count >= 1 && count <= MAX
           ? undefined
-          : { kind: 'count', message: `Escribe un número del 1 al ${MAX}.` };
+          : { kind: 'count', message: TEXT.enterANumberFrom1(MAX) };
       });
       validate(path.count, ({ value, valueOf }) =>
         (parseAmount(valueOf(path.amount)) ?? Infinity) * 100 < Number(value())
-          ? { kind: 'many', message: 'Son demasiados pagos para ese total.' }
+          ? { kind: 'many', message: TEXT.thatsTooManyPaymentsFor }
           : undefined,
       );
-      required(path.first, { message: 'Elige la fecha.' });
+      required(path.first, { message: TEXT.chooseTheDate });
       validate(path.exchangeRate, ({ value }) =>
         this.paying.asksRate() && parseRate(value()) === null
-          ? { kind: 'rate', message: 'Escribe el tipo de cambio, como 3.74.' }
+          ? { kind: 'rate', message: TEXT.enterTheExchangeRateLike }
           : undefined,
       );
     },
@@ -196,13 +265,18 @@ export class ScheduleDialog {
     const money = (value: number) => formatMoney(value, this.paying.currency());
     const from = formatDate(first.date, 'short');
     if (all.length === 1) {
-      return `Un pago de ${money(first.amount)}, el ${from}.`;
+      return TEXT.onePaymentOfOn(money(first.amount), from);
     }
     const each =
       first.amount === last.amount
-        ? `${all.length} pagos de ${money(first.amount)}`
-        : `${all.length - 1} ${all.length === 2 ? 'pago' : 'pagos'} de ${money(first.amount)} y el último de ${money(last.amount)}`;
-    return `${each}, del ${from} al ${formatDate(last.date, 'short')}.`;
+        ? TEXT.paymentsOf(all.length, money(first.amount))
+        : TEXT.ofAndTheLastOne(
+            all.length - 1,
+            all.length === 2 ? TEXT.payment : TEXT.payments,
+            money(first.amount),
+            money(last.amount),
+          );
+    return TEXT.fromTo(each, from, formatDate(last.date, 'short'));
   });
   private proposed = '';
 
@@ -253,7 +327,7 @@ export class ScheduleDialog {
         one.accountId === accountId &&
         one.projectItemId === body.projectItemId,
     );
-    this.toaster.show(payments.length === 1 ? 'Pago programado.' : 'Pagos programados.');
+    this.toaster.show(payments.length === 1 ? TEXT.paymentScheduled : TEXT.paymentsScheduled);
     this.transactions.notify();
     this.dialog.close(true);
   }

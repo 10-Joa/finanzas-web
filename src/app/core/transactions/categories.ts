@@ -4,6 +4,22 @@ import { Api } from '../../shared/api/api';
 import { createCategory, restoreCategory } from '../../shared/api/functions';
 import { Category, CategoryKind } from '../../shared/api/models';
 import { categoryTree } from '../../shared/format/category-tree';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    chooseACategory: 'Elige una categoría.',
+    enterTheCategoryName: 'Escribe el nombre de la categoría.',
+    useUpTo80Characters: 'Usa hasta 80 caracteres.',
+    archived: (name: Value) => `${name} (archivada)`,
+  },
+  en: {
+    chooseACategory: 'Choose a category.',
+    enterTheCategoryName: 'Enter a category name.',
+    useUpTo80Characters: 'Use up to 80 characters.',
+    archived: (name: Value) => `${name} (archived)`,
+  },
+});
 
 /** En la lista de categorías: crear una. */
 export const NEW_CATEGORY = 'NEW';
@@ -27,7 +43,7 @@ export function categoryChoices(
     ]),
     ...archived
       .filter(({ id }) => id === keep)
-      .map(({ id, name }) => ({ id, label: `${name} (archivada)` })),
+      .map(({ id, name }) => ({ id, label: TEXT.archived(name) })),
   ];
 }
 
@@ -55,15 +71,15 @@ export function categoryRules(
   asked: () => boolean = () => true,
 ): void {
   validate(path.categoryId as SchemaPath<string>, ({ value }) =>
-    asked() && !value() ? { kind: 'required', message: 'Elige una categoría.' } : undefined,
+    asked() && !value() ? { kind: 'required', message: TEXT.chooseACategory } : undefined,
   );
   validate(path.categoryName as SchemaPath<string>, ({ value, valueOf }) =>
     !asked() || valueOf(path.categoryId as SchemaPath<string>) !== NEW_CATEGORY
       ? undefined
       : !value().trim()
-        ? { kind: 'required', message: 'Escribe el nombre de la categoría.' }
+        ? { kind: 'required', message: TEXT.enterTheCategoryName }
         : value().trim().length > 80
-          ? { kind: 'maxLength', message: 'Usa hasta 80 caracteres.' }
+          ? { kind: 'maxLength', message: TEXT.useUpTo80Characters }
           : undefined,
   );
 }

@@ -16,6 +16,37 @@ import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    itDoesntMoveMoney: 'No mueve dinero.',
+    thePaymentIsRecordedOnly: 'El pago se anota una sola vez, al pagar la tarjeta en Cuentas.',
+    howMuchTheBankCharged: 'Cuánto cobró el banco (',
+    ifItChargedInterestOr:
+      'Si cobró interés o desgravamen, escribe el total: lo de más se suma a lo que debes en la tarjeta, en «Intereses y comisiones».',
+    cancel: 'Cancelar',
+    markAsPaid: 'Marcar como pagada',
+    due: (dueDate: Value) => `Vence el ${dueDate}`,
+    installmentMarkedAsPaid: 'Cuota marcada como pagada.',
+    thatInstallmentWasAlreadyPaid: 'Esa cuota ya estaba pagada.',
+    installmentPaid: (number: Value, count: Value) => `Cuota ${number} de ${count} pagada`,
+  },
+  en: {
+    itDoesntMoveMoney: 'It doesn’t move money.',
+    thePaymentIsRecordedOnly:
+      'The payment is only counted once, when you pay the card in Accounts.',
+    howMuchTheBankCharged: 'How much the bank charged (',
+    ifItChargedInterestOr:
+      'If it included interest or insurance, enter the total. The extra is added to what you owe on the card, under “Intereses y comisiones”.',
+    cancel: 'Cancel',
+    markAsPaid: 'Mark as paid',
+    due: (dueDate: Value) => `Due ${dueDate}`,
+    installmentMarkedAsPaid: 'Installment marked as paid.',
+    thatInstallmentWasAlreadyPaid: 'That installment was already paid.',
+    installmentPaid: (number: Value, count: Value) => `Installment ${number} of ${count} paid`,
+  },
+});
 
 export interface MarkDialogData {
   plan: InstallmentPlan;
@@ -29,16 +60,15 @@ export interface MarkDialogData {
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
     <app-dialog-frame
-      [heading]="'Cuota ' + installment.number + ' de ' + plan.installmentsCount + ' pagada'"
+      [heading]="t.installmentPaid(installment.number, plan.installmentsCount)"
       [busy]="form.busy()"
     >
       <form class="form" [formRoot]="form.fields">
         <p class="hint">{{ plan.description }} · {{ due }}</p>
         <p class="notice">
-          <strong>No mueve dinero.</strong> El pago se anota una sola vez, al pagar la tarjeta en
-          Cuentas.
+          <strong>{{ t.itDoesntMoveMoney }}</strong> {{ t.thePaymentIsRecordedOnly }}
         </p>
-        <app-field [label]="'Cuánto cobró el banco (' + data.currency + ')'">
+        <app-field [label]="t.howMuchTheBankCharged + data.currency + ')'">
           <input
             appControl
             inputmode="decimal"
@@ -48,8 +78,7 @@ export interface MarkDialogData {
           />
         </app-field>
         <p class="hint">
-          Si cobró interés o desgravamen, escribe el total: lo de más se suma a lo que debes en la
-          tarjeta, en «Intereses y comisiones».
+          {{ t.ifItChargedInterestOr }}
         </p>
         <app-error-message [error]="form.error()" />
         <div class="actions">
@@ -59,9 +88,9 @@ export interface MarkDialogData {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
-          <app-submit-button label="Marcar como pagada" [busy]="form.busy()" [wait]="form.wait()" />
+          <app-submit-button [label]="t.markAsPaid" [busy]="form.busy()" [wait]="form.wait()" />
         </div>
       </form>
     </app-dialog-frame>
@@ -73,6 +102,7 @@ export interface MarkDialogData {
   `,
 })
 export class MarkDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -80,7 +110,7 @@ export class MarkDialog {
   protected readonly data = inject<MarkDialogData>(DIALOG_DATA);
   protected readonly plan = this.data.plan;
   protected readonly installment = this.data.installment;
-  protected readonly due = `Vence el ${formatDate(this.installment.dueDate, 'short')}`;
+  protected readonly due = TEXT.due(formatDate(this.installment.dueDate, 'short'));
 
   protected readonly form = apiForm({
     initial: { actualAmount: amountText(this.installment.estimatedAmount, this.data.currency) },
@@ -101,13 +131,13 @@ export class MarkDialog {
           },
         }),
       );
-      this.toaster.show('Cuota marcada como pagada.');
+      this.toaster.show(TEXT.installmentMarkedAsPaid);
     } catch (error) {
       // Tras un fallo de red sí había llegado, o se hizo desde otro equipo
       if (!(error instanceof ApiError) || error.code !== 'INSTALLMENT_ALREADY_PAID') {
         throw error;
       }
-      this.toaster.show('Esa cuota ya estaba pagada.');
+      this.toaster.show(TEXT.thatInstallmentWasAlreadyPaid);
     }
     this.transactions.notify();
     this.dialog.close();

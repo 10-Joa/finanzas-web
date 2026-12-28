@@ -2,6 +2,16 @@ import { Component, computed, input, linkedSignal } from '@angular/core';
 import { formatMoney } from '../../shared/format/money';
 import { barsOf } from './bars';
 import { Step } from './report';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    inProgress: ' (en curso)',
+  },
+  en: {
+    inProgress: ' (in progress)',
+  },
+});
 
 export interface ChartSeries {
   name: string;
@@ -23,7 +33,7 @@ export interface ChartRow extends Pick<Step, 'id' | 'name' | 'short' | 'open'> {
   selector: 'app-bar-chart',
   template: `
     @if (picked(); as row) {
-      <p class="when">{{ row.name }}{{ row.open ? ' (en curso)' : '' }}</p>
+      <p class="when">{{ row.name }}{{ row.open ? t.inProgress : '' }}</p>
       <dl>
         @for (one of series(); track one.name; let i = $index) {
           <div>
@@ -156,6 +166,7 @@ export interface ChartRow extends Pick<Step, 'id' | 'name' | 'short' | 'open'> {
   `,
 })
 export class BarChart {
+  protected readonly t = TEXT;
   readonly series = input.required<readonly ChartSeries[]>();
   readonly rows = input.required<readonly ChartRow[]>();
   readonly currency = input.required<string>();

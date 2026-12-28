@@ -14,13 +14,13 @@ const TEXT = texts({
       'Resumen, Semana y Cuentas están siempre. Desmarca lo que no necesites; lo cambias cuando quieras en Ajustes.',
   },
   en: {
-    purchasesInInstallmentsAndLoans: 'Purchases in installments and loans.',
+    purchasesInInstallmentsAndLoans: 'Installment purchases and loans.',
     saveUpForSomethingAnd: 'Save up for something and track your progress.',
-    whatARenovationATrip: 'What a renovation, a trip or an event costs.',
-    monthlyChartsAndLimitsBy: 'Monthly charts and limits by category.',
+    whatARenovationATrip: 'Track the cost of a renovation, a trip or an event.',
+    monthlyChartsAndLimitsBy: 'Monthly charts and spending limits by category.',
     whatDoYouWantTo: 'What do you want to use?',
     summaryWeekAndAccountsAre:
-      'Summary, Week and Accounts are always there. Uncheck what you don’t need; you can change it anytime in Settings.',
+      'Summary, Week and Accounts are always on. Uncheck anything you don’t need; you can change this anytime in Settings.',
   },
 });
 

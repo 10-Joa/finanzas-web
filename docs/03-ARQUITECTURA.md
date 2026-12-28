@@ -309,10 +309,12 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 
 Español e inglés (ADR 0025). Hasta F10E3 no hay selector; el inglés se ve guardando `finanzas.language` = `en` en el navegador.
 
-- **Los textos de un archivo** van arriba, en `const TEXT = texts({ es: {…}, en: {…} })`. En el código, `TEXT.clave`; en la plantilla, `t.clave`, con `protected readonly t = TEXT`. La clave es el texto en inglés abreviado.
+- **Los textos de un archivo** van arriba, en `const TEXT = texts({ es: {…}, en: {…} })`. En el código, `TEXT.clave`; en la plantilla, `t.clave`, con `protected readonly t = TEXT`. La clave es el texto en inglés abreviado. Si después se mejora el texto, la clave puede quedarse.
 - **Con huecos:** una función que recibe `Value`, como `deleteSpace(name)`. No se juntan trozos.
-- **Una y varias:** la pareja `['cuenta', 'cuentas']`, como en `backup-file.ts` y `dates.ts`.
+- **Una y varias:** la pareja `['cuenta', 'cuentas']` y `counted(3, TEXT.accounts)`. Una lista, con `listed(names)`: «PEN y USD», «PEN and USD».
+- **El inglés se escribe, no se traduce:** el de Estados Unidos, como lo diría una app hecha allí. Anotar = add (no «record»), fijo = recurring transaction, compra en cuotas = installment plan, archivar y reactivar = archive y unarchive, ceder un espacio = transfer, novedades = activity. `30%` junto, con `PERCENT`; los ejemplos, `e.g., Gym`.
 - **Comillas:** «» en español, “” en inglés.
-- **Fechas:** siempre con `shared/format/dates.ts`. Dentro de una frase, `formatExpiry(…, { inside: true })`: pasar a minúsculas estropearía «Dec».
-- **`npm run lint`** ejecuta `tools/check-texts.mjs`: textos sueltos, claves sin usar y español en la parte inglesa. Al traducir una carpeta se quita de `PENDING`.
-- **`e2e/language.spec.ts`** abre las páginas en inglés y busca palabras en español. Una página traducida entra en su lista.
+- **Fechas:** siempre con `shared/format/dates.ts`. Dentro de una frase, `formatExpiry(…, { inside: true })`: pasar a minúsculas estropearía «Dec». Un mes, con `inSentence(…)`: «diciembre», pero «December». Unos días seguidos, con `formatDays(…)`.
+- **`npm run lint`** ejecuta `tools/check-texts.mjs`: textos sueltos, claves sin usar y español en la parte inglesa, en toda la web.
+- **`e2e/language.spec.ts` y `e2e/language-pages.spec.ts`** abren las páginas en inglés, con datos y sin ellos, y buscan palabras en español. Una página o un cuadro nuevo entra en su lista. Las frases que se arman por partes se prueban en `src/app/english.spec.ts`.
+- **Siguen en español:** lo que escribe la persona, el CSV exportado y las categorías «Proyectos» e «Intereses y comisiones», que el servidor busca por su nombre.

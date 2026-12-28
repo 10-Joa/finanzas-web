@@ -8,6 +8,338 @@ import {
   TX_TYPE_LABELS,
 } from '../../shared/format/labels';
 import { formatMoney } from '../../shared/format/money';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    transactions: 'Movimientos',
+    aTransaction: 'un movimiento',
+    accounts: 'Cuentas',
+    theAccount: 'la cuenta',
+    accountTypes: 'Tipos de cuenta',
+    theAccountType: 'el tipo de cuenta',
+    statements: 'Estados de cuenta',
+    theStatement: 'el estado de cuenta',
+    categories: 'Categorías',
+    theCategory: 'la categoría',
+    exchangeRates: 'Tipos de cambio',
+    theExchangeRate: 'el tipo de cambio',
+    recurring: 'Fijos',
+    theRecurringItem: 'el fijo',
+    installments: 'Cuotas',
+    theInstallmentPurchase: 'la compra en cuotas',
+    projects: 'Proyectos',
+    theProject: 'el proyecto',
+    projectAreas: 'Áreas de proyectos',
+    theArea: 'el área',
+    projectTasks: 'Trabajos de proyectos',
+    theTask: 'el trabajo',
+    goals: 'Metas',
+    theGoal: 'la meta',
+    goalPlaces: 'Lugares de metas',
+    thePlace: 'el lugar',
+    goalExpenses: 'Gastos de metas',
+    aGoalExpense: 'el gasto de una meta',
+    contributions: 'Aportes',
+    aContribution: 'un aporte',
+    budgets: 'Presupuestos',
+    theLimit: 'el límite',
+    imports: 'Importaciones',
+    theImport: 'la importación',
+    spaceSettings: 'Ajustes del espacio',
+    theSpaceSettings: 'los ajustes del espacio',
+    members: 'Miembros',
+    aMember: 'a un miembro',
+    invitations: 'Invitaciones',
+    anInvitation: 'una invitación',
+    created: 'creó',
+    changed: 'cambió',
+    deleted: 'eliminó',
+    confirmed: 'confirmó',
+    restored: 'recuperó',
+    paid: 'pagó',
+    recorded: 'registró',
+    nameIt: 'Nombre',
+    description: 'Descripción',
+    type: 'Tipo',
+    status: 'Estado',
+    amount: 'Monto',
+    account: 'Cuenta',
+    destinationAccount: 'Cuenta destino',
+    incomingAmount: 'Monto que entra',
+    exchangeRate: 'Tipo de cambio',
+    category: 'Categoría',
+    date: 'Fecha',
+    note: 'Nota',
+    project: 'Proyecto',
+    goal: 'Meta',
+    customType: 'Tipo propio',
+    inside: 'Dentro de',
+    openingBalance: 'Saldo inicial',
+    archived: 'Archivada',
+    bankLink: 'Enlace del banco',
+    closingDay: 'Día de corte',
+    dueDay: 'Día de pago',
+    cardLimit: 'Límite de la tarjeta',
+    month: 'Mes',
+    closingDate: 'Fecha de corte',
+    dueDate: 'Fecha de pago',
+    totalDue: 'Total a pagar',
+    minimumPayment: 'Pago mínimo',
+    from: 'De',
+    estimatedAmount: 'Monto estimado',
+    dayOfTheMonth: 'Día del mes',
+    starts: 'Empieza',
+    ends: 'Termina',
+    active: 'Activo',
+    card: 'Tarjeta',
+    purchaseAmount: 'Monto de la compra',
+    interest: 'Interés',
+    annualRate: 'Tasa anual (%)',
+    firstInstallment: 'Primera cuota',
+    installment: 'Cuota',
+    amountPaid: 'Monto pagado',
+    budget: 'Presupuesto',
+    place: 'Lugar',
+    personInCharge: 'Responsable',
+    goalAmount: 'Monto de la meta',
+    currency: 'Moneda',
+    targetDate: 'Para cuándo',
+    monthlyContribution: 'Aporte al mes',
+    annualReturn: 'Rendimiento anual (%)',
+    goalAccount: 'Cuenta de la meta',
+    estimatedCost: 'Costo estimado',
+    visited: 'Visitado',
+    destination: 'Destino',
+    duration: 'Duración',
+    quote: 'Frase',
+    notes: 'Notas',
+    limit: 'Límite',
+    file: 'Archivo',
+    role: 'Rol',
+    email: 'Correo',
+    baseCurrency: 'Moneda base',
+    timeZone: 'Zona horaria',
+    weekStartsOn: 'La semana empieza',
+    cardPurchasesCount: 'Las compras con tarjeta cuentan',
+    modules: 'Módulos',
+    cash: 'Efectivo',
+    savingsAccount: 'Cuenta de ahorro',
+    creditCard: 'Tarjeta de crédito',
+    custom: 'Propio',
+    posted: 'Registrado',
+    pending: 'Pendiente',
+    noInterest: 'Sin interés',
+    withInterest: 'Con interés',
+    monday: 'Lunes',
+    sunday: 'Domingo',
+    whenYouPayTheCard: 'Al pagar la tarjeta',
+    whenYouBuy: 'Al comprar',
+    someoneNotSignedIn: 'Alguien sin sesión',
+    someoneWhoIsNoLonger: 'Alguien que ya no está',
+    aTransfer: 'una transferencia',
+    noted: 'anotó',
+    withTitle: (title: Value) => `: «${title}»`,
+    to: (goal: Value) => ` a «${goal}»`,
+    undidTheImportOf: (value: Value) => `deshizo la importación de «${value}»`,
+    importedTransactionsFrom: (value: Value, value2: Value) =>
+      `importó ${value} movimientos de «${value2}»`,
+    createdThisSpaceFromA: 'creó este espacio desde una copia de seguridad',
+    joinedTheSpaceAs: (role: Value) => `se unió al espacio como ${role}`,
+    changedTheRoleOfTo: (people: Value, role: Value) => `cambió el rol de ${people} a ${role}`,
+    someone: 'un miembro',
+    leftTheSpace: 'salió del espacio',
+    removed: (value: Value) => `quitó a ${value}`,
+    invitedAs: (value: Value, role: Value) => `invitó a ${value} como ${role}`,
+    revokedTheInvitationTo: (value: Value) => `anuló la invitación a ${value}`,
+    declinedTheInvitationSentTo: (value: Value) => `rechazó la invitación enviada a ${value}`,
+    saved: 'guardó',
+    tookAway: 'quitó',
+    theLimitFor: (category: Value) => `el límite de «${category}»`,
+    aLimit: 'un límite',
+    setInstallmentOfBackTo: (value: Value, value2: Value) =>
+      `volvió a pendiente la cuota ${value} de «${value2}»`,
+    paidInstallmentOf: (value: Value, part: Value) => `pagó la cuota ${value} de ${part}`,
+    aPurchase: 'una compra',
+    putAway: 'archivó',
+    reactivated: 'reactivó',
+    named: (title: Value) => ` «${title}»`,
+    yes: 'Sí',
+    none: 'Ninguno',
+    oneThatNoLongerExists: 'Uno que ya no existe',
+    undid: 'deshizo',
+    something: 'algo',
+    anIncome: 'un ingreso',
+    anExpense: 'un egreso',
+    fromTo: (from: Value, to: Value) => ` de ${from} a ${to}`,
+    set: 'puso',
+    quoted: (name: Value) => `«${name}»`,
+  },
+  en: {
+    transactions: 'Transactions',
+    aTransaction: 'a transaction',
+    accounts: 'Accounts',
+    theAccount: 'the account',
+    accountTypes: 'Account types',
+    theAccountType: 'the account type',
+    statements: 'Statements',
+    theStatement: 'the statement',
+    categories: 'Categories',
+    theCategory: 'the category',
+    exchangeRates: 'Exchange rates',
+    theExchangeRate: 'the exchange rate',
+    recurring: 'Recurring',
+    theRecurringItem: 'the recurring transaction',
+    installments: 'Installments',
+    theInstallmentPurchase: 'the installment plan',
+    projects: 'Projects',
+    theProject: 'the project',
+    projectAreas: 'Project areas',
+    theArea: 'the area',
+    projectTasks: 'Project tasks',
+    theTask: 'the task',
+    goals: 'Goals',
+    theGoal: 'the goal',
+    goalPlaces: 'Goal places',
+    thePlace: 'the place',
+    goalExpenses: 'Goal expenses',
+    aGoalExpense: 'a goal expense',
+    contributions: 'Contributions',
+    aContribution: 'a contribution',
+    budgets: 'Budgets',
+    theLimit: 'the limit',
+    imports: 'Imports',
+    theImport: 'the import',
+    spaceSettings: 'Space settings',
+    theSpaceSettings: 'the space settings',
+    members: 'Members',
+    aMember: 'a member',
+    invitations: 'Invitations',
+    anInvitation: 'an invitation',
+    created: 'created',
+    changed: 'changed',
+    deleted: 'deleted',
+    confirmed: 'confirmed',
+    restored: 'restored',
+    paid: 'paid',
+    recorded: 'added',
+    nameIt: 'Name',
+    description: 'Description',
+    type: 'Type',
+    status: 'Status',
+    amount: 'Amount',
+    account: 'Account',
+    destinationAccount: 'To account',
+    incomingAmount: 'Amount received',
+    exchangeRate: 'Exchange rate',
+    category: 'Category',
+    date: 'Date',
+    note: 'Note',
+    project: 'Project',
+    goal: 'Goal',
+    customType: 'Custom type',
+    inside: 'Parent category',
+    openingBalance: 'Opening balance',
+    archived: 'Archived',
+    bankLink: 'Bank website',
+    closingDay: 'Closing day',
+    dueDay: 'Due day',
+    cardLimit: 'Card limit',
+    month: 'Month',
+    closingDate: 'Closing date',
+    dueDate: 'Due date',
+    totalDue: 'Statement balance',
+    minimumPayment: 'Minimum payment',
+    from: 'From',
+    estimatedAmount: 'Estimated amount',
+    dayOfTheMonth: 'Day of the month',
+    starts: 'Starts',
+    ends: 'Ends',
+    active: 'Active',
+    card: 'Card',
+    purchaseAmount: 'Purchase amount',
+    interest: 'Interest',
+    annualRate: 'Annual rate (%)',
+    firstInstallment: 'First installment',
+    installment: 'Installment',
+    amountPaid: 'Amount paid',
+    budget: 'Budget',
+    place: 'Place',
+    personInCharge: 'Person in charge',
+    goalAmount: 'Goal amount',
+    currency: 'Currency',
+    targetDate: 'Target date',
+    monthlyContribution: 'Monthly contribution',
+    annualReturn: 'Annual return (%)',
+    goalAccount: 'Goal account',
+    estimatedCost: 'Estimated cost',
+    visited: 'Visited',
+    destination: 'Destination',
+    duration: 'Duration',
+    quote: 'Quote',
+    notes: 'Notes',
+    limit: 'Limit',
+    file: 'File',
+    role: 'Role',
+    email: 'Email',
+    baseCurrency: 'Base currency',
+    timeZone: 'Time zone',
+    weekStartsOn: 'Week starts on',
+    cardPurchasesCount: 'Card purchases count',
+    modules: 'Features',
+    cash: 'Cash',
+    savingsAccount: 'Savings account',
+    creditCard: 'Credit card',
+    custom: 'Custom',
+    posted: 'Posted',
+    pending: 'Pending',
+    noInterest: 'No interest',
+    withInterest: 'With interest',
+    monday: 'Monday',
+    sunday: 'Sunday',
+    whenYouPayTheCard: 'When you pay the card',
+    whenYouBuy: 'When you buy',
+    someoneNotSignedIn: 'Someone not signed in',
+    someoneWhoIsNoLonger: 'Someone who’s no longer a member',
+    aTransfer: 'a transfer',
+    noted: 'added',
+    withTitle: (title: Value) => `: “${title}”`,
+    to: (goal: Value) => ` to “${goal}”`,
+    undidTheImportOf: (value: Value) => `undid the import of “${value}”`,
+    importedTransactionsFrom: (value: Value, value2: Value) =>
+      `imported ${value} transactions from “${value2}”`,
+    createdThisSpaceFromA: 'created this space from a backup',
+    joinedTheSpaceAs: (role: Value) => `joined the space as ${role}`,
+    changedTheRoleOfTo: (people: Value, role: Value) => `changed the role of ${people} to ${role}`,
+    someone: 'a member',
+    leftTheSpace: 'left the space',
+    removed: (value: Value) => `removed ${value}`,
+    invitedAs: (value: Value, role: Value) => `invited ${value} as ${role}`,
+    revokedTheInvitationTo: (value: Value) => `revoked the invitation to ${value}`,
+    declinedTheInvitationSentTo: (value: Value) => `declined the invitation sent to ${value}`,
+    saved: 'saved',
+    tookAway: 'removed',
+    theLimitFor: (category: Value) => `the limit for “${category}”`,
+    aLimit: 'a limit',
+    setInstallmentOfBackTo: (value: Value, value2: Value) =>
+      `marked installment ${value} of “${value2}” as pending`,
+    paidInstallmentOf: (value: Value, part: Value) => `paid installment ${value} of ${part}`,
+    aPurchase: 'a purchase',
+    putAway: 'archived',
+    reactivated: 'unarchived',
+    named: (title: Value) => ` “${title}”`,
+    yes: 'Yes',
+    none: 'None',
+    oneThatNoLongerExists: 'No longer exists',
+    undid: 'undid',
+    something: 'something',
+    anIncome: 'income',
+    anExpense: 'an expense',
+    fromTo: (from: Value, to: Value) => ` from ${from} to ${to}`,
+    set: 'set',
+    quoted: (name: Value) => `“${name}”`,
+  },
+});
 
 /** Para poner nombre a lo que el historial guarda como un identificador. */
 export interface Names {
@@ -28,131 +360,131 @@ export interface Change {
 
 /** Cómo se llama cada cosa: en el filtro y dentro de una frase. */
 export const ENTITIES: Record<string, { label: string; one: string }> = {
-  transaction: { label: 'Movimientos', one: 'un movimiento' },
-  account: { label: 'Cuentas', one: 'la cuenta' },
-  account_type: { label: 'Tipos de cuenta', one: 'el tipo de cuenta' },
-  card_statement: { label: 'Estados de cuenta', one: 'el estado de cuenta' },
-  category: { label: 'Categorías', one: 'la categoría' },
-  exchange_rate: { label: 'Tipos de cambio', one: 'el tipo de cambio' },
-  recurring_rule: { label: 'Fijos', one: 'el fijo' },
-  installment_plan: { label: 'Cuotas', one: 'la compra en cuotas' },
-  project: { label: 'Proyectos', one: 'el proyecto' },
-  project_area: { label: 'Áreas de proyectos', one: 'el área' },
-  project_item: { label: 'Trabajos de proyectos', one: 'el trabajo' },
-  goal: { label: 'Metas', one: 'la meta' },
-  goal_place: { label: 'Lugares de metas', one: 'el lugar' },
-  goal_item: { label: 'Gastos de metas', one: 'el gasto de una meta' },
-  contribution: { label: 'Aportes', one: 'un aporte' },
-  budget: { label: 'Presupuestos', one: 'el límite' },
-  import: { label: 'Importaciones', one: 'la importación' },
-  workspace: { label: 'Ajustes del espacio', one: 'los ajustes del espacio' },
-  member: { label: 'Miembros', one: 'a un miembro' },
-  invitation: { label: 'Invitaciones', one: 'una invitación' },
+  transaction: { label: TEXT.transactions, one: TEXT.aTransaction },
+  account: { label: TEXT.accounts, one: TEXT.theAccount },
+  account_type: { label: TEXT.accountTypes, one: TEXT.theAccountType },
+  card_statement: { label: TEXT.statements, one: TEXT.theStatement },
+  category: { label: TEXT.categories, one: TEXT.theCategory },
+  exchange_rate: { label: TEXT.exchangeRates, one: TEXT.theExchangeRate },
+  recurring_rule: { label: TEXT.recurring, one: TEXT.theRecurringItem },
+  installment_plan: { label: TEXT.installments, one: TEXT.theInstallmentPurchase },
+  project: { label: TEXT.projects, one: TEXT.theProject },
+  project_area: { label: TEXT.projectAreas, one: TEXT.theArea },
+  project_item: { label: TEXT.projectTasks, one: TEXT.theTask },
+  goal: { label: TEXT.goals, one: TEXT.theGoal },
+  goal_place: { label: TEXT.goalPlaces, one: TEXT.thePlace },
+  goal_item: { label: TEXT.goalExpenses, one: TEXT.aGoalExpense },
+  contribution: { label: TEXT.contributions, one: TEXT.aContribution },
+  budget: { label: TEXT.budgets, one: TEXT.theLimit },
+  import: { label: TEXT.imports, one: TEXT.theImport },
+  workspace: { label: TEXT.spaceSettings, one: TEXT.theSpaceSettings },
+  member: { label: TEXT.members, one: TEXT.aMember },
+  invitation: { label: TEXT.invitations, one: TEXT.anInvitation },
 };
 
 const VERBS: Record<string, string | undefined> = {
-  CREATE: 'creó',
-  UPDATE: 'cambió',
-  DELETE: 'eliminó',
-  CONFIRM: 'confirmó',
-  RESTORE: 'recuperó',
-  PAY: 'pagó',
-  REGISTER: 'registró',
-  UNDO: 'deshizo',
+  CREATE: TEXT.created,
+  UPDATE: TEXT.changed,
+  DELETE: TEXT.deleted,
+  CONFIRM: TEXT.confirmed,
+  RESTORE: TEXT.restored,
+  PAY: TEXT.paid,
+  REGISTER: TEXT.recorded,
+  UNDO: TEXT.undid,
 };
 
 type Kind = 'money' | 'date' | 'month' | 'name' | 'text';
 
 /** Los campos que se enseñan. Los que no están son internos (orden, identificadores sin nombre) y se omiten. */
 const FIELDS: Record<string, { label: string; kind?: Kind } | undefined> = {
-  name: { label: 'Nombre' },
-  description: { label: 'Descripción' },
-  type: { label: 'Tipo' },
-  kind: { label: 'Tipo' },
-  status: { label: 'Estado' },
-  amount: { label: 'Monto', kind: 'money' },
-  accountId: { label: 'Cuenta', kind: 'name' },
-  toAccountId: { label: 'Cuenta destino', kind: 'name' },
-  toAmount: { label: 'Monto que entra', kind: 'money' },
-  exchangeRate: { label: 'Tipo de cambio' },
-  categoryId: { label: 'Categoría', kind: 'name' },
-  date: { label: 'Fecha', kind: 'date' },
-  note: { label: 'Nota' },
-  projectId: { label: 'Proyecto', kind: 'name' },
-  goalId: { label: 'Meta', kind: 'name' },
-  customTypeId: { label: 'Tipo propio', kind: 'name' },
-  parentId: { label: 'Dentro de', kind: 'name' },
-  openingBalance: { label: 'Saldo inicial', kind: 'money' },
-  archived: { label: 'Archivada' },
-  paymentUrl: { label: 'Enlace del banco' },
-  closingDay: { label: 'Día de corte' },
-  dueDay: { label: 'Día de pago' },
-  creditLimit: { label: 'Límite de la tarjeta', kind: 'money' },
-  period: { label: 'Mes', kind: 'month' },
-  closingDate: { label: 'Fecha de corte', kind: 'date' },
-  dueDate: { label: 'Fecha de pago', kind: 'date' },
-  statementAmount: { label: 'Total a pagar', kind: 'money' },
-  minimumPayment: { label: 'Pago mínimo', kind: 'money' },
-  from: { label: 'De' },
+  name: { label: TEXT.nameIt },
+  description: { label: TEXT.description },
+  type: { label: TEXT.type },
+  kind: { label: TEXT.type },
+  status: { label: TEXT.status },
+  amount: { label: TEXT.amount, kind: 'money' },
+  accountId: { label: TEXT.account, kind: 'name' },
+  toAccountId: { label: TEXT.destinationAccount, kind: 'name' },
+  toAmount: { label: TEXT.incomingAmount, kind: 'money' },
+  exchangeRate: { label: TEXT.exchangeRate },
+  categoryId: { label: TEXT.category, kind: 'name' },
+  date: { label: TEXT.date, kind: 'date' },
+  note: { label: TEXT.note },
+  projectId: { label: TEXT.project, kind: 'name' },
+  goalId: { label: TEXT.goal, kind: 'name' },
+  customTypeId: { label: TEXT.customType, kind: 'name' },
+  parentId: { label: TEXT.inside, kind: 'name' },
+  openingBalance: { label: TEXT.openingBalance, kind: 'money' },
+  archived: { label: TEXT.archived },
+  paymentUrl: { label: TEXT.bankLink },
+  closingDay: { label: TEXT.closingDay },
+  dueDay: { label: TEXT.dueDay },
+  creditLimit: { label: TEXT.cardLimit, kind: 'money' },
+  period: { label: TEXT.month, kind: 'month' },
+  closingDate: { label: TEXT.closingDate, kind: 'date' },
+  dueDate: { label: TEXT.dueDate, kind: 'date' },
+  statementAmount: { label: TEXT.totalDue, kind: 'money' },
+  minimumPayment: { label: TEXT.minimumPayment, kind: 'money' },
+  from: { label: TEXT.from },
   to: { label: 'A' },
-  rate: { label: 'Tipo de cambio' },
-  estimated: { label: 'Monto estimado' },
-  dayOfMonth: { label: 'Día del mes' },
-  startDate: { label: 'Empieza', kind: 'date' },
-  endDate: { label: 'Termina', kind: 'date' },
-  active: { label: 'Activo' },
-  cardAccountId: { label: 'Tarjeta', kind: 'name' },
-  principal: { label: 'Monto de la compra', kind: 'money' },
-  interestType: { label: 'Interés' },
-  annualRate: { label: 'Tasa anual (%)' },
-  firstDueDate: { label: 'Primera cuota', kind: 'date' },
-  installment: { label: 'Cuota' },
-  actualAmount: { label: 'Monto pagado', kind: 'money' },
-  budgetTotal: { label: 'Presupuesto', kind: 'money' },
-  budgetAmount: { label: 'Presupuesto', kind: 'money' },
-  location: { label: 'Lugar' },
-  responsible: { label: 'Responsable' },
-  manualTarget: { label: 'Monto de la meta', kind: 'money' },
-  currency: { label: 'Moneda' },
-  targetDate: { label: 'Para cuándo', kind: 'date' },
-  plannedMonthly: { label: 'Aporte al mes', kind: 'money' },
-  expectedReturnRate: { label: 'Rendimiento anual (%)' },
-  linkedAccountId: { label: 'Cuenta de la meta', kind: 'name' },
-  estimatedCost: { label: 'Costo estimado', kind: 'money' },
-  visited: { label: 'Visitado' },
-  destination: { label: 'Destino' },
-  durationLabel: { label: 'Duración' },
-  motivationQuote: { label: 'Frase' },
-  notes: { label: 'Notas' },
-  limitAmount: { label: 'Límite', kind: 'money' },
-  month: { label: 'Mes', kind: 'month' },
-  fileName: { label: 'Archivo' },
-  transactions: { label: 'Movimientos' },
-  role: { label: 'Rol' },
-  email: { label: 'Correo' },
-  baseCurrency: { label: 'Moneda base' },
-  timezone: { label: 'Zona horaria' },
-  weekStartsOn: { label: 'La semana empieza' },
-  cardAccountingMode: { label: 'Las compras con tarjeta cuentan' },
-  enabledModules: { label: 'Módulos' },
+  rate: { label: TEXT.exchangeRate },
+  estimated: { label: TEXT.estimatedAmount },
+  dayOfMonth: { label: TEXT.dayOfTheMonth },
+  startDate: { label: TEXT.starts, kind: 'date' },
+  endDate: { label: TEXT.ends, kind: 'date' },
+  active: { label: TEXT.active },
+  cardAccountId: { label: TEXT.card, kind: 'name' },
+  principal: { label: TEXT.purchaseAmount, kind: 'money' },
+  interestType: { label: TEXT.interest },
+  annualRate: { label: TEXT.annualRate },
+  firstDueDate: { label: TEXT.firstInstallment, kind: 'date' },
+  installment: { label: TEXT.installment },
+  actualAmount: { label: TEXT.amountPaid, kind: 'money' },
+  budgetTotal: { label: TEXT.budget, kind: 'money' },
+  budgetAmount: { label: TEXT.budget, kind: 'money' },
+  location: { label: TEXT.place },
+  responsible: { label: TEXT.personInCharge },
+  manualTarget: { label: TEXT.goalAmount, kind: 'money' },
+  currency: { label: TEXT.currency },
+  targetDate: { label: TEXT.targetDate, kind: 'date' },
+  plannedMonthly: { label: TEXT.monthlyContribution, kind: 'money' },
+  expectedReturnRate: { label: TEXT.annualReturn },
+  linkedAccountId: { label: TEXT.goalAccount, kind: 'name' },
+  estimatedCost: { label: TEXT.estimatedCost, kind: 'money' },
+  visited: { label: TEXT.visited },
+  destination: { label: TEXT.destination },
+  durationLabel: { label: TEXT.duration },
+  motivationQuote: { label: TEXT.quote },
+  notes: { label: TEXT.notes },
+  limitAmount: { label: TEXT.limit, kind: 'money' },
+  month: { label: TEXT.month, kind: 'month' },
+  fileName: { label: TEXT.file },
+  transactions: { label: TEXT.transactions },
+  role: { label: TEXT.role },
+  email: { label: TEXT.email },
+  baseCurrency: { label: TEXT.baseCurrency },
+  timezone: { label: TEXT.timeZone },
+  weekStartsOn: { label: TEXT.weekStartsOn },
+  cardAccountingMode: { label: TEXT.cardPurchasesCount },
+  enabledModules: { label: TEXT.modules },
 };
 
 const VALUES: Record<string, string | undefined> = {
   ...TX_TYPE_LABELS,
   ...ROLE_LABELS,
   ...MODULE_LABELS,
-  CASH: 'Efectivo',
-  SAVINGS_ACCOUNT: 'Cuenta de ahorro',
-  CREDIT_CARD: 'Tarjeta de crédito',
-  CUSTOM: 'Propio',
-  POSTED: 'Registrado',
-  PLANNED: 'Pendiente',
-  NONE: 'Sin interés',
-  RATE: 'Con interés',
-  MONDAY: 'Lunes',
-  SUNDAY: 'Domingo',
-  ON_PAYMENT: 'Al pagar la tarjeta',
-  ON_PURCHASE: 'Al comprar',
+  CASH: TEXT.cash,
+  SAVINGS_ACCOUNT: TEXT.savingsAccount,
+  CREDIT_CARD: TEXT.creditCard,
+  CUSTOM: TEXT.custom,
+  POSTED: TEXT.posted,
+  PLANNED: TEXT.pending,
+  NONE: TEXT.noInterest,
+  RATE: TEXT.withInterest,
+  MONDAY: TEXT.monday,
+  SUNDAY: TEXT.sunday,
+  ON_PAYMENT: TEXT.whenYouPayTheCard,
+  ON_PURCHASE: TEXT.whenYouBuy,
 };
 
 /** Las cantidades de estas cosas van en la moneda del espacio. */
@@ -177,8 +509,8 @@ function valueOf(entry: AuditEntry, field: string): string | undefined {
 
 export function whoOf({ userId, userName }: AuditEntry, people: Names['people']): string {
   return !userId
-    ? 'Alguien sin sesión'
-    : (people.get(userId) ?? userName ?? 'Alguien que ya no está');
+    ? TEXT.someoneNotSignedIn
+    : (people.get(userId) ?? userName ?? TEXT.someoneWhoIsNoLonger);
 }
 
 /** Qué pasó, en una frase sin sujeto: `creó la cuenta «Interbank»`. */
@@ -186,63 +518,75 @@ export function whatOf(entry: AuditEntry, names: Names): string {
   const { entity, action, entityId = '', userId } = entry;
   const value = (field: string) => valueOf(entry, field);
   const archived = valuesOf(entry).get('archived');
-  const verb = VERBS[action] ?? 'cambió';
-  const thing = Object.hasOwn(ENTITIES, entity) ? ENTITIES[entity].one : 'algo';
+  /** Dentro de una frase. */
+  const shown = (field: string) => value(field) ?? '—';
+  const verb = VERBS[action] ?? TEXT.changed;
+  const thing = Object.hasOwn(ENTITIES, entity) ? ENTITIES[entity].one : TEXT.something;
   const role = VALUES[value('role') ?? '']?.toLowerCase() ?? '';
 
   switch (entity) {
     case 'transaction': {
       const type = value('type');
       const what =
-        type === 'TRANSFER' ? 'una transferencia' : type ? `un ${VALUES[type]?.toLowerCase()}` : '';
+        type === 'TRANSFER'
+          ? TEXT.aTransfer
+          : type === 'INCOME'
+            ? TEXT.anIncome
+            : type === 'EXPENSE'
+              ? TEXT.anExpense
+              : '';
       const title = value('note') ?? names.things.get(value('categoryId') ?? '');
-      return `${action === 'CREATE' ? 'anotó' : verb} ${what || thing}${title ? `: «${title}»` : ''}`;
+      return `${action === 'CREATE' ? TEXT.noted : verb} ${what || thing}${title ? TEXT.withTitle(title) : ''}`;
     }
     case 'contribution': {
       const goal = names.things.get(value('goalId') ?? '');
-      return `${action === 'CREATE' ? 'anotó' : verb} ${thing}${goal ? ` a «${goal}»` : ''}`;
+      return `${action === 'CREATE' ? TEXT.noted : verb} ${thing}${goal ? TEXT.to(goal) : ''}`;
     }
     case 'import':
       return action === 'UNDO'
-        ? `deshizo la importación de «${value('fileName')}»`
-        : `importó ${value('transactions')} movimientos de «${value('fileName')}»`;
+        ? TEXT.undidTheImportOf(shown('fileName'))
+        : TEXT.importedTransactionsFrom(shown('transactions'), shown('fileName'));
     case 'workspace':
       if (action === 'RESTORE') {
-        return 'creó este espacio desde una copia de seguridad';
+        return TEXT.createdThisSpaceFromA;
       }
       break;
     case 'member':
       return action === 'CREATE'
-        ? `se unió al espacio como ${role}`
+        ? TEXT.joinedTheSpaceAs(role)
         : action === 'UPDATE'
-          ? `cambió el rol de ${names.people.get(entityId) ?? 'un miembro'} a ${role}`
+          ? TEXT.changedTheRoleOfTo(names.people.get(entityId) ?? TEXT.someone, role)
           : userId === entityId
-            ? 'salió del espacio'
-            : `quitó a ${value('name') ?? 'un miembro'}`;
+            ? TEXT.leftTheSpace
+            : TEXT.removed(value('name') ?? TEXT.someone);
     case 'invitation':
       return action === 'CREATE'
-        ? `invitó a ${value('email')} como ${role}`
+        ? TEXT.invitedAs(shown('email'), role)
         : userId
-          ? `anuló la invitación a ${value('email')}`
-          : `rechazó la invitación enviada a ${value('email')}`;
+          ? TEXT.revokedTheInvitationTo(shown('email'))
+          : TEXT.declinedTheInvitationSentTo(shown('email'));
     case 'exchange_rate':
-      return `${action === 'CREATE' ? 'guardó' : verb} ${thing}${value('from') ? ` de ${value('from')} a ${value('to')}` : ''}`;
+      return `${action === 'CREATE' ? TEXT.saved : verb} ${thing}${value('from') ? TEXT.fromTo(shown('from'), shown('to')) : ''}`;
     case 'budget': {
       const category = names.things.get(value('categoryId') ?? '');
-      return `${action === 'CREATE' ? 'puso' : action === 'DELETE' ? 'quitó' : verb} ${category ? `el límite de «${category}»` : 'un límite'}`;
+      return `${action === 'CREATE' ? TEXT.set : action === 'DELETE' ? TEXT.tookAway : verb} ${category ? TEXT.theLimitFor(category) : TEXT.aLimit}`;
     }
     case 'installment_plan':
       if (action === 'REOPEN') {
-        return `volvió a pendiente la cuota ${value('installment')} de «${value('description')}»`;
+        return TEXT.setInstallmentOfBackTo(shown('installment'), shown('description'));
       }
       if (action === 'PAY') {
         const purchase = value('description');
-        return `pagó la cuota ${value('installment')} de ${purchase ? `«${purchase}»` : 'una compra'}`;
+        return TEXT.paidInstallmentOf(
+          shown('installment'),
+          purchase ? TEXT.quoted(purchase) : TEXT.aPurchase,
+        );
       }
   }
   const title = value('name') ?? value('description') ?? names.things.get(entityId);
-  const did = action === 'UPDATE' && archived ? (archived.after ? 'archivó' : 'reactivó') : verb;
-  return `${did} ${thing}${title ? ` «${title}»` : ''}`;
+  const did =
+    action === 'UPDATE' && archived ? (archived.after ? TEXT.putAway : TEXT.reactivated) : verb;
+  return `${did} ${thing}${title ? TEXT.named(title) : ''}`;
 }
 
 /** Cuánto, en un movimiento o un aporte. En los antiguos que no dicen su moneda, solo el número. */
@@ -306,10 +650,10 @@ function readable(
     return undefined;
   }
   if (typeof value === 'boolean') {
-    return value ? 'Sí' : 'No';
+    return value ? TEXT.yes : 'No';
   }
   if (Array.isArray(value)) {
-    return value.map((one) => VALUES[String(one)] ?? String(one)).join(', ') || 'Ninguno';
+    return value.map((one) => VALUES[String(one)] ?? String(one)).join(', ') || TEXT.none;
   }
   if (typeof value !== 'string' && typeof value !== 'number') {
     return undefined;
@@ -325,7 +669,7 @@ function readable(
     case 'month':
       return formatDate(text, 'month');
     case 'name':
-      return names.things.get(text) ?? 'Uno que ya no existe';
+      return names.things.get(text) ?? TEXT.oneThatNoLongerExists;
     default:
       return statusText(field, text, entry.entity) ?? text;
   }

@@ -17,12 +17,59 @@ import { PROJECT_STATUS, inOrder, matches, paidPercent, statusOf } from './proje
 import { ProjectDetail } from './project-detail';
 import { openProject } from './project-dialog';
 import { StatusTag } from './status-tag';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    done: 'Terminados',
+    cancelled: 'Cancelados',
+    projects: 'Proyectos',
+    aRenovationATripAn: 'Una obra, un viaje, un evento: cuánto cuesta y cuánto llevas pagado.',
+    newProject: '+ Nuevo proyecto',
+    youDontHaveAnyProjects: 'Aún no tienes proyectos',
+    searchProjects: 'Buscar proyecto',
+    show: 'Mostrar',
+    yourProjects: 'Tus proyectos',
+    editProject: 'Editar proyecto ',
+    edit: 'Editar',
+    noProjectsMatchTryAnother: 'Ningún proyecto coincide. Prueba con otra palabra o estado.',
+    viewMore: (more: Value) => `Ver más (${more})`,
+    allStatuses: (cards: Value) => `Todos los estados (${cards})`,
+    paidOf: (paid: Value, budget: Value, percent: Value) =>
+      `Pagado ${paid} de ${budget} (${percent} %)`,
+    paidNoBudget: (paid: Value) => `Pagado ${paid} · Sin presupuesto`,
+    noBudgetYet: 'Sin presupuesto todavía',
+    startWithTheName:
+      'Empieza solo con el nombre. El presupuesto, los trabajos y los pagos los agregas cuando quieras.',
+  },
+  en: {
+    done: 'Done',
+    cancelled: 'Canceled',
+    projects: 'Projects',
+    aRenovationATripAn: 'A renovation, a trip, an event: what it costs and how much you’ve paid.',
+    newProject: '+ New project',
+    youDontHaveAnyProjects: 'You don’t have any projects yet',
+    searchProjects: 'Search projects',
+    show: 'Show',
+    yourProjects: 'Your projects',
+    editProject: 'Edit project ',
+    edit: 'Edit',
+    noProjectsMatchTryAnother: 'No projects match. Try a different word or status.',
+    viewMore: (more: Value) => `View more (${more})`,
+    allStatuses: (cards: Value) => `All statuses (${cards})`,
+    paidOf: (paid: Value, budget: Value, percent: Value) =>
+      `Paid ${paid} of ${budget} (${percent}%)`,
+    paidNoBudget: (paid: Value) => `Paid ${paid} · No budget`,
+    noBudgetYet: 'No budget yet',
+    startWithTheName: 'Just start with a name. You can add a budget, tasks and payments anytime.',
+  },
+});
 
 /** Cuántos se ven de una vez. */
 const PAGE = 20;
 const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
-  DONE: 'Terminados',
-  CANCELLED: 'Cancelados',
+  DONE: TEXT.done,
+  CANCELLED: TEXT.cancelled,
 };
 
 /** Los proyectos y el detalle del elegido. En el celular, primero la lista y al tocar uno, su detalle. */
@@ -30,10 +77,7 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
   selector: 'app-projects-page',
   imports: [EmptyState, LoadState, PageHeader, ProgressBar, ProjectDetail, RouterLink, StatusTag],
   template: `
-    <app-page-header
-      heading="Proyectos"
-      subtitle="Una obra, un viaje, un evento: cuánto cuesta y cuánto llevas pagado."
-    >
+    <app-page-header [heading]="t.projects" [subtitle]="t.aRenovationATripAn">
       @if (active.canEdit()) {
         <button
           type="button"
@@ -41,17 +85,14 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
           [disabled]="!data.hasValue()"
           (click)="create()"
         >
-          + Nuevo proyecto
+          {{ t.newProject }}
         </button>
       }
     </app-page-header>
     <app-load-state [of]="data" />
     @if (data.hasValue()) {
       @if (cards().length === 0) {
-        <app-empty-state
-          heading="Aún no tienes proyectos"
-          description="Empieza solo con el nombre. El presupuesto, los trabajos y los pagos los agregas cuando quieras."
-        />
+        <app-empty-state [heading]="t.youDontHaveAnyProjects" [description]="t.startWithTheName" />
       } @else {
         <div class="split" [class.open]="chosen()">
           <div class="side">
@@ -60,8 +101,8 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
                 <input
                   type="search"
                   class="control"
-                  aria-label="Buscar proyecto"
-                  placeholder="Buscar proyecto"
+                  [attr.aria-label]="t.searchProjects"
+                  [placeholder]="t.searchProjects"
                   autocomplete="off"
                   [value]="search()"
                   (input)="search.set(box.value)"
@@ -69,7 +110,7 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
                 />
                 <select
                   class="control"
-                  aria-label="Mostrar"
+                  [attr.aria-label]="t.show"
                   [value]="only()"
                   (change)="only.set(choice.value)"
                   #choice
@@ -83,7 +124,7 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
               </div>
             }
             <p class="hint result" role="status">{{ result() }}</p>
-            <ul class="list" aria-label="Tus proyectos">
+            <ul class="list" [attr.aria-label]="t.yourProjects">
               @for (card of visible(); track card.id) {
                 <li>
                   @if (card.divider) {
@@ -107,22 +148,22 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
                         <button
                           type="button"
                           class="btn"
-                          [attr.aria-label]="'Editar proyecto ' + card.name"
+                          [attr.aria-label]="t.editProject + card.name"
                           (click)="edit(card.summary)"
                         >
-                          Editar
+                          {{ t.edit }}
                         </button>
                       }
                     </div>
                   </div>
                 </li>
               } @empty {
-                <li class="hint">Ningún proyecto coincide. Prueba con otra palabra o estado.</li>
+                <li class="hint">{{ t.noProjectsMatchTryAnother }}</li>
               }
             </ul>
             @if (hidden(); as more) {
               <button type="button" class="btn" (click)="limit.set(limit() + PAGE)">
-                Ver más ({{ more }})
+                {{ t.viewMore(more) }}
               </button>
             }
           </div>
@@ -142,6 +183,7 @@ const DIVIDERS: Partial<Record<ProjectStatus, string>> = {
   styleUrl: '../../shared/ui/master-detail.scss',
 })
 export class ProjectsPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
@@ -189,7 +231,7 @@ export class ProjectsPage {
   /** Un estado, o vacío para todos. */
   protected readonly only = signal('');
   protected readonly options = computed(() => [
-    { value: '', label: `Todos los estados (${this.cards().length})` },
+    { value: '', label: TEXT.allStatuses(this.cards().length) },
     ...Object.entries(PROJECT_STATUS).map(([value, label]) => ({
       value,
       label: `${label} (${this.cards().filter(({ status }) => status === value).length})`,
@@ -239,10 +281,10 @@ export class ProjectsPage {
       summary,
       detail:
         budget && percent !== undefined
-          ? `Pagado ${money(paid)} de ${money(budget)} (${percent} %)`
+          ? TEXT.paidOf(money(paid), money(budget), percent)
           : paid > 0
-            ? `Pagado ${money(paid)} · Sin presupuesto`
-            : 'Sin presupuesto todavía',
+            ? TEXT.paidNoBudget(money(paid))
+            : TEXT.noBudgetYet,
     };
   }
 

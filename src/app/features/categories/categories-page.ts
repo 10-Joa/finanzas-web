@@ -16,19 +16,84 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
 import { CategoryDialog, CategoryDialogData } from './category-dialog';
 import { categoryTree, possibleParents } from '../../shared/format/category-tree';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    backToSettings: 'Volver a Ajustes',
+    categories: 'Categorías',
+    toKnowWhereItGoes: 'Para saber en qué se va y de dónde viene',
+    newCategory: '+ Nueva categoría',
+    type: 'Tipo',
+    editOne: 'Editar ',
+    edit: 'Editar',
+    moveOne: 'Mover ',
+    move: 'Mover',
+    deleteOne: 'Eliminar ',
+    deleteIt: 'Eliminar',
+    subcategoryIn: '+ Subcategoría en ',
+    subcategory: '+ Subcategoría',
+    thereAreNoCategoriesOf: 'Aún no hay categorías de este tipo.',
+    chooseFromExamples: 'Elegir entre ejemplos',
+    archived: (archived: Value) => `Archivadas (${archived})`,
+    theyDontShowUpWhen: 'No aparecen al registrar, pero siguen en los movimientos que ya las usan.',
+    reactivateOne: 'Reactivar ',
+    reactivate: 'Reactivar',
+    expenses: 'Egresos',
+    income: 'Ingresos',
+    deleteNamed: (name: Value) => `Eliminar «${name}»`,
+    itsSubcategoriesAreDeletedToo: 'También se eliminan sus subcategorías. ',
+    yourTransactionsDontChangeThose:
+      'Tus movimientos no cambian. Las que ya tengan alguno se archivan, y podrás reactivarlas.',
+    youDeleted: (name: Value) => `Eliminaste «${name}».`,
+    isActiveAgain: (name: Value) => `«${name}» vuelve a estar activa.`,
+  },
+  en: {
+    backToSettings: 'Back to Settings',
+    categories: 'Categories',
+    toKnowWhereItGoes: 'See where your money goes and where it comes from',
+    newCategory: '+ New category',
+    type: 'Type',
+    editOne: 'Edit ',
+    edit: 'Edit',
+    moveOne: 'Move ',
+    move: 'Move',
+    deleteOne: 'Delete ',
+    deleteIt: 'Delete',
+    subcategoryIn: '+ Subcategory in ',
+    subcategory: '+ Subcategory',
+    thereAreNoCategoriesOf: 'No categories of this type yet.',
+    chooseFromExamples: 'Choose from examples',
+    archived: (archived: Value) => `Archived (${archived})`,
+    theyDontShowUpWhen:
+      'They don’t show up when you add a transaction, but the ones already using them don’t change.',
+    reactivateOne: 'Unarchive ',
+    reactivate: 'Unarchive',
+    expenses: 'Expenses',
+    income: 'Income',
+    deleteNamed: (name: Value) => `Delete “${name}”`,
+    itsSubcategoriesAreDeletedToo: 'Its subcategories will be deleted too. ',
+    yourTransactionsDontChangeThose:
+      'Your transactions won’t change. Categories already in use are archived, and you can unarchive them.',
+    youDeleted: (name: Value) => `You deleted “${name}”.`,
+    isActiveAgain: (name: Value) => `“${name}” is no longer archived.`,
+  },
+});
 
 @Component({
   selector: 'app-categories-page',
   imports: [ErrorMessage, LoadState, NgTemplateOutlet, PageHeader, RouterLink],
   template: `
-    <a class="link" routerLink="/settings">Volver a Ajustes</a>
-    <app-page-header heading="Categorías" subtitle="Para saber en qué se va y de dónde viene">
+    <a class="link" routerLink="/settings">{{ t.backToSettings }}</a>
+    <app-page-header [heading]="t.categories" [subtitle]="t.toKnowWhereItGoes">
       @if (active.canEdit()) {
-        <button type="button" class="btn btn-primary" (click)="edit({})">+ Nueva categoría</button>
+        <button type="button" class="btn btn-primary" (click)="edit({})">
+          {{ t.newCategory }}
+        </button>
       }
     </app-page-header>
     <fieldset class="segmented">
-      <legend>Tipo</legend>
+      <legend>{{ t.type }}</legend>
       @for (option of kinds; track option.kind) {
         <label>
           <input
@@ -49,28 +114,28 @@ import { categoryTree, possibleParents } from '../../shared/format/category-tree
           <button
             type="button"
             class="link"
-            [attr.aria-label]="'Editar ' + category.name"
+            [attr.aria-label]="t.editOne + category.name"
             (click)="edit({ category })"
           >
-            Editar
+            {{ t.edit }}
           </button>
           @if (canMove(category)) {
             <button
               type="button"
               class="link"
-              [attr.aria-label]="'Mover ' + category.name"
+              [attr.aria-label]="t.moveOne + category.name"
               (click)="edit({ category, move: true })"
             >
-              Mover
+              {{ t.move }}
             </button>
           }
           <button
             type="button"
             class="link danger"
-            [attr.aria-label]="'Eliminar ' + category.name"
+            [attr.aria-label]="t.deleteOne + category.name"
             (click)="remove(category)"
           >
-            Eliminar
+            {{ t.deleteIt }}
           </button>
         </div>
       }
@@ -98,10 +163,10 @@ import { categoryTree, possibleParents } from '../../shared/format/category-tree
                 <button
                   type="button"
                   class="link"
-                  [attr.aria-label]="'+ Subcategoría en ' + node.category.name"
+                  [attr.aria-label]="t.subcategoryIn + node.category.name"
                   (click)="edit({ parentId: node.category.id })"
                 >
-                  + Subcategoría
+                  {{ t.subcategory }}
                 </button>
               }
             </li>
@@ -109,22 +174,22 @@ import { categoryTree, possibleParents } from '../../shared/format/category-tree
         </ul>
       } @else {
         <div class="card">
-          <p>Aún no hay categorías de este tipo.</p>
+          <p>{{ t.thereAreNoCategoriesOf }}</p>
           @if (active.canEdit() && data.value()?.length === 0) {
             <a
               class="link"
               routerLink="/welcome/categories"
               [queryParams]="{ returnUrl: '/settings/categories' }"
-              >Elegir entre ejemplos</a
+              >{{ t.chooseFromExamples }}</a
             >
           }
         </div>
       }
       @if (all.archived.length > 0) {
         <details>
-          <summary>Archivadas ({{ all.archived.length }})</summary>
+          <summary>{{ t.archived(all.archived.length) }}</summary>
           <p class="hint">
-            No aparecen al registrar, pero siguen en los movimientos que ya las usan.
+            {{ t.theyDontShowUpWhen }}
           </p>
           <ul class="rows">
             @for (category of all.archived; track category.id) {
@@ -134,10 +199,10 @@ import { categoryTree, possibleParents } from '../../shared/format/category-tree
                   <button
                     type="button"
                     class="btn"
-                    [attr.aria-label]="'Reactivar ' + category.name"
+                    [attr.aria-label]="t.reactivateOne + category.name"
                     (click)="restore(category)"
                   >
-                    Reactivar
+                    {{ t.reactivate }}
                   </button>
                 }
               </li>
@@ -210,13 +275,14 @@ import { categoryTree, possibleParents } from '../../shared/format/category-tree
   `,
 })
 export class CategoriesPage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly kinds: readonly { kind: CategoryKind; label: string }[] = [
-    { kind: 'EXPENSE', label: 'Egresos' },
-    { kind: 'INCOME', label: 'Ingresos' },
+    { kind: 'EXPENSE', label: TEXT.expenses },
+    { kind: 'INCOME', label: TEXT.income },
   ];
   protected readonly kind = signal<CategoryKind>('EXPENSE');
   protected readonly error = signal<ApiError | null>(null);
@@ -249,14 +315,13 @@ export class CategoriesPage {
   protected remove(category: Category): void {
     const parent = this.all().some(({ parentId }) => parentId === category.id);
     askToConfirm(this.dialog, {
-      heading: `Eliminar «${category.name}»`,
+      heading: TEXT.deleteNamed(category.name),
       message:
-        (parent ? 'También se eliminan sus subcategorías. ' : '') +
-        'Tus movimientos no cambian. Las que ya tengan alguno se archivan, y podrás reactivarlas.',
-      action: 'Eliminar',
+        (parent ? TEXT.itsSubcategoriesAreDeletedToo : '') + TEXT.yourTransactionsDontChangeThose,
+      action: TEXT.deleteIt,
       run: async () => {
         await firstValueFrom(this.api.invoke(deleteCategory, { categoryId: category.id }));
-        this.toaster.show(`Eliminaste «${category.name}».`);
+        this.toaster.show(TEXT.youDeleted(category.name));
         this.data.reload();
       },
     });
@@ -266,7 +331,7 @@ export class CategoriesPage {
     this.error.set(null);
     try {
       await firstValueFrom(this.api.invoke(restoreCategory, { categoryId: category.id }));
-      this.toaster.show(`«${category.name}» vuelve a estar activa.`);
+      this.toaster.show(TEXT.isActiveAgain(category.name));
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       this.error.set(error);

@@ -34,7 +34,6 @@ import {
 } from '../../shared/api/models';
 import { amountText, parseAmount, parseRate, rateText } from '../../shared/format/amounts';
 import { formatDate, todayIn } from '../../shared/format/dates';
-import { TX_TYPE_LABELS } from '../../shared/format/labels';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
@@ -63,26 +62,198 @@ import {
 import { NEW_CATEGORY, categoryChoices, categoryNamed } from './categories';
 import { rememberRate } from './remember-rate';
 import { TransactionStart, Transactions } from './transactions';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    expense: 'Egreso',
+    moneyGoingOut: 'Dinero que sale:',
+    aPurchaseABillOr: 'una compra, un recibo o un pago a alguien.',
+    income: 'Ingreso',
+    moneyComingIn: 'Dinero que entra:',
+    yourSalaryASaleOr: 'tu sueldo, una venta o alguien que te paga.',
+    transfer: 'Transferir',
+    movesMoneyBetweenYourAccounts: 'Mueve dinero entre tus cuentas:',
+    itDoesntCountAsAn:
+      'no cuenta como gasto ni como ingreso. Si pagas a alguien, usa Egreso; si te pagan, Ingreso.',
+    type: 'Tipo',
+    amountGoingOut: 'Monto que sale',
+    amount: 'Monto',
+    from: 'Desde',
+    account: 'Cuenta',
+    youDontHaveAnotherAccount: 'No tienes otra cuenta',
+    to: 'Hacia',
+    chooseAnAccount: 'Elige una cuenta',
+    incomingAmount: 'Monto que entra',
+    exchangeRate: 'Tipo de cambio: ',
+    per1: ' por 1 ',
+    equals: (amount: Value) => `Equivale a ${amount}`,
+    itsApproximateTheBankWill: 'Es aproximado: el banco usará el suyo al cobrarte.',
+    exchangeRatePer1: (impliedRate: Value, base: Value, from: Value) =>
+      `Tipo de cambio: ${impliedRate} ${base} por 1 ${from}.`,
+    youDontHaveAnyCategories: (part: Value) =>
+      `Aún no tienes categorías de ${part}. Escribe aquí la primera, o crea varias en Ajustes.`,
+    incomeKind: 'ingresos',
+    expenseKind: 'egresos',
+    goToCategoriesInSettings: 'Ir a Categorías en Ajustes',
+    category: 'Categoría',
+    create: '+ Crear',
+    newCategoryName: 'Nombre de la nueva categoría',
+    eGGym: 'Ej.: Gym',
+    date: 'Fecha',
+    chooseACategory: 'Elige una categoría',
+    createCategory: '+ Crear categoría…',
+    noteOptional: 'Nota (opcional)',
+    eGAtmWithdrawal: 'Ej.: Retiro de cajero',
+    eGGroceries: 'Ej.: Mercado',
+    projectOptional: 'Proyecto (opcional)',
+    none: 'Ninguno',
+    itsSavedForLaterIt:
+      'Se guarda para después: no cambia tus saldos hasta que lo marques como pagado.',
+    pendingNotPaidYet: 'Pendiente (aún no pagado)',
+    deleteIt: 'Eliminar',
+    cancel: 'Cancelar',
+    saveAnyway: 'Guardar de todos modos',
+    saveChanges: 'Guardar cambios',
+    save: 'Guardar',
+    firstCreateTheAccountThe: 'Crea primero la cuenta de la que sale el dinero.',
+    chooseTheDate: 'Elige la fecha.',
+    useUpTo500Characters: 'Usa hasta 500 caracteres.',
+    thatDayHasntComeYet: 'Ese día aún no llega. Marca «Pendiente» para anotarlo desde ahora.',
+    categoryRequired: 'Elige una categoría.',
+    enterTheCategoryName: 'Escribe el nombre de la categoría.',
+    useUpTo80Characters: 'Usa hasta 80 caracteres.',
+    chooseWhichAccountItGoes: 'Elige a qué cuenta va.',
+    chooseAnAccountOtherThan: 'Elige una cuenta distinta de la de origen.',
+    enterTheExchangeRateLike: 'Escribe el tipo de cambio, como 3.74.',
+    theCard: 'la tarjeta',
+    cardPurchase: 'Compra con tarjeta:',
+    increasesWhatYouOweOn: (account: Value) =>
+      `sube lo que debes en ${account}. No es un egreso todavía: lo será cuando pagues la tarjeta.`,
+    purchaseIncreasesDebt: (account: Value) =>
+      `sube lo que debes en ${account}. Cuenta en tus egresos el día de la compra.`,
+    cardPayment: 'Pago de tarjeta:',
+    itsAnExpenseItLowers: (account: Value) => `es un egreso. Baja lo que debes en ${account}.`,
+    lowersWhatYouOweOn: (account: Value) =>
+      `baja lo que debes en ${account}. No suma otra vez: ya contaste cada compra.`,
+    of: (part: Value, amount: Value) => `${part} de ${amount}`,
+    withNote: (note: Value) => `: «${note}»`,
+    youAlreadyRecordedOnIn: (what: Value, date: Value, detail: Value) =>
+      `Ya anotaste ${what} el ${date} en esa cuenta${detail}. Si es otro, guárdalo de todos modos.`,
+    aTransfer: 'una transferencia',
+    anExpense: 'un egreso',
+    anIncome: 'un ingreso',
+    thePaymentWasSavedBut: 'El pago se guardó, pero no todas las cuotas. Márcalas en Cuotas.',
+    changesSaved: 'Cambios guardados.',
+    purchaseSavedYouCanSee: 'Compra guardada. La ves en Cuentas, dentro de la tarjeta.',
+    transactionSaved: 'Movimiento guardado.',
+  },
+  en: {
+    expense: 'Expense',
+    moneyGoingOut: 'Money going out:',
+    aPurchaseABillOr: 'a purchase, a bill or a payment to someone.',
+    income: 'Income',
+    moneyComingIn: 'Money coming in:',
+    yourSalaryASaleOr: 'your paycheck, a sale or a payment from someone.',
+    transfer: 'Transfer',
+    movesMoneyBetweenYourAccounts: 'Moves money between your accounts:',
+    itDoesntCountAsAn:
+      'it doesn’t count as an expense or income. If you’re paying someone, use Expense; if someone’s paying you, use Income.',
+    type: 'Type',
+    amountGoingOut: 'Amount sent',
+    amount: 'Amount',
+    from: 'From',
+    account: 'Account',
+    youDontHaveAnotherAccount: 'You don’t have another account',
+    to: 'To',
+    chooseAnAccount: 'Choose an account',
+    incomingAmount: 'Amount received',
+    exchangeRate: 'Exchange rate: ',
+    per1: ' per 1 ',
+    equals: (amount: Value) => `That’s ${amount}`,
+    itsApproximateTheBankWill: 'This is an estimate: your bank will use its own rate.',
+    exchangeRatePer1: (impliedRate: Value, base: Value, from: Value) =>
+      `Exchange rate: 1 ${from} = ${impliedRate} ${base}.`,
+    youDontHaveAnyCategories: (part: Value) =>
+      `You don’t have any ${part} categories yet. Type one here, or add several in Settings.`,
+    incomeKind: 'income',
+    expenseKind: 'expense',
+    goToCategoriesInSettings: 'Go to Categories in Settings',
+    category: 'Category',
+    create: '+ Create',
+    newCategoryName: 'New category name',
+    eGGym: 'e.g., Gym',
+    date: 'Date',
+    chooseACategory: 'Choose a category',
+    createCategory: '+ Create category…',
+    noteOptional: 'Note (optional)',
+    eGAtmWithdrawal: 'e.g., ATM withdrawal',
+    eGGroceries: 'e.g., Groceries',
+    projectOptional: 'Project (optional)',
+    none: 'None',
+    itsSavedForLaterIt:
+      'It’s saved for later and won’t change your balances until you mark it as paid.',
+    pendingNotPaidYet: 'Pending (not paid yet)',
+    deleteIt: 'Delete',
+    cancel: 'Cancel',
+    saveAnyway: 'Save anyway',
+    saveChanges: 'Save changes',
+    save: 'Save',
+    firstCreateTheAccountThe: 'First, create the account the money comes from.',
+    chooseTheDate: 'Choose a date.',
+    useUpTo500Characters: 'Use up to 500 characters.',
+    thatDayHasntComeYet: 'That date is in the future. Check “Pending” to add it now.',
+    categoryRequired: 'Choose a category.',
+    enterTheCategoryName: 'Enter a category name.',
+    useUpTo80Characters: 'Use up to 80 characters.',
+    chooseWhichAccountItGoes: 'Choose the account it goes to.',
+    chooseAnAccountOtherThan: 'Choose a different account.',
+    enterTheExchangeRateLike: 'Enter an exchange rate, like 3.74.',
+    theCard: 'the card',
+    cardPurchase: 'Card purchase:',
+    increasesWhatYouOweOn: (account: Value) =>
+      `adds to what you owe on ${account}. It’s not an expense yet: it will be when you pay the card.`,
+    purchaseIncreasesDebt: (account: Value) =>
+      `adds to what you owe on ${account}. It counts as an expense on the day you buy.`,
+    cardPayment: 'Card payment:',
+    itsAnExpenseItLowers: (account: Value) =>
+      `it counts as an expense and lowers what you owe on ${account}.`,
+    lowersWhatYouOweOn: (account: Value) =>
+      `lowers what you owe on ${account}. It isn’t counted again, since each purchase already was.`,
+    of: (part: Value, amount: Value) => `${part} of ${amount}`,
+    withNote: (note: Value) => `: “${note}”`,
+    youAlreadyRecordedOnIn: (what: Value, date: Value, detail: Value) =>
+      `You already added ${what} on ${date} in that account${detail}. If this is a different one, save it anyway.`,
+    aTransfer: 'a transfer',
+    anExpense: 'an expense',
+    anIncome: 'income',
+    thePaymentWasSavedBut:
+      'The payment was saved, but some installments weren’t marked as paid. Mark them in Installments.',
+    changesSaved: 'Changes saved.',
+    purchaseSavedYouCanSee: 'Purchase saved. You’ll find it in Accounts, under the card.',
+    transactionSaved: 'Transaction saved.',
+  },
+});
 
 /** Para qué es cada tipo: sale debajo al elegirlo, y también al pasar el puntero. */
 const TYPES: readonly { value: TxType; label: string; lead: string; help: string }[] = [
   {
     value: 'EXPENSE',
-    label: 'Egreso',
-    lead: 'Dinero que sale:',
-    help: 'una compra, un recibo o un pago a alguien.',
+    label: TEXT.expense,
+    lead: TEXT.moneyGoingOut,
+    help: TEXT.aPurchaseABillOr,
   },
   {
     value: 'INCOME',
-    label: 'Ingreso',
-    lead: 'Dinero que entra:',
-    help: 'tu sueldo, una venta o alguien que te paga.',
+    label: TEXT.income,
+    lead: TEXT.moneyComingIn,
+    help: TEXT.yourSalaryASaleOr,
   },
   {
     value: 'TRANSFER',
-    label: 'Transferir',
-    lead: 'Mueve dinero entre tus cuentas:',
-    help: 'no cuenta como gasto ni como ingreso. Si pagas a alguien, usa Egreso; si te pagan, Ingreso.',
+    label: TEXT.transfer,
+    lead: TEXT.movesMoneyBetweenYourAccounts,
+    help: TEXT.itDoesntCountAsAn,
   },
 ];
 
@@ -104,7 +275,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
     <form class="form" [formRoot]="form.fields">
       @if (!start().heading && !start().card) {
         <fieldset class="segmented" [class.expense]="form.model().type === 'EXPENSE'">
-          <legend>Tipo</legend>
+          <legend>{{ t.type }}</legend>
           @for (type of types; track type.value) {
             <label>
               <input
@@ -124,7 +295,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
         </p>
       }
       <div class="pair">
-        <app-field [label]="money().asksToAmount ? 'Monto que sale' : 'Monto'">
+        <app-field [label]="money().asksToAmount ? t.amountGoingOut : t.amount">
           <div class="amount">
             <input
               #amount
@@ -139,10 +310,10 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
             <span>{{ money().from }}</span>
           </div>
         </app-field>
-        <app-field [label]="transfer() ? 'Desde' : 'Cuenta'">
+        <app-field [label]="transfer() ? t.from : t.account">
           <select appControl [formField]="form.fields.accountId">
             @if (!form.model().accountId) {
-              <option value="">No tienes otra cuenta</option>
+              <option value="">{{ t.youDontHaveAnotherAccount }}</option>
             }
             @for (account of origins(); track account.id) {
               <option [value]="account.id">{{ catalog().names.get(account.id) }}</option>
@@ -150,9 +321,9 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
           </select>
         </app-field>
         @if (transfer()) {
-          <app-field label="Hacia">
+          <app-field [label]="t.to">
             <select appControl [formField]="form.fields.toAccountId">
-              <option value="">Elige una cuenta</option>
+              <option value="">{{ t.chooseAnAccount }}</option>
               @for (account of accounts(); track account.id) {
                 <option [value]="account.id">{{ catalog().names.get(account.id) }}</option>
               }
@@ -160,7 +331,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
           </app-field>
         }
         @if (money().asksToAmount) {
-          <app-field label="Monto que entra">
+          <app-field [label]="t.incomingAmount">
             <div class="amount">
               <input
                 appControl
@@ -176,7 +347,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
       </div>
       @if (money().asksRate) {
         <div class="notice rate">
-          <app-field [label]="'Tipo de cambio: ' + base() + ' por 1 ' + money().from">
+          <app-field [label]="t.exchangeRate + base() + t.per1 + money().from">
             <input
               appControl
               inputmode="decimal"
@@ -187,16 +358,16 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
           </app-field>
           <p>
             @if (inBase(); as amount) {
-              <strong>Equivale a {{ amount | money: base() }}</strong>
+              <strong>{{ t.equals(amount | money: base()) }}</strong>
             }
             @if (card()) {
-              <span class="hint">Es aproximado: el banco usará el suyo al cobrarte.</span>
+              <span class="hint">{{ t.itsApproximateTheBankWill }}</span>
             }
           </p>
         </div>
       } @else if (money().implied && inBase()) {
         <p class="hint">
-          Tipo de cambio: {{ impliedRate() }} {{ base() }} por 1 {{ money().from }}.
+          {{ t.exchangeRatePer1(impliedRate(), base(), money().from ?? '') }}
         </p>
       }
       @if (cardPlans().length > 0) {
@@ -212,11 +383,13 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
       @if (noCategories()) {
         <div class="notice flush">
           <p>
-            Aún no tienes categorías de
-            {{ form.model().type === 'INCOME' ? 'ingresos' : 'egresos' }}. Escribe aquí la primera,
-            o crea varias en Ajustes.
+            {{
+              t.youDontHaveAnyCategories(
+                form.model().type === 'INCOME' ? t.incomeKind : t.expenseKind
+              )
+            }}
           </p>
-          <a class="link" routerLink="/settings/categories">Ir a Categorías en Ajustes</a>
+          <a class="link" routerLink="/settings/categories">{{ t.goToCategoriesInSettings }}</a>
         </div>
       }
       @if (!transfer() && compact()) {
@@ -225,7 +398,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
             class="chips"
             [attr.aria-describedby]="categoryError() ? 'category-error' : null"
           >
-            <legend>Categoría</legend>
+            <legend>{{ t.category }}</legend>
             @for (category of categories(); track category.id) {
               <label>
                 <input type="radio" [value]="category.id" [formField]="form.fields.categoryId" />
@@ -234,61 +407,61 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
             }
             <label>
               <input type="radio" [value]="newCategory" [formField]="form.fields.categoryId" />
-              <span>+ Crear</span>
+              <span>{{ t.create }}</span>
             </label>
             <p id="category-error" aria-live="polite">{{ categoryError() }}</p>
           </fieldset>
         }
         @if (creating()) {
-          <app-field label="Nombre de la nueva categoría">
+          <app-field [label]="t.newCategoryName">
             <input
               appControl
               autocomplete="off"
-              placeholder="Ej.: Gym"
+              [placeholder]="t.eGGym"
               [formField]="form.fields.categoryName"
             />
           </app-field>
         }
       }
       <div class="pair">
-        <app-field label="Fecha">
+        <app-field [label]="t.date">
           <input appControl type="date" [formField]="form.fields.date" />
         </app-field>
         @if (!transfer() && !compact()) {
           @if (!noCategories()) {
-            <app-field label="Categoría">
+            <app-field [label]="t.category">
               <select appControl [formField]="form.fields.categoryId">
-                <option value="">Elige una categoría</option>
+                <option value="">{{ t.chooseACategory }}</option>
                 @for (category of categories(); track category.id) {
                   <option [value]="category.id">{{ category.label }}</option>
                 }
-                <option [value]="newCategory">+ Crear categoría…</option>
+                <option [value]="newCategory">{{ t.createCategory }}</option>
               </select>
             </app-field>
           }
           @if (creating()) {
-            <app-field label="Nombre de la nueva categoría">
+            <app-field [label]="t.newCategoryName">
               <input
                 appControl
                 autocomplete="off"
-                placeholder="Ej.: Gym"
+                [placeholder]="t.eGGym"
                 [formField]="form.fields.categoryName"
               />
             </app-field>
           }
         }
-        <app-field label="Nota (opcional)">
+        <app-field [label]="t.noteOptional">
           <input
             appControl
             autocomplete="off"
-            [placeholder]="transfer() ? 'Ej.: Retiro de cajero' : 'Ej.: Mercado'"
+            [placeholder]="transfer() ? t.eGAtmWithdrawal : t.eGGroceries"
             [formField]="form.fields.note"
           />
         </app-field>
         @if (asksProject()) {
-          <app-field label="Proyecto (opcional)">
+          <app-field [label]="t.projectOptional">
             <select appControl [formField]="form.fields.projectId">
-              <option value="">Ninguno</option>
+              <option value="">{{ t.none }}</option>
               @for (project of projects(); track project.id) {
                 <option [value]="project.id">{{ project.name }}</option>
               }
@@ -297,12 +470,8 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
         }
       </div>
       <label class="check">
-        <input
-          type="checkbox"
-          title="Se guarda para después: no cambia tus saldos hasta que lo marques como pagado."
-          [formField]="form.fields.pending"
-        />
-        Pendiente (aún no pagado)
+        <input type="checkbox" [title]="t.itsSavedForLaterIt" [formField]="form.fields.pending" />
+        {{ t.pendingNotPaidYet }}
       </label>
       <div role="alert">
         @if (repeated(); as known) {
@@ -318,16 +487,14 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
             [attr.aria-disabled]="busy() || null"
             (click)="remove()"
           >
-            Eliminar
+            {{ t.deleteIt }}
           </button>
         }
         <button type="button" class="btn" [attr.aria-disabled]="busy() || null" (click)="cancel()">
-          Cancelar
+          {{ t.cancel }}
         </button>
         <app-submit-button
-          [label]="
-            repeated() ? 'Guardar de todos modos' : start().original ? 'Guardar cambios' : 'Guardar'
-          "
+          [label]="repeated() ? t.saveAnyway : start().original ? t.saveChanges : t.save"
           [busy]="busy()"
           [wait]="form.wait()"
         />
@@ -454,6 +621,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
   `,
 })
 export class TransactionForm implements OnInit {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
@@ -495,38 +663,38 @@ export class TransactionForm implements OnInit {
           ? undefined
           : { kind: 'short', message: this.short(available) };
       });
-      required(path.accountId, { message: 'Crea primero la cuenta de la que sale el dinero.' });
-      required(path.date, { message: 'Elige la fecha.' });
-      maxLength(path.note, 500, { message: 'Usa hasta 500 caracteres.' });
+      required(path.accountId, { message: TEXT.firstCreateTheAccountThe });
+      required(path.date, { message: TEXT.chooseTheDate });
+      maxLength(path.note, 500, { message: TEXT.useUpTo500Characters });
       validate(path.date, ({ value, valueOf }) =>
         value() > this.today() && !valueOf(path.pending)
           ? {
               kind: 'future',
-              message: 'Ese día aún no llega. Marca «Pendiente» para anotarlo desde ahora.',
+              message: TEXT.thatDayHasntComeYet,
             }
           : undefined,
       );
       validate(path.categoryId, ({ value, valueOf }) =>
         valueOf(path.type) !== 'TRANSFER' && !value()
-          ? { kind: 'required', message: 'Elige una categoría.' }
+          ? { kind: 'required', message: TEXT.categoryRequired }
           : undefined,
       );
       validate(path.categoryName, ({ value, valueOf }) =>
         valueOf(path.type) === 'TRANSFER' || valueOf(path.categoryId) !== NEW_CATEGORY
           ? undefined
           : !value().trim()
-            ? { kind: 'required', message: 'Escribe el nombre de la categoría.' }
+            ? { kind: 'required', message: TEXT.enterTheCategoryName }
             : value().trim().length > 80
-              ? { kind: 'maxLength', message: 'Usa hasta 80 caracteres.' }
+              ? { kind: 'maxLength', message: TEXT.useUpTo80Characters }
               : undefined,
       );
       validate(path.toAccountId, ({ value, valueOf }) =>
         valueOf(path.type) !== 'TRANSFER'
           ? undefined
           : !value()
-            ? { kind: 'required', message: 'Elige a qué cuenta va.' }
+            ? { kind: 'required', message: TEXT.chooseWhichAccountItGoes }
             : value() === valueOf(path.accountId)
-              ? { kind: 'same', message: 'Elige una cuenta distinta de la de origen.' }
+              ? { kind: 'same', message: TEXT.chooseAnAccountOtherThan }
               : undefined,
       );
       validate(path.toAmount, ({ value }) =>
@@ -534,7 +702,7 @@ export class TransactionForm implements OnInit {
       );
       validate(path.exchangeRate, ({ value }) =>
         this.money().asksRate && parseRate(value()) === null
-          ? { kind: 'rate', message: 'Escribe el tipo de cambio, como 3.74.' }
+          ? { kind: 'rate', message: TEXT.enterTheExchangeRateLike }
           : undefined,
       );
     },
@@ -671,21 +839,21 @@ export class TransactionForm implements OnInit {
     const entry = this.form.model();
     const role = cardRole(entry, this.catalog().accounts);
     const onPayment = countsOnPayment(this.active.workspace()?.cardAccountingMode);
-    const named = (id: string) => this.catalog().names.get(id) ?? 'la tarjeta';
+    const named = (id: string) => this.catalog().names.get(id) ?? TEXT.theCard;
     if (role === 'purchase') {
       return {
-        lead: 'Compra con tarjeta:',
+        lead: TEXT.cardPurchase,
         help: onPayment
-          ? `sube lo que debes en ${named(entry.accountId)}. No es un egreso todavía: lo será cuando pagues la tarjeta.`
-          : `sube lo que debes en ${named(entry.accountId)}. Cuenta en tus egresos el día de la compra.`,
+          ? TEXT.increasesWhatYouOweOn(named(entry.accountId))
+          : TEXT.purchaseIncreasesDebt(named(entry.accountId)),
       };
     }
     if (role === 'payment') {
       return {
-        lead: 'Pago de tarjeta:',
+        lead: TEXT.cardPayment,
         help: onPayment
-          ? `es un egreso. Baja lo que debes en ${named(entry.toAccountId)}.`
-          : `baja lo que debes en ${named(entry.toAccountId)}. No suma otra vez: ya contaste cada compra.`,
+          ? TEXT.itsAnExpenseItLowers(named(entry.toAccountId))
+          : TEXT.lowersWhatYouOweOn(named(entry.toAccountId)),
       };
     }
     return TYPES.find(({ value }) => value === entry.type) ?? TYPES[0];
@@ -841,9 +1009,10 @@ export class TransactionForm implements OnInit {
   }
 
   protected describe({ type, amount, currency, date, note }: Transaction): string {
-    const what = `${TX_TYPE_LABELS[type].toLowerCase()} de ${formatMoney(amount, currency)}`;
-    const detail = note ? `: «${note}»` : '';
-    return `Ya anotaste ${type === 'TRANSFER' ? 'una' : 'un'} ${what} el ${formatDate(date)} en esa cuenta${detail}. Si es otro, guárdalo de todos modos.`;
+    const kinds = { EXPENSE: TEXT.anExpense, INCOME: TEXT.anIncome, TRANSFER: TEXT.aTransfer };
+    const what = TEXT.of(kinds[type], formatMoney(amount, currency));
+    const detail = note ? TEXT.withNote(note) : '';
+    return TEXT.youAlreadyRecordedOnIn(what, formatDate(date), detail);
   }
 
   private async save(): Promise<void> {
@@ -868,12 +1037,12 @@ export class TransactionForm implements OnInit {
     const marked = original ? true : await this.markCovered(saved.id);
     this.toaster.show(
       !marked
-        ? 'El pago se guardó, pero no todas las cuotas. Márcalas en Cuotas.'
+        ? TEXT.thePaymentWasSavedBut
         : original
-          ? 'Cambios guardados.'
+          ? TEXT.changesSaved
           : staysOnCard(saved, this.catalog().accounts, this.active.workspace()?.cardAccountingMode)
-            ? 'Compra guardada. La ves en Cuentas, dentro de la tarjeta.'
-            : 'Movimiento guardado.',
+            ? TEXT.purchaseSavedYouCanSee
+            : TEXT.transactionSaved,
     );
     this.transactions.notify();
     this.done.emit();

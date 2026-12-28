@@ -17,6 +17,56 @@ import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { itemsTotal } from './goal';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    editExpense: 'Editar gasto',
+    addExpense: 'Agregar gasto',
+    whatFor: '¿En qué?',
+    eGTickets: 'Ej.: Pasajes',
+    amount: 'Monto (',
+    cancel: 'Cancelar',
+    saveChanges: 'Guardar cambios',
+    add: 'Agregar',
+    enterWhatItWillGo: 'Escribe en qué se irá.',
+    useUpTo120Characters: 'Usa hasta 120 caracteres.',
+    yourGoalHasNoAmount: (part: Value) =>
+      `Tu meta no tiene un monto escrito: vale la suma de sus gastos${part}.`,
+    withThisOneYourExpenses: (sum: Value, targetAmount: Value, targetAmount2: Value) =>
+      `Con este, tus gastos suman ${sum}: ${targetAmount} más que tu meta de ${targetAmount2}. Puedes guardarlo igual.`,
+    itsAPartOfYour: (part: Value, sum: Value, targetAmount: Value) =>
+      `Es una parte de tu meta: no la cambia. ${part} ${sum} sin repartir de ${targetAmount}.`,
+    thereWouldBe: 'Quedarían',
+    thereAre: 'Quedan',
+    changesSaved: 'Cambios guardados.',
+    expenseAdded: 'Gasto agregado.',
+    withThisOne: (sum: Value) => `, ${sum} con este`,
+  },
+  en: {
+    editExpense: 'Edit expense',
+    addExpense: 'Add expense',
+    whatFor: 'What’s it for?',
+    eGTickets: 'e.g., Tickets',
+    amount: 'Amount (',
+    cancel: 'Cancel',
+    saveChanges: 'Save changes',
+    add: 'Add',
+    enterWhatItWillGo: 'Enter what it’s for.',
+    useUpTo120Characters: 'Use up to 120 characters.',
+    yourGoalHasNoAmount: (part: Value) =>
+      `Your goal doesn’t have its own amount: it’s the total of its expenses${part}.`,
+    withThisOneYourExpenses: (sum: Value, targetAmount: Value, targetAmount2: Value) =>
+      `With this one, your expenses add up to ${sum}, ${targetAmount} over your ${targetAmount2} goal. You can still save it.`,
+    itsAPartOfYour: (part: Value, sum: Value, targetAmount: Value) =>
+      `It’s part of your goal and doesn’t change it. ${part} ${sum} of ${targetAmount} left to assign.`,
+    thereWouldBe: 'You’d have',
+    thereAre: 'You have',
+    changesSaved: 'Changes saved.',
+    expenseAdded: 'Expense added.',
+    withThisOne: (sum: Value) => `, ${sum} with this one`,
+  },
+});
 
 export interface ItemDialogData {
   goal: Goal;
@@ -30,18 +80,18 @@ export interface ItemDialogData {
   selector: 'app-goal-item-dialog',
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
-    <app-dialog-frame [heading]="item ? 'Editar gasto' : 'Agregar gasto'" [busy]="form.busy()">
+    <app-dialog-frame [heading]="item ? t.editExpense : t.addExpense" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
         <div class="pair">
-          <app-field label="¿En qué?">
+          <app-field [label]="t.whatFor">
             <input
               appControl
               autocomplete="off"
-              placeholder="Ej.: Pasajes"
+              [placeholder]="t.eGTickets"
               [formField]="form.fields.name"
             />
           </app-field>
-          <app-field [label]="'Monto (' + goal.currency + ')'">
+          <app-field [label]="t.amount + goal.currency + ')'">
             <input
               appControl
               inputmode="decimal"
@@ -60,10 +110,10 @@ export interface ItemDialogData {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="item ? 'Guardar cambios' : 'Agregar'"
+            [label]="item ? t.saveChanges : t.add"
             [busy]="form.busy()"
             [wait]="form.wait()"
           />
@@ -78,6 +128,7 @@ export interface ItemDialogData {
   `,
 })
 export class ItemDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -95,8 +146,8 @@ export class ItemDialog {
       amount: amountText(this.item?.amount, this.goal.currency),
     },
     rules: (path) => {
-      required(path.name, { message: 'Escribe en qué se irá.' });
-      maxLength(path.name, 120, { message: 'Usa hasta 120 caracteres.' });
+      required(path.name, { message: TEXT.enterWhatItWillGo });
+      maxLength(path.name, 120, { message: TEXT.useUpTo120Characters });
       positiveAmount(path.amount);
     },
     send: () => this.save(),
@@ -111,15 +162,19 @@ export class ItemDialog {
     if (!targetAmount || targetFromItems) {
       return {
         over: false,
-        says: `Tu meta no tiene un monto escrito: vale la suma de sus gastos${amount ? `, ${money(sum)} con este` : ''}.`,
+        says: TEXT.yourGoalHasNoAmount(amount ? TEXT.withThisOne(money(sum)) : ''),
       };
     }
     const over = sum > targetAmount;
     return {
       over,
       says: over
-        ? `Con este, tus gastos suman ${money(sum)}: ${money(sum - targetAmount)} más que tu meta de ${money(targetAmount)}. Puedes guardarlo igual.`
-        : `Es una parte de tu meta: no la cambia. ${amount ? 'Quedarían' : 'Quedan'} ${money(targetAmount - sum)} sin repartir de ${money(targetAmount)}.`,
+        ? TEXT.withThisOneYourExpenses(money(sum), money(sum - targetAmount), money(targetAmount))
+        : TEXT.itsAPartOfYour(
+            amount ? TEXT.thereWouldBe : TEXT.thereAre,
+            money(targetAmount - sum),
+            money(targetAmount),
+          ),
     };
   });
 
@@ -136,7 +191,7 @@ export class ItemDialog {
         (one) => one.name === body.name && one.amount === body.amount,
       );
     }
-    this.toaster.show(item ? 'Cambios guardados.' : 'Gasto agregado.');
+    this.toaster.show(item ? TEXT.changesSaved : TEXT.expenseAdded);
     this.transactions.notify();
     this.dialog.close();
   }

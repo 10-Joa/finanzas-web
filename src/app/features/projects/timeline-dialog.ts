@@ -4,6 +4,30 @@ import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { addDays, formatDate, startOfWeek } from '../../shared/format/dates';
 import { DialogFrame } from '../../shared/ui/dialog-frame';
 import { calendar, timeline } from './timeline';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    duration: 'Duración',
+    fromTo: (start: Value, end: Value) => `Del ${start} al ${end}.`,
+    past: 'Ya pasó',
+    left: 'Falta',
+    late: 'Retraso',
+    today: 'Hoy',
+    changeDates: 'Cambiar fechas',
+    close: 'Cerrar',
+  },
+  en: {
+    duration: 'Duration',
+    fromTo: (start: Value, end: Value) => `From ${start} to ${end}.`,
+    past: 'Past',
+    left: 'Left',
+    late: 'Late',
+    today: 'Today',
+    changeDates: 'Change dates',
+    close: 'Close',
+  },
+});
 
 export interface TimelineDialogData {
   name: string;
@@ -17,11 +41,11 @@ export interface TimelineDialogData {
   selector: 'app-timeline-dialog',
   imports: [DialogFrame],
   template: `
-    <app-dialog-frame heading="Duración">
+    <app-dialog-frame [heading]="t.duration">
       <div class="form">
         <p class="hint">{{ data.name }}</p>
         <p>
-          <strong>Del {{ start }} al {{ end }}.</strong>
+          <strong>{{ t.fromTo(start, end) }}</strong>
           @if (now) {
             {{ now.progress }} {{ now.outlook }}
           }
@@ -29,12 +53,12 @@ export interface TimelineDialogData {
         @if (data.today) {
           <!-- Lo mismo ya está dicho en palabras -->
           <p class="legend hint" aria-hidden="true">
-            <span><i class="past"></i> Ya pasó</span>
-            <span><i class="left"></i> Falta</span>
+            <span><i class="past"></i> {{ t.past }}</span>
+            <span><i class="left"></i> {{ t.left }}</span>
             @if (now?.level === 'high') {
-              <span><i class="late"></i> Retraso</span>
+              <span><i class="late"></i> {{ t.late }}</span>
             }
-            <span><i class="today"></i> Hoy</span>
+            <span><i class="today"></i> {{ t.today }}</span>
           </p>
         }
         @for (month of months; track month.month) {
@@ -52,9 +76,13 @@ export interface TimelineDialogData {
         }
         <div class="actions">
           @if (active.canEdit()) {
-            <button type="button" class="btn" (click)="dialog.close(true)">Cambiar fechas</button>
+            <button type="button" class="btn" (click)="dialog.close(true)">
+              {{ t.changeDates }}
+            </button>
           }
-          <button type="button" class="btn btn-primary" (click)="dialog.close()">Cerrar</button>
+          <button type="button" class="btn btn-primary" (click)="dialog.close()">
+            {{ t.close }}
+          </button>
         </div>
       </div>
     </app-dialog-frame>
@@ -115,6 +143,7 @@ export interface TimelineDialogData {
   `,
 })
 export class TimelineDialog {
+  protected readonly t = TEXT;
   protected readonly active = inject(ActiveWorkspace);
   protected readonly dialog = inject<DialogRef<boolean>>(DialogRef);
   protected readonly data = inject<TimelineDialogData>(DIALOG_DATA);

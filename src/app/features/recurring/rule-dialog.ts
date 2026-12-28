@@ -26,6 +26,101 @@ import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    editRecurringItem: 'Editar fijo',
+    newRecurringItem: 'Nuevo fijo',
+    type: 'Tipo',
+    expense: 'Egreso',
+    income: 'Ingreso',
+    nameIt: 'Nombre',
+    eGSalary: 'Ej.: Sueldo',
+    eGInternet: 'Ej.: Internet',
+    amount: 'Monto (',
+    account: 'Cuenta',
+    dayOfTheMonth: 'Día del mes',
+    inShorterMonthsItWill: 'En los meses más cortos será el último día.',
+    whenTheDayComes: 'Cuando llegue el día',
+    leaveItPending: 'Dejarlo pendiente',
+    recordItAutomatically: 'Anotarlo solo',
+    youConfirm: 'Tú confirmas:',
+    itShowsInPendingIn: (part: Value) =>
+      `sale en Pendientes del Resumen y no cambia tus saldos hasta que lo marques como ${part}. Mejor si el monto varía, como la luz.`,
+    itsRecordedAutomaticallyOnThat: 'Se anota solo ese día',
+    andRaisesYourBalanceWithout: 'y sube tu saldo, sin preguntarte.',
+    andLowersYourBalanceWithout:
+      'y baja tu saldo, sin preguntarte. No comprueba si la cuenta tiene ese dinero.',
+    theExchangeRateFromTo: (currency: Value, base: Value) =>
+      `Falta el tipo de cambio de ${currency} a ${base}:`,
+    withoutItItCantBe:
+      'sin él no se podrá anotar. Se guarda al registrar cualquier movimiento con esa cuenta.',
+    starts: 'Empieza',
+    endsOptional: 'Termina (opcional)',
+    whatsAlreadyRecordedDoesntChange: 'Lo ya anotado no cambia: vale desde el próximo.',
+    cancel: 'Cancelar',
+    saveChanges: 'Guardar cambios',
+    save: 'Guardar',
+    enterAName: 'Escribe un nombre.',
+    useUpTo80Characters: 'Usa hasta 80 caracteres.',
+    chooseAnAccount: 'Elige una cuenta.',
+    enterADayFrom1: 'Escribe un día del 1 al 31.',
+    chooseTheDate: 'Elige la fecha.',
+    itCantEndBeforeIt: 'No puede terminar antes de empezar.',
+    saved: 'Guardado.',
+    savedItAlreadyShowsIn: 'Guardado. Ya sale en el Resumen y en Semana.',
+    savedTheNextOneIs: (nextRun: Value) => `Guardado. El próximo es el ${nextRun}.`,
+    received: 'recibido',
+    paid: 'pagado',
+  },
+  en: {
+    editRecurringItem: 'Edit recurring transaction',
+    newRecurringItem: 'New recurring transaction',
+    type: 'Type',
+    expense: 'Expense',
+    income: 'Income',
+    nameIt: 'Name',
+    eGSalary: 'e.g., Salary',
+    eGInternet: 'e.g., Internet',
+    amount: 'Amount (',
+    account: 'Account',
+    dayOfTheMonth: 'Day of the month',
+    inShorterMonthsItWill: 'In shorter months, it will be the last day.',
+    whenTheDayComes: 'When the day comes',
+    leaveItPending: 'Leave it pending',
+    recordItAutomatically: 'Add it automatically',
+    youConfirm: 'You confirm:',
+    itShowsInPendingIn: (part: Value) =>
+      `it shows up as pending in Summary and doesn’t change your balances until you mark it as ${part}. Best when the amount varies, like electricity.`,
+    itsRecordedAutomaticallyOnThat: 'It’s added automatically on that day',
+    andRaisesYourBalanceWithout: 'and raises your balance without asking you.',
+    andLowersYourBalanceWithout:
+      'and lowers your balance without asking you. It doesn’t check whether the account has enough money.',
+    theExchangeRateFromTo: (currency: Value, base: Value) =>
+      `There’s no exchange rate from ${currency} to ${base}:`,
+    withoutItItCantBe:
+      'it can’t be added without one. The rate is saved when you add any transaction with that account.',
+    starts: 'Starts',
+    endsOptional: 'Ends (optional)',
+    whatsAlreadyRecordedDoesntChange:
+      'Past transactions don’t change. This applies from the next one on.',
+    cancel: 'Cancel',
+    saveChanges: 'Save changes',
+    save: 'Save',
+    enterAName: 'Enter a name.',
+    useUpTo80Characters: 'Use up to 80 characters.',
+    chooseAnAccount: 'Choose an account.',
+    enterADayFrom1: 'Enter a day from 1 to 31.',
+    chooseTheDate: 'Choose a date.',
+    itCantEndBeforeIt: 'It can’t end before it starts.',
+    saved: 'Saved.',
+    savedItAlreadyShowsIn: 'Saved. It’s already in Summary and Week.',
+    savedTheNextOneIs: (nextRun: Value) => `Saved. The next one is on ${nextRun}.`,
+    received: 'received',
+    paid: 'paid',
+  },
+});
 
 export interface RuleDialogData {
   catalog: Catalog;
@@ -48,29 +143,32 @@ export interface RuleDialogData {
     SubmitButton,
   ],
   template: `
-    <app-dialog-frame [heading]="rule ? 'Editar fijo' : 'Nuevo fijo'" [busy]="form.busy()">
+    <app-dialog-frame
+      [heading]="rule ? t.editRecurringItem : t.newRecurringItem"
+      [busy]="form.busy()"
+    >
       <form class="form" [formRoot]="form.fields">
         <fieldset class="segmented">
-          <legend>Tipo</legend>
+          <legend>{{ t.type }}</legend>
           <label>
             <input type="radio" value="EXPENSE" [formField]="form.fields.type" />
-            <span>Egreso</span>
+            <span>{{ t.expense }}</span>
           </label>
           <label>
             <input type="radio" value="INCOME" [formField]="form.fields.type" />
-            <span>Ingreso</span>
+            <span>{{ t.income }}</span>
           </label>
         </fieldset>
         <div class="pair">
-          <app-field label="Nombre">
+          <app-field [label]="t.nameIt">
             <input
               appControl
               autocomplete="off"
-              [placeholder]="income() ? 'Ej.: Sueldo' : 'Ej.: Internet'"
+              [placeholder]="income() ? t.eGSalary : t.eGInternet"
               [formField]="form.fields.name"
             />
           </app-field>
-          <app-field [label]="'Monto (' + currency() + ')'">
+          <app-field [label]="t.amount + currency() + ')'">
             <input
               appControl
               inputmode="decimal"
@@ -79,14 +177,14 @@ export interface RuleDialogData {
               [formField]="form.fields.amount"
             />
           </app-field>
-          <app-field label="Cuenta">
+          <app-field [label]="t.account">
             <select appControl [formField]="form.fields.accountId">
               @for (account of accounts; track account.id) {
                 <option [value]="account.id">{{ data.catalog.names.get(account.id) }}</option>
               }
             </select>
           </app-field>
-          <app-field label="Día del mes">
+          <app-field [label]="t.dayOfTheMonth">
             <input
               appControl
               inputmode="numeric"
@@ -102,49 +200,44 @@ export interface RuleDialogData {
           />
         </div>
         @if (shortMonths()) {
-          <p class="hint">En los meses más cortos será el último día.</p>
+          <p class="hint">{{ t.inShorterMonthsItWill }}</p>
         }
         <fieldset class="segmented">
-          <legend>Cuando llegue el día</legend>
+          <legend>{{ t.whenTheDayComes }}</legend>
           <label>
             <input type="radio" value="ASK" [formField]="form.fields.mode" />
-            <span>Dejarlo pendiente</span>
+            <span>{{ t.leaveItPending }}</span>
           </label>
           <label>
             <input type="radio" value="AUTO" [formField]="form.fields.mode" />
-            <span>Anotarlo solo</span>
+            <span>{{ t.recordItAutomatically }}</span>
           </label>
         </fieldset>
         <p class="notice">
           @if (form.model().mode === 'ASK') {
-            <strong>Tú confirmas:</strong> sale en Pendientes del Resumen y no cambia tus saldos
-            hasta que lo marques como {{ income() ? 'recibido' : 'pagado' }}. Mejor si el monto
-            varía, como la luz.
+            <strong>{{ t.youConfirm }}</strong>
+            {{ t.itShowsInPendingIn(income() ? t.received : t.paid) }}
           } @else {
-            <strong>Se anota solo ese día</strong>
-            {{
-              income()
-                ? 'y sube tu saldo, sin preguntarte.'
-                : 'y baja tu saldo, sin preguntarte. No comprueba si la cuenta tiene ese dinero.'
-            }}
+            <strong>{{ t.itsRecordedAutomaticallyOnThat }}</strong>
+            {{ income() ? t.andRaisesYourBalanceWithout : t.andLowersYourBalanceWithout }}
           }
         </p>
         @if (missingRate()) {
           <p class="notice" role="status">
-            <strong>Falta el tipo de cambio de {{ currency() }} a {{ base }}:</strong> sin él no se
-            podrá anotar. Se guarda al registrar cualquier movimiento con esa cuenta.
+            <strong>{{ t.theExchangeRateFromTo(currency(), base) }}</strong>
+            {{ t.withoutItItCantBe }}
           </p>
         }
         <div class="pair">
-          <app-field label="Empieza">
+          <app-field [label]="t.starts">
             <input appControl type="date" [formField]="form.fields.startDate" />
           </app-field>
-          <app-field label="Termina (opcional)">
+          <app-field [label]="t.endsOptional">
             <input appControl type="date" [formField]="form.fields.endDate" />
           </app-field>
         </div>
         @if (rule) {
-          <p class="hint">Lo ya anotado no cambia: vale desde el próximo.</p>
+          <p class="hint">{{ t.whatsAlreadyRecordedDoesntChange }}</p>
         }
         <app-error-message [error]="form.error()" />
         <div class="actions">
@@ -154,10 +247,10 @@ export interface RuleDialogData {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            [label]="rule ? 'Guardar cambios' : 'Guardar'"
+            [label]="rule ? t.saveChanges : t.save"
             [busy]="form.busy()"
             [wait]="form.wait()"
           />
@@ -172,6 +265,7 @@ export interface RuleDialogData {
   `,
 })
 export class RuleDialog {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
@@ -194,20 +288,20 @@ export class RuleDialog {
   protected readonly form = apiForm({
     initial: this.read(this.rule),
     rules: (path) => {
-      required(path.name, { message: 'Escribe un nombre.' });
-      maxLength(path.name, 80, { message: 'Usa hasta 80 caracteres.' });
+      required(path.name, { message: TEXT.enterAName });
+      maxLength(path.name, 80, { message: TEXT.useUpTo80Characters });
       positiveAmount(path.amount);
-      required(path.accountId, { message: 'Elige una cuenta.' });
+      required(path.accountId, { message: TEXT.chooseAnAccount });
       categoryRules(path);
       validate(path.dayOfMonth, ({ value }) =>
         /^([1-9]|[12]\d|3[01])$/.test(value().trim())
           ? undefined
-          : { kind: 'day', message: 'Escribe un día del 1 al 31.' },
+          : { kind: 'day', message: TEXT.enterADayFrom1 },
       );
-      required(path.startDate, { message: 'Elige la fecha.' });
+      required(path.startDate, { message: TEXT.chooseTheDate });
       validate(path.endDate, ({ value, valueOf }) =>
         value() && value() < valueOf(path.startDate)
-          ? { kind: 'before', message: 'No puede terminar antes de empezar.' }
+          ? { kind: 'before', message: TEXT.itCantEndBeforeIt }
           : undefined,
       );
     },
@@ -303,10 +397,10 @@ export class RuleDialog {
   /** Lo que ya toca lo anota el servidor un poco después, no al guardar. */
   private outcome({ nextRun }: RecurringRule): string {
     return !nextRun
-      ? 'Guardado.'
+      ? TEXT.saved
       : nextRun <= this.today
-        ? 'Guardado. Ya sale en el Resumen y en Semana.'
-        : `Guardado. El próximo es el ${formatDate(nextRun, 'short')}.`;
+        ? TEXT.savedItAlreadyShowsIn
+        : TEXT.savedTheNextOneIs(formatDate(nextRun, 'short'));
   }
 
   private body(): RecurringRuleInput {
