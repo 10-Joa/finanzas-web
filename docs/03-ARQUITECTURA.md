@@ -307,7 +307,14 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 
 ## 21. Idioma
 
-Español e inglés (ADR 0025). Hasta F10E3 no hay selector; el inglés se ve guardando `finanzas.language` = `en` en el navegador.
+Español e inglés (ADR 0025). Se elige en Ajustes → Apariencia y se guarda en la cuenta.
+
+| Pieza | Qué hace |
+|---|---|
+| `public/theme.js` | Decide el idioma antes de que la app arranque: el guardado en este navegador o, la primera vez, el del navegador |
+| `LANGUAGE` (`shared/i18n`) | Lo lee una sola vez. No cambia con la página abierta |
+| `AppLanguage` (`core/auth`) | Lo guarda en la cuenta. Al entrar o abrir la app, si la cuenta usa otro, recarga y no deja seguir nada más |
+| `languageInterceptor` | Manda `Accept-Language` al API: los errores llegan en el idioma de la app |
 
 - **Los textos de un archivo** van arriba, en `const TEXT = texts({ es: {…}, en: {…} })`. En el código, `TEXT.clave`; en la plantilla, `t.clave`, con `protected readonly t = TEXT`. La clave es el texto en inglés abreviado. Si después se mejora el texto, la clave puede quedarse.
 - **Con huecos:** una función que recibe `Value`, como `deleteSpace(name)`. No se juntan trozos.
@@ -317,4 +324,4 @@ Español e inglés (ADR 0025). Hasta F10E3 no hay selector; el inglés se ve gua
 - **Fechas:** siempre con `shared/format/dates.ts`. Dentro de una frase, `formatExpiry(…, { inside: true })`: pasar a minúsculas estropearía «Dec». Un mes, con `inSentence(…)`: «diciembre», pero «December». Unos días seguidos, con `formatDays(…)`.
 - **`npm run lint`** ejecuta `tools/check-texts.mjs`: textos sueltos, claves sin usar y español en la parte inglesa, en toda la web.
 - **`e2e/language.spec.ts` y `e2e/language-pages.spec.ts`** abren las páginas en inglés, con datos y sin ellos, y buscan palabras en español. Una página o un cuadro nuevo entra en su lista. Las frases que se arman por partes se prueban en `src/app/english.spec.ts`.
-- **Siguen en español:** lo que escribe la persona, el CSV exportado y las categorías «Proyectos» e «Intereses y comisiones», que el servidor busca por su nombre.
+- **Siguen en español:** lo que escribe la persona y las categorías que ya creó el servidor: «Proyectos» e «Intereses y comisiones» nacen en el idioma de quien las estrena (“Projects”, “Interest and fees”).
