@@ -4,7 +4,7 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && node tools/check-texts.mjs && prettier --check .",
     "format": "prettier --write .",
     "test": "ng test --watch=false",
     "test:watch": "ng test",

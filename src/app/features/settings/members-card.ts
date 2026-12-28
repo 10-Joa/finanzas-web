@@ -23,6 +23,56 @@ import { ErrorMessage } from '../../shared/ui/error-message';
 import { LoadState } from '../../shared/ui/load-state';
 import { Toaster } from '../../shared/ui/toast';
 import { InviteDialog } from './invite-dialog';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    membersAndRoles: 'Miembros y roles',
+    invite: '+ Invitar',
+    leaveTheSpace: 'Salir del espacio',
+    nobodyElseCanJoinThis: 'Mientras se vaya a eliminar, nadie más puede entrar a este espacio.',
+    toInvitePeopleConfirmYour: 'Para invitar, primero confirma tu correo.',
+    you: 'Tú',
+    roleOf: 'Rol de ',
+    removeMember: (name: Value) => `Quitar a ${name}`,
+    remove: 'Quitar',
+    ownerEverythingEditorRecordsAnd:
+      'Dueño: todo. Editor: registra y edita. Visualizador: consulta reportes y saldos.',
+    pendingInvitations: 'Invitaciones pendientes',
+    revokeTheInvitationTo: 'Anular la invitación a ',
+    revoke: 'Anular',
+    isNow: (name: Value, role: Value) => `${name} ahora es ${role}.`,
+    theyllStopSeeingRightAway: (name: Value) =>
+      `Dejará de ver «${name}» de inmediato. Lo que registró se conserva.`,
+    youRemoved: (name: Value) => `Quitaste a ${name}.`,
+    revokeTheInvitation: 'Anular la invitación',
+    theLinkSentToWill: (email: Value) => `El enlace que recibió ${email} dejará de servir.`,
+    invitationRevoked: 'Invitación anulada.',
+  },
+  en: {
+    membersAndRoles: 'Members and roles',
+    invite: '+ Invite',
+    leaveTheSpace: 'Leave the space',
+    nobodyElseCanJoinThis: 'Nobody else can join this space while it’s set to be deleted.',
+    toInvitePeopleConfirmYour: 'To invite people, confirm your email first.',
+    you: 'You',
+    roleOf: 'Role of ',
+    removeMember: (name: Value) => `Remove ${name}`,
+    remove: 'Remove',
+    ownerEverythingEditorRecordsAnd:
+      'Owner: everything. Editor: records and edits. Viewer: sees reports and balances.',
+    pendingInvitations: 'Pending invitations',
+    revokeTheInvitationTo: 'Revoke the invitation to ',
+    revoke: 'Revoke',
+    isNow: (name: Value, role: Value) => `${name}’s role is now ${role}.`,
+    theyllStopSeeingRightAway: (name: Value) =>
+      `They’ll stop seeing “${name}” right away. What they recorded is kept.`,
+    youRemoved: (name: Value) => `You removed ${name}.`,
+    revokeTheInvitation: 'Revoke the invitation',
+    theLinkSentToWill: (email: Value) => `The link sent to ${email} will stop working.`,
+    invitationRevoked: 'Invitation revoked.',
+  },
+});
 
 @Component({
   selector: 'app-members-card',
@@ -30,17 +80,19 @@ import { InviteDialog } from './invite-dialog';
   host: { role: 'region', 'aria-labelledby': 'members' },
   template: `
     <header>
-      <h2 id="members">Miembros y roles</h2>
+      <h2 id="members">{{ t.membersAndRoles }}</h2>
       @if (owner() && session.user()?.emailVerified && !closing()) {
-        <button type="button" class="btn btn-primary" (click)="invite()">+ Invitar</button>
+        <button type="button" class="btn btn-primary" (click)="invite()">{{ t.invite }}</button>
       } @else if (!owner()) {
-        <button type="button" class="btn btn-danger" (click)="leave()">Salir del espacio</button>
+        <button type="button" class="btn btn-danger" (click)="leave()">
+          {{ t.leaveTheSpace }}
+        </button>
       }
     </header>
     @if (owner() && closing()) {
-      <p class="hint">Mientras se vaya a eliminar, nadie más puede entrar a este espacio.</p>
+      <p class="hint">{{ t.nobodyElseCanJoinThis }}</p>
     } @else if (owner() && !session.user()?.emailVerified) {
-      <p class="hint">Para invitar, primero confirma tu correo.</p>
+      <p class="hint">{{ t.toInvitePeopleConfirmYour }}</p>
     }
     <app-load-state [of]="members" />
     <ul class="rows">
@@ -48,13 +100,13 @@ import { InviteDialog } from './invite-dialog';
         @let me = member.userId === session.user()?.id;
         <li>
           <div>
-            <p>{{ me ? 'Tú' : member.name }}</p>
+            <p>{{ me ? t.you : member.name }}</p>
             <p class="hint">{{ member.email }}</p>
           </div>
           @if (owner() && member.role !== 'OWNER') {
             <select
               class="control"
-              [attr.aria-label]="'Rol de ' + member.name"
+              [attr.aria-label]="t.roleOf + member.name"
               (change)="changeRole(member, $event)"
             >
               @for (role of assignable; track role) {
@@ -64,10 +116,10 @@ import { InviteDialog } from './invite-dialog';
             <button
               type="button"
               class="btn"
-              [attr.aria-label]="'Quitar a ' + member.name"
+              [attr.aria-label]="t.removeMember(member.name)"
               (click)="remove(member)"
             >
-              Quitar
+              {{ t.remove }}
             </button>
           } @else {
             <span>{{ roles[member.role] }}</span>
@@ -77,14 +129,14 @@ import { InviteDialog } from './invite-dialog';
     </ul>
     <app-error-message [error]="error()" />
     <p class="hint">
-      Dueño: todo. Editor: registra y edita. Visualizador: consulta reportes y saldos.
+      {{ t.ownerEverythingEditorRecordsAnd }}
     </p>
     @if (owner()) {
       @if (invitations.error()) {
         <app-load-state [of]="invitations" />
       }
       @if (invitations.hasValue() && invitations.value().length > 0) {
-        <h3>Invitaciones pendientes</h3>
+        <h3>{{ t.pendingInvitations }}</h3>
         <ul class="rows">
           @for (invitation of invitations.value(); track invitation.id) {
             <li>
@@ -97,10 +149,10 @@ import { InviteDialog } from './invite-dialog';
               <button
                 type="button"
                 class="btn"
-                [attr.aria-label]="'Anular la invitación a ' + invitation.email"
+                [attr.aria-label]="t.revokeTheInvitationTo + invitation.email"
                 (click)="revoke(invitation)"
               >
-                Anular
+                {{ t.revoke }}
               </button>
             </li>
           }
@@ -130,6 +182,7 @@ import { InviteDialog } from './invite-dialog';
   `,
 })
 export class MembersCard {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
@@ -174,7 +227,7 @@ export class MembersCard {
       this.members.update((all) =>
         all?.map((known) => (known.userId === member.userId ? { ...known, role } : known)),
       );
-      this.toaster.show(`${member.name} ahora es ${ROLE_LABELS[role].toLowerCase()}.`);
+      this.toaster.show(TEXT.isNow(member.name, ROLE_LABELS[role].toLowerCase()));
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       select.value = member.role;
@@ -185,9 +238,9 @@ export class MembersCard {
 
   protected remove(member: Member): void {
     askToConfirm(this.dialog, {
-      heading: `Quitar a ${member.name}`,
-      message: `Dejará de ver «${this.workspace().name}» de inmediato. Lo que registró se conserva.`,
-      action: 'Quitar',
+      heading: TEXT.removeMember(member.name),
+      message: TEXT.theyllStopSeeingRightAway(this.workspace().name),
+      action: TEXT.remove,
       run: async () => {
         await firstValueFrom(
           this.api.invoke(removeMember, {
@@ -196,7 +249,7 @@ export class MembersCard {
           }),
         );
         this.members.reload();
-        this.toaster.show(`Quitaste a ${member.name}.`);
+        this.toaster.show(TEXT.youRemoved(member.name));
       },
     });
   }
@@ -209,9 +262,9 @@ export class MembersCard {
 
   protected revoke(invitation: Invitation): void {
     askToConfirm(this.dialog, {
-      heading: 'Anular la invitación',
-      message: `El enlace que recibió ${invitation.email} dejará de servir.`,
-      action: 'Anular',
+      heading: TEXT.revokeTheInvitation,
+      message: TEXT.theLinkSentToWill(invitation.email),
+      action: TEXT.revoke,
       run: async () => {
         await firstValueFrom(
           this.api.invoke(revokeInvitation, {
@@ -220,7 +273,7 @@ export class MembersCard {
           }),
         );
         this.invitations.reload();
-        this.toaster.show('Invitación anulada.');
+        this.toaster.show(TEXT.invitationRevoked);
       },
     });
   }

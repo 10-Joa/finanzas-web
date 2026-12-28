@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-/** Formato de números de toda la app (`4,200.00`). La moneda no sale de aquí: es la de la cuenta o la del espacio. */
+/** Formato de números de toda la app (`S/ 4,200.00`), igual en los dos idiomas (ADR 0025). La moneda no sale de aquí: es la de la cuenta o la del espacio. */
 export const APP_LOCALE = 'es-PE';
 
 export interface MoneyOptions {

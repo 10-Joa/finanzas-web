@@ -9,6 +9,44 @@ import { MembersCard } from './members-card';
 import { ModulesCard } from './modules-card';
 import { SessionsCard } from './sessions-card';
 import { SpaceCard } from './space-card';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    settings: 'Ajustes',
+    space: 'Espacio: ',
+    categories: 'Categorías',
+    whatYouSpendOnAnd: 'En qué gastas y de dónde viene tu dinero en este espacio.',
+    viewCategories: 'Ver categorías',
+    importTransactions: 'Importar movimientos',
+    bringThemInFromA: 'Trae los de un archivo CSV o Excel, sin anotarlos uno por uno.',
+    importAFile: 'Importar un archivo',
+    changeHistory: 'Historial de cambios',
+    whoRecordedCorrectedOrDeleted:
+      'Quién anotó, corrigió o eliminó algo en este espacio, y cuándo.',
+    viewTheHistory: 'Ver el historial',
+    backup: 'Copia de seguridad',
+    downloadAWholeSpaceTo: 'Descarga un espacio entero en un archivo, o carga uno que guardaste.',
+    downloadOrLoadABackup: 'Descargar o cargar una copia',
+  },
+  en: {
+    settings: 'Settings',
+    space: 'Space: ',
+    categories: 'Categories',
+    whatYouSpendOnAnd: 'What you spend on and where your money comes from in this space.',
+    viewCategories: 'View categories',
+    importTransactions: 'Import transactions',
+    bringThemInFromA: 'Bring them in from a CSV or Excel file, without entering them one by one.',
+    importAFile: 'Import a file',
+    changeHistory: 'Change history',
+    whoRecordedCorrectedOrDeleted:
+      'Who recorded, corrected or deleted something in this space, and when.',
+    viewTheHistory: 'View the history',
+    backup: 'Backup',
+    downloadAWholeSpaceTo: 'Download a whole space to a file, or load one you saved.',
+    downloadOrLoadABackup: 'Download or load a backup',
+  },
+});
 
 @Component({
   selector: 'app-settings-page',
@@ -25,8 +63,8 @@ import { SpaceCard } from './space-card';
   ],
   template: `
     <app-page-header
-      heading="Ajustes"
-      [subtitle]="active.workspace() ? 'Espacio: ' + active.workspace()?.name : undefined"
+      [heading]="t.settings"
+      [subtitle]="active.workspace() ? t.space + active.workspace()?.name : undefined"
     >
       <app-space-switcher />
     </app-page-header>
@@ -36,29 +74,29 @@ import { SpaceCard } from './space-card';
         <app-members-card class="card" [workspace]="workspace" />
         <app-modules-card class="card wide" [workspace]="workspace" />
         <section class="card wide" aria-labelledby="categories">
-          <h2 id="categories">Categorías</h2>
-          <p class="hint">En qué gastas y de dónde viene tu dinero en este espacio.</p>
-          <a class="link" routerLink="/settings/categories">Ver categorías</a>
+          <h2 id="categories">{{ t.categories }}</h2>
+          <p class="hint">{{ t.whatYouSpendOnAnd }}</p>
+          <a class="link" routerLink="/settings/categories">{{ t.viewCategories }}</a>
         </section>
         @if (active.canEdit()) {
           <section class="card" [class.wide]="!active.isOwner()" aria-labelledby="import">
-            <h2 id="import">Importar movimientos</h2>
-            <p class="hint">Trae los de un archivo CSV o Excel, sin anotarlos uno por uno.</p>
-            <a class="link" routerLink="/settings/import">Importar un archivo</a>
+            <h2 id="import">{{ t.importTransactions }}</h2>
+            <p class="hint">{{ t.bringThemInFromA }}</p>
+            <a class="link" routerLink="/settings/import">{{ t.importAFile }}</a>
           </section>
         }
         @if (active.isOwner()) {
           <section class="card" aria-labelledby="history">
-            <h2 id="history">Historial de cambios</h2>
-            <p class="hint">Quién anotó, corrigió o eliminó algo en este espacio, y cuándo.</p>
-            <a class="link" routerLink="/settings/history">Ver el historial</a>
+            <h2 id="history">{{ t.changeHistory }}</h2>
+            <p class="hint">{{ t.whoRecordedCorrectedOrDeleted }}</p>
+            <a class="link" routerLink="/settings/history">{{ t.viewTheHistory }}</a>
           </section>
         }
       }
       <section class="card wide" aria-labelledby="backup">
-        <h2 id="backup">Copia de seguridad</h2>
-        <p class="hint">Descarga un espacio entero en un archivo, o carga uno que guardaste.</p>
-        <a class="link" routerLink="/settings/backup">Descargar o cargar una copia</a>
+        <h2 id="backup">{{ t.backup }}</h2>
+        <p class="hint">{{ t.downloadAWholeSpaceTo }}</p>
+        <a class="link" routerLink="/settings/backup">{{ t.downloadOrLoadABackup }}</a>
       </section>
       <app-appearance-card class="card wide" />
       <app-account-card class="card" />
@@ -95,5 +133,6 @@ import { SpaceCard } from './space-card';
   `,
 })
 export class SettingsPage {
+  protected readonly t = TEXT;
   protected readonly active = inject(ActiveWorkspace);
 }

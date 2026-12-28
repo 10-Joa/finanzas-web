@@ -1,6 +1,19 @@
 import { DisplayableError } from '../../shared/ui/error-message';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Problem } from '../../shared/api/models';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    weCouldntReachTheServer:
+      'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+    somethingWentWrongOnThe: 'Algo falló en el servidor. Inténtalo de nuevo en un momento.',
+  },
+  en: {
+    weCouldntReachTheServer: 'We couldn’t reach the server. Check your connection and try again.',
+    somethingWentWrongOnThe: 'Something went wrong on the server. Try again in a moment.',
+  },
+});
 
 export interface FieldError {
   field: string;
@@ -41,11 +54,7 @@ export class ApiError extends Error {
 }
 
 export function networkError(): ApiError {
-  return new ApiError(
-    'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
-    0,
-    NETWORK_ERROR,
-  );
+  return new ApiError(TEXT.weCouldntReachTheServer, 0, NETWORK_ERROR);
 }
 
 /** Traduce la respuesta fallida. Es asíncrona porque una descarga (`blob`) trae el error dentro del archivo. */
@@ -61,9 +70,7 @@ export async function toApiError(
     problem?.requestId ?? response.headers.get('X-Request-Id') ?? sentRequestId ?? null;
   // En un 500 el detalle del servidor ya repite el código de soporte: aquí se muestra aparte
   const message =
-    response.status < 500 && problem?.detail
-      ? problem.detail
-      : 'Algo falló en el servidor. Inténtalo de nuevo en un momento.';
+    response.status < 500 && problem?.detail ? problem.detail : TEXT.somethingWentWrongOnThe;
   return new ApiError(
     message,
     response.status,

@@ -94,6 +94,8 @@ export async function signedIn(page: Page, answers: Record<string, Answer> = {})
 
 /** Accesible, sin desplazarse de lado y con controles de 44 px. */
 export async function expectSound(page: Page): Promise<void> {
+  // Angular dibuja el marco y rellena sus textos un instante después: sin esperar, un botón aún puede estar vacío
+  await expect(page.getByRole('heading').first()).toHaveText(/\S/);
   const { violations } = await new AxeBuilder({ page })
     // Las dibuja el navegador, y revisar una a una más de 400 zonas horarias agota el tiempo
     .exclude('option')

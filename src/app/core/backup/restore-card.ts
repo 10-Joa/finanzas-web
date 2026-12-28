@@ -8,6 +8,67 @@ import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { BackupSummary, MAX_BYTES, freeName, readBackup, sameName } from './backup-file';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    loadABackup: 'Cargar una copia',
+    chooseAFileYouDownloaded: 'Elige un archivo que hayas descargado aquí. Primero verás qué trae.',
+    backupFile: 'Archivo de la copia',
+    chooseAnotherFile: 'Elegir otro archivo',
+    chooseFile: 'Elegir archivo',
+    backupOf: (name: Value) => `Copia de «${name}»`,
+    fromItContains: (when: Value, contents: Value) => `, del ${when}. Trae ${contents}.`,
+    youAlreadyHaveASpace: (name: Value) =>
+      `Ya tienes un espacio que se llama «${name}». ¿Qué hacemos?`,
+    replaceTheOneIHave: 'Reemplazar el que tengo',
+    itsTheOneYouHave: 'Es el que tienes abierto.',
+    theCurrentOneWillBe:
+      'El de ahora se borrará dentro de 14 días. Hasta entonces puedes recuperarlo. Si lo compartes, tendrás que invitar a los demás al nuevo.',
+    createANewOne: 'Crear uno nuevo',
+    theOneYouHaveDoesnt: 'El que tienes no cambia.',
+    spaceName: 'Nombre del espacio',
+    yourPassword: 'Tu contraseña',
+    replace: (name: Value) => `Reemplazar «${name}»`,
+    loadTheBackup: 'Cargar la copia',
+    chooseWhetherToReplaceIt: 'Falta elegir si lo reemplazas o creas uno nuevo.',
+    giveTheSpaceAName: 'Ponle un nombre al espacio.',
+    useUpTo120Characters: 'Usa hasta 120 caracteres.',
+    enterYourPassword: 'Escribe tu contraseña.',
+    theFileIsLargerThan: 'El archivo pasa de 100 MB.',
+    thisFileIsntAFinanzas:
+      'Este archivo no es una copia de Finanzas. Elige uno que termine en «.finanzas».',
+  },
+  en: {
+    loadABackup: 'Load a backup',
+    chooseAFileYouDownloaded:
+      'Choose a file you downloaded here. You’ll see what it contains first.',
+    backupFile: 'Backup file',
+    chooseAnotherFile: 'Choose another file',
+    chooseFile: 'Choose file',
+    backupOf: (name: Value) => `Backup of “${name}”`,
+    fromItContains: (when: Value, contents: Value) => `, from ${when}. It contains ${contents}.`,
+    youAlreadyHaveASpace: (name: Value) =>
+      `You already have a space called “${name}”. What should we do?`,
+    replaceTheOneIHave: 'Replace the one I have',
+    itsTheOneYouHave: 'It’s the one you have open.',
+    theCurrentOneWillBe:
+      'The current one will be deleted in 14 days. You can recover it until then. If you share it, you’ll have to invite the others to the new one.',
+    createANewOne: 'Create a new one',
+    theOneYouHaveDoesnt: 'The one you have doesn’t change.',
+    spaceName: 'Space name',
+    yourPassword: 'Your password',
+    replace: (name: Value) => `Replace “${name}”`,
+    loadTheBackup: 'Load the backup',
+    chooseWhetherToReplaceIt: 'Choose whether to replace it or create a new one.',
+    giveTheSpaceAName: 'Give the space a name.',
+    useUpTo120Characters: 'Use up to 120 characters.',
+    enterYourPassword: 'Enter your password.',
+    theFileIsLargerThan: 'The file is larger than 100 MB.',
+    thisFileIsntAFinanzas:
+      'This file isn’t a Finanzas backup. Choose one that ends in “.finanzas”.',
+  },
+});
 
 /** Lo elegido cuando no sustituye a ninguno. */
 const NEW = 'NEW';
@@ -18,11 +79,11 @@ const NEW = 'NEW';
   imports: [Control, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
     <section class="card" aria-labelledby="restore">
-      <h2 id="restore">Cargar una copia</h2>
-      <p>Elige un archivo que hayas descargado aquí. Primero verás qué trae.</p>
+      <h2 id="restore">{{ t.loadABackup }}</h2>
+      <p>{{ t.chooseAFileYouDownloaded }}</p>
       <input
         type="file"
-        aria-label="Archivo de la copia"
+        [attr.aria-label]="t.backupFile"
         hidden
         (change)="choose(picker)"
         #picker
@@ -35,19 +96,20 @@ const NEW = 'NEW';
           [attr.aria-disabled]="form.busy() || null"
           (click)="form.busy() || picker.click()"
         >
-          {{ copy() ? 'Elegir otro archivo' : 'Elegir archivo' }}
+          {{ copy() ? t.chooseAnotherFile : t.chooseFile }}
         </button>
       </div>
       <app-error-message [error]="fileError()" />
       @if (copy(); as found) {
         <form class="form" [formRoot]="form.fields">
           <p class="notice" role="status">
-            <strong>Copia de «{{ found.name }}»</strong>, del {{ when(found.createdAt) }}. Trae
-            {{ found.contents }}.
+            <strong>{{ t.backupOf(found.name) }}</strong>{{
+              t.fromItContains(when(found.createdAt), found.contents)
+            }}
           </p>
           @if (rivals().length > 0) {
             <fieldset [disabled]="form.busy()">
-              <legend>Ya tienes un espacio que se llama «{{ found.name }}». ¿Qué hacemos?</legend>
+              <legend>{{ t.youAlreadyHaveASpace(found.name) }}</legend>
               @for (rival of rivals(); track rival.id) {
                 <label class="choice">
                   <input
@@ -57,13 +119,12 @@ const NEW = 'NEW';
                     (change)="aim(rival.id)"
                   />
                   <span>
-                    <strong>Reemplazar el que tengo</strong>
+                    <strong>{{ t.replaceTheOneIHave }}</strong>
                     <span class="hint">
                       @if (rivals().length > 1 && rival.id === active.id()) {
-                        Es el que tienes abierto.
+                        {{ t.itsTheOneYouHave }}
                       }
-                      El de ahora se borrará dentro de 14 días. Hasta entonces puedes recuperarlo.
-                      Si lo compartes, tendrás que invitar a los demás al nuevo.
+                      {{ t.theCurrentOneWillBe }}
                     </span>
                   </span>
                 </label>
@@ -76,18 +137,18 @@ const NEW = 'NEW';
                   (change)="aim(brandNew)"
                 />
                 <span>
-                  <strong>Crear uno nuevo</strong>
-                  <span class="hint">El que tienes no cambia.</span>
+                  <strong>{{ t.createANewOne }}</strong>
+                  <span class="hint">{{ t.theOneYouHaveDoesnt }}</span>
                 </span>
               </label>
             </fieldset>
           }
           @if (form.model().target === brandNew) {
-            <app-field label="Nombre del espacio">
+            <app-field [label]="t.spaceName">
               <input appControl autocomplete="off" [formField]="form.fields.name" />
             </app-field>
           } @else if (form.model().target) {
-            <app-field label="Tu contraseña">
+            <app-field [label]="t.yourPassword">
               <input
                 appControl
                 type="password"
@@ -99,7 +160,7 @@ const NEW = 'NEW';
           <p class="problem" role="alert">{{ undecided() }}</p>
           <app-error-message [error]="form.error()" />
           <app-submit-button
-            [label]="replacing() ? 'Reemplazar «' + found.name + '»' : 'Cargar la copia'"
+            [label]="replacing() ? t.replace(found.name) : t.loadTheBackup"
             [danger]="replacing()"
             [busy]="form.busy()"
             [wait]="form.wait()"
@@ -166,6 +227,7 @@ const NEW = 'NEW';
   `,
 })
 export class RestoreCard {
+  protected readonly t = TEXT;
   private readonly workspaces = inject(Workspaces);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly brandNew = NEW;
@@ -189,19 +251,17 @@ export class RestoreCard {
     initial: { target: '', name: '', password: '' },
     rules: (path) => {
       validate(path.target, ({ value }) =>
-        value()
-          ? undefined
-          : { kind: 'required', message: 'Falta elegir si lo reemplazas o creas uno nuevo.' },
+        value() ? undefined : { kind: 'required', message: TEXT.chooseWhetherToReplaceIt },
       );
       validate(path.name, ({ value, valueOf }) =>
         valueOf(path.target) === NEW && !value().trim()
-          ? { kind: 'required', message: 'Ponle un nombre al espacio.' }
+          ? { kind: 'required', message: TEXT.giveTheSpaceAName }
           : undefined,
       );
-      maxLength(path.name, 120, { message: 'Usa hasta 120 caracteres.' });
+      maxLength(path.name, 120, { message: TEXT.useUpTo120Characters });
       validate(path.password, ({ value, valueOf }) =>
         ![NEW, ''].includes(valueOf(path.target)) && !value()
-          ? { kind: 'required', message: 'Escribe tu contraseña.' }
+          ? { kind: 'required', message: TEXT.enterYourPassword }
           : undefined,
       );
     },
@@ -236,10 +296,7 @@ export class RestoreCard {
       copy
         ? null
         : {
-            message:
-              file.size > MAX_BYTES
-                ? 'El archivo pasa de 100 MB.'
-                : 'Este archivo no es una copia de Finanzas. Elige uno que termine en «.finanzas».',
+            message: file.size > MAX_BYTES ? TEXT.theFileIsLargerThan : TEXT.thisFileIsntAFinanzas,
           },
     );
     this.form.fields().reset({

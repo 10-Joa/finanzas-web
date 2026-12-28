@@ -1,6 +1,18 @@
 import { Component, Injector, computed, inject } from '@angular/core';
 import { Icon } from '../../shared/ui/icon';
 import { News } from './news';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    news: 'Novedades',
+    unseen: (count: Value) => `, ${count} sin ver`,
+  },
+  en: {
+    news: 'News',
+    unseen: (count: Value) => `, ${count} unseen`,
+  },
+});
 
 /** Abre las novedades y dice cuántas hay sin ver. Quien la usa le da la forma de los demás elementos de su menú. */
 @Component({
@@ -10,10 +22,10 @@ import { News } from './news';
     @if (news.available()) {
       <button type="button" aria-haspopup="dialog" (click)="open()">
         <app-icon name="bell" />
-        <span class="label">Novedades</span>
+        <span class="label">{{ t.news }}</span>
         @if (count(); as text) {
           <span class="count" aria-hidden="true">{{ text }}</span>
-          <span class="visually-hidden">, {{ text }} sin ver</span>
+          <span class="visually-hidden">{{ t.unseen(text) }}</span>
         }
       </button>
     }
@@ -108,6 +120,7 @@ import { News } from './news';
   `,
 })
 export class NewsButton {
+  protected readonly t = TEXT;
   private readonly injector = inject(Injector);
   protected readonly news = inject(News);
   protected readonly count = computed(() => {

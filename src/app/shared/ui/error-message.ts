@@ -1,5 +1,15 @@
 import { Component, computed, input } from '@angular/core';
 import { Icon } from './icon';
+import { texts } from '../i18n/language';
+
+const TEXT = texts({
+  es: {
+    supportCode: 'Código de soporte:',
+  },
+  en: {
+    supportCode: 'Support code:',
+  },
+});
 
 /** Lo mínimo que hace falta para mostrar un fallo; `ApiError` lo cumple. */
 export interface DisplayableError {
@@ -21,7 +31,7 @@ export interface DisplayableError {
           <p>{{ failure.message }}</p>
           @if (supportCode(); as code) {
             <p class="support">
-              Código de soporte: <code>{{ code }}</code>
+              {{ t.supportCode }} <code>{{ code }}</code>
             </p>
           }
           <ng-content />
@@ -52,6 +62,7 @@ export interface DisplayableError {
   `,
 })
 export class ErrorMessage {
+  protected readonly t = TEXT;
   readonly error = input.required<DisplayableError | null>();
   protected readonly supportCode = computed(() => this.error()?.supportCode ?? null);
 }

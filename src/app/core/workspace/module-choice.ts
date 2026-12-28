@@ -1,15 +1,37 @@
 import { Component, input, model } from '@angular/core';
 import { ModuleName } from '../../shared/api/models';
 import { MODULE_LABELS } from '../../shared/format/labels';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    purchasesInInstallmentsAndLoans: 'Compras a plazos y préstamos.',
+    saveUpForSomethingAnd: 'Juntar para algo, con su avance.',
+    whatARenovationATrip: 'Lo que cuesta una obra, un viaje o un evento.',
+    monthlyChartsAndLimitsBy: 'Gráficos por mes y límites por categoría.',
+    whatDoYouWantTo: '¿Qué quieres usar?',
+    summaryWeekAndAccountsAre:
+      'Resumen, Semana y Cuentas están siempre. Desmarca lo que no necesites; lo cambias cuando quieras en Ajustes.',
+  },
+  en: {
+    purchasesInInstallmentsAndLoans: 'Purchases in installments and loans.',
+    saveUpForSomethingAnd: 'Save up for something and track your progress.',
+    whatARenovationATrip: 'What a renovation, a trip or an event costs.',
+    monthlyChartsAndLimitsBy: 'Monthly charts and limits by category.',
+    whatDoYouWantTo: 'What do you want to use?',
+    summaryWeekAndAccountsAre:
+      'Summary, Week and Accounts are always there. Uncheck what you don’t need; you can change it anytime in Settings.',
+  },
+});
 
 /** Las secciones que se pueden apagar, en el orden del menú. */
 export const MODULES: readonly ModuleName[] = ['INSTALLMENTS', 'SAVINGS', 'PROJECTS', 'REPORTS'];
 
 const PURPOSE: Record<ModuleName, string> = {
-  INSTALLMENTS: 'Compras a plazos y préstamos.',
-  SAVINGS: 'Juntar para algo, con su avance.',
-  PROJECTS: 'Lo que cuesta una obra, un viaje o un evento.',
-  REPORTS: 'Gráficos por mes y límites por categoría.',
+  INSTALLMENTS: TEXT.purchasesInInstallmentsAndLoans,
+  SAVINGS: TEXT.saveUpForSomethingAnd,
+  PROJECTS: TEXT.whatARenovationATrip,
+  REPORTS: TEXT.monthlyChartsAndLimitsBy,
 };
 
 /** Qué secciones usa un espacio nuevo. */
@@ -17,10 +39,9 @@ const PURPOSE: Record<ModuleName, string> = {
   selector: 'app-module-choice',
   template: `
     <fieldset [disabled]="disabled()">
-      <legend>¿Qué quieres usar?</legend>
+      <legend>{{ t.whatDoYouWantTo }}</legend>
       <p class="hint">
-        Resumen, Semana y Cuentas están siempre. Desmarca lo que no necesites; lo cambias cuando
-        quieras en Ajustes.
+        {{ t.summaryWeekAndAccountsAre }}
       </p>
       @for (module of modules; track module) {
         <label>
@@ -69,6 +90,7 @@ const PURPOSE: Record<ModuleName, string> = {
   `,
 })
 export class ModuleChoice {
+  protected readonly t = TEXT;
   readonly selected = model.required<readonly ModuleName[]>();
   readonly disabled = input(false);
   protected readonly modules = MODULES;

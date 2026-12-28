@@ -1,6 +1,46 @@
 import { Component, input, model, output } from '@angular/core';
 import { Member, Workspace } from '../../shared/api/models';
 import { ROLE_LABELS } from '../../shared/format/labels';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    enterTheEmailOfThe: 'Escribe el correo de la persona a la que quieres pasárselo.',
+    thatsYourEmailEnterSomeone: 'Ese es tu correo. Escribe el de otra persona.',
+    thatPersonIsAlreadyIn: 'Esa persona ya está en el espacio: elígela en la lista.',
+    whatShouldWeDoWith: (name: Value) => `¿Qué hacemos con «${name}»?`,
+    onlyYouUseIt: 'Solo lo usas tú.',
+    oneOtherPersonUsesIt: 'También lo usa otra persona.',
+    othersUseIt: (count: Value) => `También lo usan otras ${count} personas.`,
+    handItOverTo: (name: Value) => `Pasarlo a ${name}`,
+    theyCantTakeItTheyre: 'No puede recibirlo: también va a eliminar su cuenta.',
+    handItOverToSomeone: 'Pasarlo a alguien de fuera',
+    personsEmail: 'Correo de la persona',
+    deleteIt: 'Borrarlo',
+    withEverythingInIt: 'Con todo lo que contiene.',
+    deleteItForEveryone: 'Borrarlo para todos',
+    theOthersWillSeeA: 'Los demás verán un aviso con la fecha y también lo perderán.',
+    emailExample: 'carla@correo.com',
+  },
+  en: {
+    enterTheEmailOfThe: 'Enter the email of the person you want to hand it over to.',
+    thatsYourEmailEnterSomeone: 'That’s your email. Enter someone else’s.',
+    thatPersonIsAlreadyIn: 'That person is already in the space: choose them from the list.',
+    whatShouldWeDoWith: (name: Value) => `What should we do with “${name}”?`,
+    onlyYouUseIt: 'Only you use it.',
+    oneOtherPersonUsesIt: 'One other person uses it too.',
+    othersUseIt: (count: Value) => `${count} other people use it too.`,
+    handItOverTo: (name: Value) => `Hand it over to ${name}`,
+    theyCantTakeItTheyre: 'They can’t take it: they’re also deleting their account.',
+    handItOverToSomeone: 'Hand it over to someone else',
+    personsEmail: 'Person’s email',
+    deleteIt: 'Delete it',
+    withEverythingInIt: 'With everything in it.',
+    deleteItForEveryone: 'Delete it for everyone',
+    theOthersWillSeeA: 'The others will see a notice with the date and will lose it too.',
+    emailExample: 'carla@example.com',
+  },
+});
 
 /** Lo elegido cuando no se pasa a nadie. */
 export const DELETE = 'DELETE';
@@ -12,14 +52,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function guestProblem(address: string, others: readonly Member[], own = ''): string {
   const wanted = address.trim().toLowerCase();
   if (!EMAIL.test(wanted)) {
-    return 'Escribe el correo de la persona a la que quieres pasárselo.';
+    return TEXT.enterTheEmailOfThe;
   }
   if (wanted === own.toLowerCase()) {
-    return 'Ese es tu correo. Escribe el de otra persona.';
+    return TEXT.thatsYourEmailEnterSomeone;
   }
-  return others.some((other) => other.email === wanted)
-    ? 'Esa persona ya está en el espacio: elígela en la lista.'
-    : '';
+  return others.some((other) => other.email === wanted) ? TEXT.thatPersonIsAlreadyIn : '';
 }
 
 /** La persona elegida ya no puede recibirlo: hay que volver a mirar quién queda. */
@@ -31,15 +69,15 @@ export const HEIR_GONE = ['MEMBER_NOT_FOUND', 'NEW_OWNER_LEAVING', 'ALREADY_MEMB
   template: `
     <fieldset class="card" [disabled]="disabled()">
       <legend>
-        <h2>¿Qué hacemos con «{{ space().name }}»?</h2>
+        <h2>{{ t.whatShouldWeDoWith(space().name) }}</h2>
       </legend>
       <p class="hint">
         {{
           others().length === 0
-            ? 'Solo lo usas tú.'
+            ? t.onlyYouUseIt
             : others().length === 1
-              ? 'También lo usa otra persona.'
-              : 'También lo usan otras ' + others().length + ' personas.'
+              ? t.oneOtherPersonUsesIt
+              : t.othersUseIt(others().length)
         }}
       </p>
       @for (other of others(); track other.userId) {
@@ -52,14 +90,10 @@ export const HEIR_GONE = ['MEMBER_NOT_FOUND', 'NEW_OWNER_LEAVING', 'ALREADY_MEMB
             (change)="choose.emit(other.userId)"
           />
           <span>
-            <strong>Pasarlo a {{ other.name }}</strong>
+            <strong>{{ t.handItOverTo(other.name) }}</strong>
             <span class="hint"
               >{{ roles[other.role] }} · {{ other.email }}.
-              {{
-                other.leaving
-                  ? 'No puede recibirlo: también va a eliminar su cuenta.'
-                  : transferHint()
-              }}</span
+              {{ other.leaving ? t.theyCantTakeItTheyre : transferHint() }}</span
             >
           </span>
         </label>
@@ -73,19 +107,19 @@ export const HEIR_GONE = ['MEMBER_NOT_FOUND', 'NEW_OWNER_LEAVING', 'ALREADY_MEMB
             (change)="choose.emit(guest)"
           />
           <span>
-            <strong>Pasarlo a alguien de fuera</strong>
+            <strong>{{ t.handItOverToSomeone }}</strong>
             <span class="hint">{{ guestHint() }}</span>
           </span>
         </label>
         @if (selected() === guest) {
           <label class="address">
-            <span class="hint">Correo de la persona</span>
+            <span class="hint">{{ t.personsEmail }}</span>
             <input
               class="control"
               type="email"
               autocomplete="off"
               maxlength="254"
-              placeholder="carla@correo.com"
+              [placeholder]="t.emailExample"
               [value]="address()"
               (input)="write($event)"
             />
@@ -101,11 +135,11 @@ export const HEIR_GONE = ['MEMBER_NOT_FOUND', 'NEW_OWNER_LEAVING', 'ALREADY_MEMB
         />
         <span>
           @if (others().length === 0) {
-            <strong>Borrarlo</strong>
-            <span class="hint">Con todo lo que contiene.</span>
+            <strong>{{ t.deleteIt }}</strong>
+            <span class="hint">{{ t.withEverythingInIt }}</span>
           } @else {
-            <strong>Borrarlo para todos</strong>
-            <span class="hint">Los demás verán un aviso con la fecha y también lo perderán.</span>
+            <strong>{{ t.deleteItForEveryone }}</strong>
+            <span class="hint">{{ t.theOthersWillSeeA }}</span>
           }
         </span>
       </label>
@@ -175,6 +209,7 @@ export const HEIR_GONE = ['MEMBER_NOT_FOUND', 'NEW_OWNER_LEAVING', 'ALREADY_MEMB
   `,
 })
 export class SpaceChoiceCard {
+  protected readonly t = TEXT;
   readonly space = input.required<Workspace>();
   readonly others = input.required<readonly Member[]>();
   readonly selected = input<string>();

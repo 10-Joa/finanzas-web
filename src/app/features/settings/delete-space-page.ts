@@ -18,6 +18,84 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { SaveSpacesCard } from '../../core/backup/save-spaces-card';
 import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './space-choice-card';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    deleteSpace: (name: Value) => `Eliminar «${name}»`,
+    deleteASpace: 'Eliminar un espacio',
+    backToSettings: 'Volver a Ajustes',
+    isAlreadyGoingToBe: (name: Value, day: Value) =>
+      `«${name}» ya se va a borrar el ${day}. Puedes conservarlo desde Ajustes, trabajando en ese espacio.`,
+    isYourOnlySpaceAnd: (name: Value) =>
+      `«${name}» es tu único espacio, y necesitas al menos uno. Para eliminarlo, crea otro antes.`,
+    theInvitationIsReadyBut: 'La invitación está creada, pero el correo no salió',
+    shareThisLinkWith: (email: Value) => `Comparte este enlace con ${email}`,
+    copyItNowForSecurity:
+      'Cópialo ahora: por seguridad no se vuelve a mostrar. Vence en 7 días, y el espacio sigue siendo tuyo hasta que acepte.',
+    done: 'Listo',
+    whatWillHappen: 'Qué pasará',
+    itWillBeDeletedWith:
+      'Se borrará con todo lo que contiene: cuentas, movimientos, proyectos y metas. Tus otros espacios no cambian.',
+    youllHave: 'Tendrás',
+    fourteenDays: '14 días para arrepentirte',
+    everythingStaysTheSameUntil:
+      '. Mientras tanto todo sigue igual; después no se podrá recuperar.',
+    pendingInvitationsWillStopWorking: 'Las invitaciones pendientes dejarán de servir.',
+    confirmItsYou: 'Confirma que eres tú',
+    yourPassword: 'Tu contraseña',
+    cancel: 'Cancelar',
+    thatSpaceIsntYoursOr: 'Ese espacio no es tuyo o ya no existe.',
+    chooseWhetherToHandIt: 'Falta elegir si lo pasas o lo borras.',
+    enterYourPassword: 'Escribe tu contraseña.',
+    invitationSentToTheyllBe: (email: Value) =>
+      `Invitación enviada a ${email}. Será su dueño cuando acepte.`,
+    doneYouHave14Days: 'Listo. Tienes 14 días para arrepentirte.',
+    handOverTo: (name: Value) => `Pasar a ${name}`,
+    sendTheInvitation: 'Enviar la invitación',
+    deleteTheSpace: 'Eliminar el espacio',
+    transferHint: 'Será su dueño desde este momento y tú saldrás. No se borra nada.',
+    guestHint:
+      'Le enviaremos una invitación. Cuando la acepte será su dueño y tú saldrás. Mientras tanto sigue siendo tuyo.',
+  },
+  en: {
+    deleteSpace: (name: Value) => `Delete “${name}”`,
+    deleteASpace: 'Delete a space',
+    backToSettings: 'Back to Settings',
+    isAlreadyGoingToBe: (name: Value, day: Value) =>
+      `“${name}” is already going to be deleted on ${day}. You can keep it from Settings, while working in that space.`,
+    isYourOnlySpaceAnd: (name: Value) =>
+      `“${name}” is your only space, and you need at least one. To delete it, create another one first.`,
+    theInvitationIsReadyBut: 'The invitation is ready, but the email wasn’t sent',
+    shareThisLinkWith: (email: Value) => `Share this link with ${email}`,
+    copyItNowForSecurity:
+      'Copy it now: for security it won’t be shown again. It expires in 7 days, and the space is still yours until they accept.',
+    done: 'Done',
+    whatWillHappen: 'What will happen',
+    itWillBeDeletedWith:
+      'It will be deleted with everything in it: accounts, transactions, projects and goals. Your other spaces don’t change.',
+    youllHave: 'You’ll have',
+    fourteenDays: '14 days to change your mind',
+    everythingStaysTheSameUntil:
+      '. Everything stays the same until then; after that it can’t be recovered.',
+    pendingInvitationsWillStopWorking: 'Pending invitations will stop working.',
+    confirmItsYou: 'Confirm it’s you',
+    yourPassword: 'Your password',
+    cancel: 'Cancel',
+    thatSpaceIsntYoursOr: 'That space isn’t yours or no longer exists.',
+    chooseWhetherToHandIt: 'Choose whether to hand it over or delete it.',
+    enterYourPassword: 'Enter your password.',
+    invitationSentToTheyllBe: (email: Value) =>
+      `Invitation sent to ${email}. They’ll be the owner once they accept.`,
+    doneYouHave14Days: 'Done. You have 14 days to change your mind.',
+    handOverTo: (name: Value) => `Hand over to ${name}`,
+    sendTheInvitation: 'Send the invitation',
+    deleteTheSpace: 'Delete the space',
+    transferHint: 'They’ll be the owner from this moment and you’ll leave. Nothing is deleted.',
+    guestHint:
+      'We’ll send them an invitation. When they accept it, they’ll be the owner and you’ll leave. Until then it’s still yours.',
+  },
+});
 
 /** Borrar un espacio propio dentro de 14 días, pasarlo a otro miembro en el momento o invitar a alguien de fuera a quedárselo. */
 @Component({
@@ -36,51 +114,48 @@ import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './spac
     SubmitButton,
   ],
   template: `
-    <app-page-header
-      [heading]="space() ? 'Eliminar «' + space()?.name + '»' : 'Eliminar un espacio'"
-    >
-      <a class="link" routerLink="/settings">Volver a Ajustes</a>
+    <app-page-header [heading]="space() ? t.deleteSpace(space()?.name ?? '') : t.deleteASpace">
+      <a class="link" routerLink="/settings">{{ t.backToSettings }}</a>
     </app-page-header>
     @if (space(); as own) {
       @if (deleting(own)) {
         <p class="card">
-          «{{ own.name }}» ya se va a borrar el {{ day(own.deletionAt) }}. Puedes conservarlo desde
-          Ajustes, trabajando en ese espacio.
+          {{ t.isAlreadyGoingToBe(own.name, day(own.deletionAt)) }}
         </p>
       } @else if (!active.canDelete(own)) {
         <p class="card">
-          «{{ own.name }}» es tu único espacio, y necesitas al menos uno. Para eliminarlo, crea otro
-          antes.
+          {{ t.isYourOnlySpaceAnd(own.name) }}
         </p>
       } @else if (link(); as url) {
         <section class="card confirm" aria-labelledby="share">
-          <h2 id="share">La invitación está creada, pero el correo no salió</h2>
+          <h2 id="share">{{ t.theInvitationIsReadyBut }}</h2>
           <label>
-            <span class="hint">Comparte este enlace con {{ form.model().email.trim() }}</span>
+            <span class="hint">{{ t.shareThisLinkWith(form.model().email.trim()) }}</span>
             <input class="control" readonly [value]="url" (focus)="selectAll($event)" />
           </label>
           <p class="hint">
-            Cópialo ahora: por seguridad no se vuelve a mostrar. Vence en 7 días, y el espacio sigue
-            siendo tuyo hasta que acepte.
+            {{ t.copyItNowForSecurity }}
           </p>
-          <div class="actions"><a class="btn btn-primary" routerLink="/settings">Listo</a></div>
+          <div class="actions">
+            <a class="btn btn-primary" routerLink="/settings">{{ t.done }}</a>
+          </div>
         </section>
       } @else {
         <app-load-state [of]="members" />
         @if (members.hasValue()) {
           <form class="form" [formRoot]="form.fields">
             <section class="card" aria-labelledby="what">
-              <h2 id="what">Qué pasará</h2>
+              <h2 id="what">{{ t.whatWillHappen }}</h2>
               <ul>
                 <li>
-                  Se borrará con todo lo que contiene: cuentas, movimientos, proyectos y metas. Tus
-                  otros espacios no cambian.
+                  {{ t.itWillBeDeletedWith }}
                 </li>
                 <li>
-                  Tendrás <strong>14 días para arrepentirte</strong>. Mientras tanto todo sigue
-                  igual; después no se podrá recuperar.
+                  {{ t.youllHave }} <strong>{{ t.fourteenDays }}</strong>{{
+                    t.everythingStaysTheSameUntil
+                  }}
                 </li>
-                <li>Las invitaciones pendientes dejarán de servir.</li>
+                <li>{{ t.pendingInvitationsWillStopWorking }}</li>
               </ul>
             </section>
             <app-save-spaces-card [spaces]="[own]" />
@@ -89,15 +164,15 @@ import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './spac
               [others]="others()"
               [selected]="choice()"
               [disabled]="form.busy()"
-              transferHint="Será su dueño desde este momento y tú saldrás. No se borra nada."
-              guestHint="Le enviaremos una invitación. Cuando la acepte será su dueño y tú saldrás. Mientras tanto sigue siendo tuyo."
+              [transferHint]="t.transferHint"
+              [guestHint]="t.guestHint"
               [address]="form.model().email"
               (addressChange)="write($event)"
               (choose)="choose($event)"
             />
             <section class="card confirm" aria-labelledby="confirm">
-              <h2 id="confirm">Confirma que eres tú</h2>
-              <app-field label="Tu contraseña">
+              <h2 id="confirm">{{ t.confirmItsYou }}</h2>
+              <app-field [label]="t.yourPassword">
                 <input
                   appControl
                   type="password"
@@ -108,7 +183,7 @@ import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './spac
               <p class="problem" role="alert">{{ undecided() }}</p>
               <app-error-message [error]="form.error()" />
               <div class="actions">
-                <a class="btn" routerLink="/settings">Cancelar</a>
+                <a class="btn" routerLink="/settings">{{ t.cancel }}</a>
                 <app-submit-button
                   [label]="action()"
                   [danger]="choice() !== guest"
@@ -121,7 +196,7 @@ import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './spac
         }
       }
     } @else {
-      <p class="card">Ese espacio no es tuyo o ya no existe.</p>
+      <p class="card">{{ t.thatSpaceIsntYoursOr }}</p>
     }
   `,
   styles: `
@@ -150,6 +225,7 @@ import { DELETE, HEIR_GONE, INVITE, SpaceChoiceCard, guestProblem } from './spac
   `,
 })
 export class DeleteSpacePage {
+  protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly workspaces = inject(Workspaces);
   private readonly router = inject(Router);
@@ -176,9 +252,7 @@ export class DeleteSpacePage {
     initial: { choice: '', email: '', password: '' },
     rules: (path) => {
       validate(path.choice, () =>
-        this.choice()
-          ? undefined
-          : { kind: 'required', message: 'Falta elegir si lo pasas o lo borras.' },
+        this.choice() ? undefined : { kind: 'required', message: TEXT.chooseWhetherToHandIt },
       );
       validate(path.email, ({ value }) => {
         const problem =
@@ -187,7 +261,7 @@ export class DeleteSpacePage {
             : '';
         return problem ? { kind: 'email', message: problem } : undefined;
       });
-      required(path.password, { message: 'Escribe tu contraseña.' });
+      required(path.password, { message: TEXT.enterYourPassword });
     },
     fieldOfCode: { CURRENT_PASSWORD_INCORRECT: 'password' },
     send: async ({ email, password }) => {
@@ -202,13 +276,13 @@ export class DeleteSpacePage {
           this.link.set(link);
           return;
         }
-        this.toaster.show(`Invitación enviada a ${email.trim()}. Será su dueño cuando acepte.`);
+        this.toaster.show(TEXT.invitationSentToTheyllBe(email.trim()));
         await this.router.navigateByUrl('/settings');
         return;
       }
       if (!heir) {
         await this.workspaces.requestDeletion(space, password);
-        this.toaster.show('Listo. Tienes 14 días para arrepentirte.');
+        this.toaster.show(TEXT.doneYouHave14Days);
         await this.router.navigateByUrl('/settings');
         return;
       }
@@ -228,10 +302,10 @@ export class DeleteSpacePage {
   protected readonly action = computed(() => {
     const heir = this.heir();
     return heir
-      ? `Pasar a ${heir.name}`
+      ? TEXT.handOverTo(heir.name)
       : this.choice() === INVITE
-        ? 'Enviar la invitación'
-        : 'Eliminar el espacio';
+        ? TEXT.sendTheInvitation
+        : TEXT.deleteTheSpace;
   });
   /** A quién pasa, si aún puede recibirlo. */
   protected readonly heir = computed(() =>

@@ -6,13 +6,27 @@ import { Navigation } from '../../core/layout/navigation';
 import { SpaceSwitcher } from '../../core/workspace/space-switcher';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    more: 'Más',
+    signingOut: 'Cerrando…',
+    signOut: 'Cerrar sesión',
+  },
+  en: {
+    more: 'More',
+    signingOut: 'Signing out…',
+    signOut: 'Sign out',
+  },
+});
 
 /** Secciones que no caben en la barra inferior del celular. */
 @Component({
   selector: 'app-more-page',
   imports: [Icon, NewsButton, PageHeader, RouterLink, SpaceSwitcher],
   template: `
-    <app-page-header heading="Más" />
+    <app-page-header [heading]="t.more" />
     <app-space-switcher />
     <app-news-button />
     <ul class="card">
@@ -33,7 +47,7 @@ import { PageHeader } from '../../shared/ui/page-header';
       (click)="account.signOut()"
     >
       <app-icon name="leave" />
-      <span>{{ account.signingOut() ? 'Cerrando…' : 'Cerrar sesión' }}</span>
+      <span>{{ account.signingOut() ? t.signingOut : t.signOut }}</span>
     </button>
   `,
   styles: `
@@ -74,6 +88,7 @@ import { PageHeader } from '../../shared/ui/page-header';
   `,
 })
 export class MorePage {
+  protected readonly t = TEXT;
   protected readonly account = inject(Account);
   protected readonly navigation = inject(Navigation);
 }

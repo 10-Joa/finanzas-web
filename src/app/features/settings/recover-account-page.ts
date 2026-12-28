@@ -11,6 +11,38 @@ import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
 import { DeleteAccountForm } from './delete-account-form';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    yourAccountWillBeDeleted: 'Tu cuenta se eliminará el ',
+    untilThatDayYouCan:
+      'Hasta ese día puedes recuperarla y todo volverá a estar como lo dejaste. Después no habrá forma de hacerlo.',
+    oneMoment: 'Un momento…',
+    recoverMyAccount: 'Recuperar mi cuenta',
+    signingOut: 'Cerrando…',
+    signOut: 'Cerrar sesión',
+    thePersonYouWereHanding: (name: Value, day: Value) =>
+      `La persona a la que ibas a pasar «${name}» no lo quiso, salió del espacio o también va a eliminar su cuenta. Si no eliges a otra, se borrará para todos el ${day}.`,
+    youInvitedSomeoneToTake: (name: Value, day: Value) =>
+      `Invitaste a alguien a quedarse con «${name}» y aún no acepta. Si no lo hace antes del ${day}, se borrará.`,
+    youRecoveredYourAccountEverything: 'Recuperaste tu cuenta. Todo está como lo dejaste.',
+  },
+  en: {
+    yourAccountWillBeDeleted: 'Your account will be deleted on ',
+    untilThatDayYouCan:
+      'Until that day you can recover it and everything will be as you left it. After that there will be no way to do it.',
+    oneMoment: 'One moment…',
+    recoverMyAccount: 'Recover my account',
+    signingOut: 'Signing out…',
+    signOut: 'Sign out',
+    thePersonYouWereHanding: (name: Value, day: Value) =>
+      `The person you were handing “${name}” to declined it, left the space or is also deleting their account. If you don’t choose someone else, it will be deleted for everyone on ${day}.`,
+    youInvitedSomeoneToTake: (name: Value, day: Value) =>
+      `You invited someone to take over “${name}” and they haven’t accepted yet. If they don’t before ${day}, it will be deleted.`,
+    youRecoveredYourAccountEverything: 'You recovered your account. Everything is as you left it.',
+  },
+});
 
 /** Lo único que ve quien pidió eliminar su cuenta y vuelve a entrar antes del día. */
 @Component({
@@ -18,10 +50,9 @@ import { DeleteAccountForm } from './delete-account-form';
   imports: [DeleteAccountForm, ErrorMessage, PageHeader],
   template: `
     @if (session.user()?.deletionAt; as at) {
-      <app-page-header [heading]="'Tu cuenta se eliminará el ' + day(at)" />
+      <app-page-header [heading]="t.yourAccountWillBeDeleted + day(at)" />
       <p>
-        Hasta ese día puedes recuperarla y todo volverá a estar como lo dejaste. Después no habrá
-        forma de hacerlo.
+        {{ t.untilThatDayYouCan }}
       </p>
       <app-error-message [error]="error()" />
       <div class="buttons">
@@ -31,7 +62,7 @@ import { DeleteAccountForm } from './delete-account-form';
           [attr.aria-disabled]="busy() || null"
           (click)="recover()"
         >
-          {{ busy() ? 'Un momento…' : 'Recuperar mi cuenta' }}
+          {{ busy() ? t.oneMoment : t.recoverMyAccount }}
         </button>
         <button
           type="button"
@@ -39,20 +70,17 @@ import { DeleteAccountForm } from './delete-account-form';
           [attr.aria-disabled]="account.signingOut() || null"
           (click)="account.signOut()"
         >
-          {{ account.signingOut() ? 'Cerrando…' : 'Cerrar sesión' }}
+          {{ account.signingOut() ? t.signingOut : t.signOut }}
         </button>
       </div>
       @for (space of orphans(); track space.id) {
         <p class="notice warning" role="status">
-          La persona a la que ibas a pasar «{{ space.name }}» no lo quiso, salió del espacio o
-          también va a eliminar su cuenta. Si no eliges a otra, se borrará para todos el
-          {{ day(at) }}.
+          {{ t.thePersonYouWereHanding(space.name, day(at)) }}
         </p>
       }
       @for (space of waiting(); track space.id) {
         <p class="notice" role="status">
-          Invitaste a alguien a quedarse con «{{ space.name }}» y aún no acepta. Si no lo hace antes
-          del {{ day(at) }}, se borrará.
+          {{ t.youInvitedSomeoneToTake(space.name, day(at)) }}
         </p>
       }
       <app-delete-account-form />
@@ -75,6 +103,7 @@ import { DeleteAccountForm } from './delete-account-form';
   `,
 })
 export class RecoverAccountPage {
+  protected readonly t = TEXT;
   private readonly router = inject(Router);
   private readonly toaster = inject(Toaster);
   private readonly workspaces = inject(Workspaces);
@@ -112,7 +141,7 @@ export class RecoverAccountPage {
     try {
       // Sus espacios ya no se borran
       await this.account.recover(() => this.workspaces.refresh());
-      this.toaster.show('Recuperaste tu cuenta. Todo está como lo dejaste.');
+      this.toaster.show(TEXT.youRecoveredYourAccountEverything);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       this.error.set(displayable(error));

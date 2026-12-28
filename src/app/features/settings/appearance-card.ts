@@ -4,21 +4,61 @@ import { ApiError } from '../../core/http/api-error';
 import { Appearance, Theme } from '../../core/layout/appearance';
 import { AccentColor } from '../../shared/api/models';
 import { ErrorMessage } from '../../shared/ui/error-message';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    light: 'Claro',
+    dark: 'Oscuro',
+    sameAsDevice: 'Como el equipo',
+    green: 'Verde',
+    teal: 'Turquesa',
+    blue: 'Azul',
+    indigo: 'Índigo',
+    purple: 'Morado',
+    pink: 'Rosa',
+    terracotta: 'Terracota',
+    graphite: 'Grafito',
+    appearance: 'Apariencia',
+    themeThisDeviceOnly: 'Tema (solo en este equipo)',
+    colorOnAllYourDevices: 'Color (en todos tus equipos)',
+    thisOnlyChangesWhatYou:
+      'Solo cambia lo que ves tú. Los ingresos, los egresos y los avisos conservan sus colores.',
+  },
+  en: {
+    light: 'Light',
+    dark: 'Dark',
+    sameAsDevice: 'Same as device',
+    green: 'Green',
+    teal: 'Teal',
+    blue: 'Blue',
+    indigo: 'Indigo',
+    purple: 'Purple',
+    pink: 'Pink',
+    terracotta: 'Terracotta',
+    graphite: 'Graphite',
+    appearance: 'Appearance',
+    themeThisDeviceOnly: 'Theme (this device only)',
+    colorOnAllYourDevices: 'Color (on all your devices)',
+    thisOnlyChangesWhatYou:
+      'This only changes what you see. Income, expenses and warnings keep their colors.',
+  },
+});
 
 const THEMES: readonly (readonly [Theme, string])[] = [
-  ['light', 'Claro'],
-  ['dark', 'Oscuro'],
-  ['system', 'Como el equipo'],
+  ['light', TEXT.light],
+  ['dark', TEXT.dark],
+  ['system', TEXT.sameAsDevice],
 ];
 const COLORS: readonly (readonly [AccentColor, string])[] = [
-  ['GREEN', 'Verde'],
-  ['TEAL', 'Turquesa'],
-  ['BLUE', 'Azul'],
-  ['INDIGO', 'Índigo'],
-  ['PURPLE', 'Morado'],
-  ['PINK', 'Rosa'],
-  ['TERRACOTTA', 'Terracota'],
-  ['GRAPHITE', 'Grafito'],
+  ['GREEN', TEXT.green],
+  ['TEAL', TEXT.teal],
+  ['BLUE', TEXT.blue],
+  ['INDIGO', TEXT.indigo],
+  ['PURPLE', TEXT.purple],
+  ['PINK', TEXT.pink],
+  ['TERRACOTTA', TEXT.terracotta],
+  ['GRAPHITE', TEXT.graphite],
 ];
 
 /** Se ve al tocarlo, sin botón de guardar. */
@@ -27,9 +67,9 @@ const COLORS: readonly (readonly [AccentColor, string])[] = [
   imports: [ErrorMessage],
   host: { role: 'region', 'aria-labelledby': 'appearance' },
   template: `
-    <h2 id="appearance">Apariencia</h2>
+    <h2 id="appearance">{{ t.appearance }}</h2>
     <fieldset class="segmented">
-      <legend>Tema (solo en este equipo)</legend>
+      <legend>{{ t.themeThisDeviceOnly }}</legend>
       @for (theme of themes; track theme[0]) {
         <label>
           <input
@@ -43,7 +83,7 @@ const COLORS: readonly (readonly [AccentColor, string])[] = [
       }
     </fieldset>
     <fieldset class="colors">
-      <legend>Color (en todos tus equipos)</legend>
+      <legend>{{ t.colorOnAllYourDevices }}</legend>
       @for (color of colors; track color[0]) {
         <label [attr.data-color]="color[0]">
           <input
@@ -57,7 +97,7 @@ const COLORS: readonly (readonly [AccentColor, string])[] = [
       }
     </fieldset>
     <p class="hint">
-      Solo cambia lo que ves tú. Los ingresos, los egresos y los avisos conservan sus colores.
+      {{ t.thisOnlyChangesWhatYou }}
     </p>
     <app-error-message [error]="error()" />
   `,
@@ -124,6 +164,7 @@ const COLORS: readonly (readonly [AccentColor, string])[] = [
   `,
 })
 export class AppearanceCard {
+  protected readonly t = TEXT;
   private readonly account = inject(Account);
   protected readonly appearance = inject(Appearance);
   protected readonly themes = THEMES;

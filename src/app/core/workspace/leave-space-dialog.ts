@@ -8,6 +8,28 @@ import { Control, Field } from '../../shared/ui/field';
 import { SubmitButton } from '../../shared/ui/submit-button';
 import { apiForm } from '../forms/api-form';
 import { Workspaces } from './workspaces';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    leaveSpace: (name: Value) => `Salir de «${name}»`,
+    youllStopSeeingItAnd:
+      'Dejarás de verlo, y para volver tendrán que invitarte otra vez. Lo que registraste se queda en el espacio.',
+    yourPassword: 'Tu contraseña',
+    cancel: 'Cancelar',
+    leave: 'Salir',
+    enterYourPassword: 'Escribe tu contraseña.',
+  },
+  en: {
+    leaveSpace: (name: Value) => `Leave “${name}”`,
+    youllStopSeeingItAnd:
+      'You’ll stop seeing it, and someone will have to invite you again to come back. What you recorded stays in the space.',
+    yourPassword: 'Your password',
+    cancel: 'Cancel',
+    leave: 'Leave',
+    enterYourPassword: 'Enter your password.',
+  },
+});
 
 export function askToLeave(dialog: Dialog, workspace: Workspace): void {
   dialog.open(LeaveSpaceDialog, { ...FORM_DIALOG, data: workspace });
@@ -17,13 +39,12 @@ export function askToLeave(dialog: Dialog, workspace: Workspace): void {
   selector: 'app-leave-space-dialog',
   imports: [Control, DialogFrame, ErrorMessage, Field, FormField, FormRoot, SubmitButton],
   template: `
-    <app-dialog-frame [heading]="'Salir de «' + workspace.name + '»'" [busy]="form.busy()">
+    <app-dialog-frame [heading]="t.leaveSpace(workspace.name)" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
         <p>
-          Dejarás de verlo, y para volver tendrán que invitarte otra vez. Lo que registraste se
-          queda en el espacio.
+          {{ t.youllStopSeeingItAnd }}
         </p>
-        <app-field label="Tu contraseña">
+        <app-field [label]="t.yourPassword">
           <input
             appControl
             type="password"
@@ -39,10 +60,10 @@ export function askToLeave(dialog: Dialog, workspace: Workspace): void {
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <app-submit-button
-            label="Salir"
+            [label]="t.leave"
             [danger]="true"
             [busy]="form.busy()"
             [wait]="form.wait()"
@@ -53,6 +74,7 @@ export function askToLeave(dialog: Dialog, workspace: Workspace): void {
   `,
 })
 export class LeaveSpaceDialog {
+  protected readonly t = TEXT;
   private readonly dialog = inject<DialogRef>(DialogRef);
   private readonly workspaces = inject(Workspaces);
   protected readonly workspace = inject<Workspace>(DIALOG_DATA);
@@ -60,7 +82,7 @@ export class LeaveSpaceDialog {
   protected readonly form = apiForm({
     initial: { password: '' },
     rules: (path) => {
-      required(path.password, { message: 'Escribe tu contraseña.' });
+      required(path.password, { message: TEXT.enterYourPassword });
     },
     fieldOfCode: { CURRENT_PASSWORD_INCORRECT: 'password' },
     send: async ({ password }) => {

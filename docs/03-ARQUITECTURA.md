@@ -5,7 +5,7 @@
 ```
 src/app
 ├── core/       Una sola vez en la app: sesión, HTTP, espacio activo, marco y menú
-├── shared/     Reutilizable y sin estado: ui/, format/ y api/ (cliente generado)
+├── shared/     Reutilizable y sin estado: ui/, format/, i18n/ y api/ (cliente generado)
 └── features/   Una carpeta por sección, con carga diferida
 ```
 
@@ -20,6 +20,7 @@ src/app
 | Peticiones | `api.invoke(operación, parámetros)` con las funciones de `shared/api/functions`. Devuelve un Observable |
 | Errores | Las pantallas solo reciben `ApiError`. Se decide por `code`, nunca por el mensaje. Se muestra con `<app-error-message>`; los de un campo, con `messageFor(campo)` |
 | Dinero | `{{ monto \| money: moneda }}`. La moneda siempre es explícita: la de la cuenta o la base del espacio |
+| Textos | `texts({ es, en })` al principio del archivo (sección 21). Nunca escritos en la plantilla |
 | Fechas | `{{ fecha \| businessDate }}` y `todayIn(zona)`. Nunca `new Date('YYYY-MM-DD')` |
 | Dato que el API omite | «—», nunca 0 |
 | Formularios | `apiForm()` y `<app-field>` (sección 7). Nunca un `<input>` suelto |
@@ -290,7 +291,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 | `Workspaces.restore()` | Carga la copia y abre el espacio nuevo |
 
 - **El navegador no comprueba la copia:** solo reconoce que lo es. Que esté completa y sea válida lo decide el servidor (`BACKUP_INVALID`).
-- **Una tabla nueva en el backend** no cambia nada aquí. Para contarla en el resumen, se añade en `THINGS`.
+- **Una tabla nueva en el backend** no cambia nada aquí. Para contarla en el resumen, se añade en `THINGS` y en sus textos.
 
 ## 20. Apariencia
 
@@ -303,3 +304,15 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 
 - **Un par nuevo de texto y fondo** se añade a `PAIRS` en `e2e/appearance.spec.ts`, que mide el contraste de los 16 juegos.
 - **Una página nueva** en `PAGES` (`e2e/layout.spec.ts`) se revisa sola en claro y en oscuro.
+
+## 21. Idioma
+
+Español e inglés (ADR 0025). Hasta F10E3 no hay selector; el inglés se ve guardando `finanzas.language` = `en` en el navegador.
+
+- **Los textos de un archivo** van arriba, en `const TEXT = texts({ es: {…}, en: {…} })`. En el código, `TEXT.clave`; en la plantilla, `t.clave`, con `protected readonly t = TEXT`. La clave es el texto en inglés abreviado.
+- **Con huecos:** una función que recibe `Value`, como `deleteSpace(name)`. No se juntan trozos.
+- **Una y varias:** la pareja `['cuenta', 'cuentas']`, como en `backup-file.ts` y `dates.ts`.
+- **Comillas:** «» en español, “” en inglés.
+- **Fechas:** siempre con `shared/format/dates.ts`. Dentro de una frase, `formatExpiry(…, { inside: true })`: pasar a minúsculas estropearía «Dec».
+- **`npm run lint`** ejecuta `tools/check-texts.mjs`: textos sueltos, claves sin usar y español en la parte inglesa. Al traducir una carpeta se quita de `PENDING`.
+- **`e2e/language.spec.ts`** abre las páginas en inglés y busca palabras en español. Una página traducida entra en su lista.

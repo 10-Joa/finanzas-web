@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10D hecho (novedades de cada espacio, color de la app y modo oscuro).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10E1 hecho (base del idioma, entrar, menú, Ajustes y espacios en inglés; sin selector todavía).
 
 ## 1. Qué es y en qué punto está
 
@@ -30,7 +30,10 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10B | Iconos en el menú y botón para ocultarlo | **Hecho** |
 | F10C | Copia de seguridad, y cuotas dentro del pago de la tarjeta | **Hecho** (necesita el paso 28 del backend) |
 | F10D | Novedades de cada espacio, color de la app y modo oscuro | **Hecho** (necesita el paso 29 del backend) |
-| F10E en adelante | Nombre «Espacio», idioma y publicación | **Siguiente** |
+| F10E1 | Inglés: base, fechas, entrar, menú, Ajustes y espacios | **Hecho** (sin selector: aún no se ve) |
+| F10E2 | Inglés: el resto de las páginas | **Siguiente** |
+| F10E3 | Inglés: mensajes y correos del backend, y el selector en Ajustes | Pendiente |
+| F10F en adelante | Publicación | Pendiente |
 
 **Al retomar:**
 
@@ -84,14 +87,16 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 
 1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
 2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). Se confirma al elegir servidor.
-3. **El nombre «Espacio»** no termina de convencer a la persona. Se decide al empezar F10E, antes de traducir. Descartados: «Cuaderno» y «Bóveda»; «Espacio de finanzas» le gusta, pero es largo.
+3. **El nombre «Espacio»:** decidido, se queda por ahora («Space» en inglés). No volver a preguntarlo.
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
 5. **Novedades:** decidido, solo las ve el dueño, las de cada uno de sus espacios (ADR 0019 y 0023).
 6. **El filtro por cuenta de Reportes** solo cambia las cifras y los gráficos (ADR 0015). La persona verá con el uso si vale la pena que filtre también las categorías y el CSV: necesita un cambio aditivo en el contrato.
-7. **Acordado, es lo siguiente:** idioma, español e inglés (F10E). Detalle en `02-PLAN.md`.
+7. **Idioma (F10E), en tres entregas.** Plan aprobado, en `02-PLAN.md`. Para ver el inglés antes del selector: en la consola del navegador, `localStorage.setItem('finanzas.language', 'en')` y recargar.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
+- Un componente puede llamar como quiera a sus textos (`transferHint`): al buscar lo que falta por traducir no vale una lista de atributos conocidos. Lo vio la prueba que recorre las páginas en inglés, no el control.
+- Los textos de `texts()` se rellenan un instante después de dibujar la página, porque ya no están fijos en la plantilla: una prueba que mira nada más abrir puede ver botones vacíos. `expectSound()` espera al título.
 - Tras tocar un control, un estilo calculado aún puede ser el de antes: en las pruebas, `expect.poll()` y no una lectura suelta.
 - Un diálogo con un campo de fecha y los datos ya listos se abre con `openForm()`: si no, a veces deja un error `NG0950` en la consola.
 - Un cuadro pone el cursor en su primer campo al abrirse. Una prueba que escribe antes en otro campo mete el texto en el primero, y solo falla a veces: esperar con `toBeFocused()`.

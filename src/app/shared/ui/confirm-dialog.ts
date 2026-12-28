@@ -2,6 +2,18 @@ import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Component, inject, signal } from '@angular/core';
 import { PLAIN_DIALOG, DialogFrame } from './dialog-frame';
 import { DisplayableError, ErrorMessage } from './error-message';
+import { texts } from '../i18n/language';
+
+const TEXT = texts({
+  es: {
+    cancel: 'Cancelar',
+    oneMoment: 'Un momento…',
+  },
+  en: {
+    cancel: 'Cancel',
+    oneMoment: 'One moment…',
+  },
+});
 
 export interface Confirmation {
   heading: string;
@@ -37,7 +49,7 @@ export function askToConfirm(dialog: Dialog, confirmation: Confirmation): void {
             [attr.aria-disabled]="busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
           <button
             type="button"
@@ -45,7 +57,7 @@ export function askToConfirm(dialog: Dialog, confirmation: Confirmation): void {
             [attr.aria-disabled]="busy() || null"
             (click)="confirm()"
           >
-            {{ busy() ? 'Un momento…' : data.action }}
+            {{ busy() ? t.oneMoment : data.action }}
           </button>
         </div>
       </div>
@@ -53,6 +65,7 @@ export function askToConfirm(dialog: Dialog, confirmation: Confirmation): void {
   `,
 })
 export class ConfirmDialog {
+  protected readonly t = TEXT;
   protected readonly data = inject<Confirmation>(DIALOG_DATA);
   private readonly dialog = inject<DialogRef>(DialogRef);
   protected readonly busy = signal(false);

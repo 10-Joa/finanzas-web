@@ -2,6 +2,36 @@ import { Injectable, computed, inject } from '@angular/core';
 import { ModuleName } from '../../shared/api/models';
 import { IconName } from '../../shared/ui/icon';
 import { ActiveWorkspace } from '../workspace/active-workspace';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    summary: 'Resumen',
+    week: 'Semana',
+    accounts: 'Cuentas',
+    installments: 'Cuotas',
+    recurring: 'Fijos',
+    savingsGoals: 'Metas de ahorro',
+    goals: 'Metas',
+    projects: 'Proyectos',
+    budgets: 'Presupuestos',
+    reports: 'Reportes',
+    settings: 'Ajustes',
+  },
+  en: {
+    summary: 'Summary',
+    week: 'Week',
+    accounts: 'Accounts',
+    installments: 'Installments',
+    recurring: 'Recurring',
+    savingsGoals: 'Savings goals',
+    goals: 'Goals',
+    projects: 'Projects',
+    budgets: 'Budgets',
+    reports: 'Reports',
+    settings: 'Settings',
+  },
+});
 
 export interface NavItem {
   path: string;
@@ -14,22 +44,22 @@ export interface NavItem {
 }
 
 const ITEMS: readonly NavItem[] = [
-  { path: '/summary', label: 'Resumen', icon: 'summary' },
-  { path: '/week', label: 'Semana', icon: 'week' },
-  { path: '/accounts', label: 'Cuentas', icon: 'accounts' },
-  { path: '/installments', label: 'Cuotas', icon: 'installments', module: 'INSTALLMENTS' },
-  { path: '/recurring', label: 'Fijos', icon: 'repeat' },
+  { path: '/summary', label: TEXT.summary, icon: 'summary' },
+  { path: '/week', label: TEXT.week, icon: 'week' },
+  { path: '/accounts', label: TEXT.accounts, icon: 'accounts' },
+  { path: '/installments', label: TEXT.installments, icon: 'installments', module: 'INSTALLMENTS' },
+  { path: '/recurring', label: TEXT.recurring, icon: 'repeat' },
   {
     path: '/goals',
-    label: 'Metas de ahorro',
-    shortLabel: 'Metas',
+    label: TEXT.savingsGoals,
+    shortLabel: TEXT.goals,
     icon: 'goals',
     module: 'SAVINGS',
   },
-  { path: '/projects', label: 'Proyectos', icon: 'projects', module: 'PROJECTS' },
-  { path: '/budgets', label: 'Presupuestos', icon: 'budgets', module: 'REPORTS' },
-  { path: '/reports', label: 'Reportes', icon: 'reports', module: 'REPORTS' },
-  { path: '/settings', label: 'Ajustes', icon: 'settings' },
+  { path: '/projects', label: TEXT.projects, icon: 'projects', module: 'PROJECTS' },
+  { path: '/budgets', label: TEXT.budgets, icon: 'budgets', module: 'REPORTS' },
+  { path: '/reports', label: TEXT.reports, icon: 'reports', module: 'REPORTS' },
+  { path: '/settings', label: TEXT.settings, icon: 'settings' },
 ];
 
 /** Secciones visibles según los módulos del espacio y cómo se reparten en el celular. */

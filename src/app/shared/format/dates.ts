@@ -1,6 +1,28 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { WeekStart } from '../api/models';
-import { APP_LOCALE } from './money';
+import { LANGUAGE, Value, texts } from '../i18n/language';
+
+const TEXT = texts({
+  es: {
+    expired: 'Ya venció',
+    expiresIn: (left: Value) => `Vence en ${left}`,
+    expiresOn: (left: Value, date: Value) => `Vence en ${left}, el ${date}`,
+    seconds: ['segundo', 'segundos'],
+    minutes: ['minuto', 'minutos'],
+    hours: ['hora', 'horas'],
+    days: ['día', 'días'],
+  },
+  en: {
+    expired: 'Expired',
+    expiresIn: (left: Value) => `Expires in ${left}`,
+    expiresOn: (left: Value, date: Value) => `Expires in ${left}, on ${date}`,
+    seconds: ['second', 'seconds'],
+    minutes: ['minute', 'minutes'],
+    hours: ['hour', 'hours'],
+    days: ['day', 'days'],
+  },
+});
+const ENGLISH = LANGUAGE === 'en';
 
 /**
  * Fechas de negocio: `YYYY-MM-DD` o `YYYY-MM`, en el calendario del espacio. No llevan hora ni zona, así que nunca se
@@ -16,13 +38,19 @@ const STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   short: { day: 'numeric', month: 'short', year: 'numeric' },
 };
 
-/** `15 dic` · `Dom 13` · `15 de diciembre de 2026` · `Diciembre 2026` · `15 dic 2026`. */
+/**
+ * `15 dic` · `Dom 13` · `15 de diciembre de 2026` · `Diciembre 2026` · `15 dic 2026`. En inglés, `Dec 15` · `Sun 13` ·
+ * `December 15, 2026` · `December 2026` · `Dec 15, 2026`.
+ */
 export function formatDate(date: string, style: DateStyle = 'day'): string {
   const [year, month, day = 1] = date.split('-').map(Number);
-  const parts = new Intl.DateTimeFormat(APP_LOCALE, { ...STYLES[style], timeZone: 'UTC' })
+  const parts = new Intl.DateTimeFormat(ENGLISH ? 'en-US' : 'es-PE', {
+    ...STYLES[style],
+    timeZone: 'UTC',
+  })
     .formatToParts(new Date(Date.UTC(year, month - 1, day)))
     .map((part) => ({ ...part, value: part.value.replace('.', '') }));
-  if (style === 'full') {
+  if (style === 'full' || (ENGLISH && style !== 'weekday')) {
     return parts.map((part) => part.value).join('');
   }
   // Los separadores cambian según el navegador («dic. de 2026», «dom, 13»): aquí siempre es un espacio
@@ -67,11 +95,16 @@ export function startOfWeek(date: string, startsOn: WeekStart): string {
   return addDays(date, -(startsOn === 'SUNDAY' ? weekday : (weekday + 6) % 7));
 }
 
-/** `7 – 13 dic` · `28 dic – 3 ene`. */
+/** `7 – 13 dic` · `28 dic – 3 ene`. En inglés, `Dec 7 – 13` · `Dec 28 – Jan 3`. */
 export function formatWeek(start: string): string {
   const end = addDays(start, 6);
   const from = formatDate(start);
-  return `${start.slice(0, 7) === end.slice(0, 7) ? from.split(' ')[0] : from} – ${formatDate(end)}`;
+  if (start.slice(0, 7) !== end.slice(0, 7)) {
+    return `${from} – ${formatDate(end)}`;
+  }
+  return ENGLISH
+    ? `${from} – ${Number(end.slice(8))}`
+    : `${Number(start.slice(8))} – ${formatDate(end)}`;
 }
 
 /** Una fecha `YYYY-MM-DD` o un mes `YYYY-MM` que existe. Lo que viene en la dirección lo puede escribir cualquiera. */
@@ -113,26 +146,37 @@ export function formatTime(instant: string): string {
   return `${moment.getHours()}:${String(moment.getMinutes()).padStart(2, '0')}`;
 }
 
-const inUnits = (amount: number, one: string, many: string) =>
-  `Vence en ${amount} ${amount === 1 ? one : many}`;
+const inUnits = (amount: number, [one, many]: [string, string]) =>
+  `${amount} ${amount === 1 ? one : many}`;
 
-/** Lo que falta: `Vence en 6 días, el 30 dic` · `5 horas` · `10 minutos` · `45 segundos` · `Ya venció`. */
-export function formatExpiry(instant: string, now: number): string {
+/**
+ * Lo que falta: `Vence en 6 días, el 30 dic` · `5 horas` · `10 minutos` · `45 segundos` · `Ya venció`. Con `inside`, para
+ * seguir una frase: empieza en minúscula.
+ */
+export function formatExpiry(instant: string, now: number, { inside = false } = {}): string {
+  const text = expiry(instant, now);
+  return inside ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
+
+function expiry(instant: string, now: number): string {
   const left = new Date(instant).getTime() - now;
   if (left <= 0) {
-    return 'Ya venció';
+    return TEXT.expired;
   }
   if (left < 60_000) {
-    return inUnits(Math.ceil(left / 1000), 'segundo', 'segundos');
+    return TEXT.expiresIn(inUnits(Math.ceil(left / 1000), TEXT.seconds));
   }
   // Hacia abajo: es mejor que sobre tiempo a que falte
   if (left < 3_600_000) {
-    return inUnits(Math.floor(left / 60_000), 'minuto', 'minutos');
+    return TEXT.expiresIn(inUnits(Math.floor(left / 60_000), TEXT.minutes));
   }
   const hours = Math.floor(left / 3_600_000);
   return hours < 24
-    ? inUnits(hours, 'hora', 'horas')
-    : `${inUnits(Math.floor(hours / 24), 'día', 'días')}, el ${formatInstant(instant, { time: false })}`;
+    ? TEXT.expiresIn(inUnits(hours, TEXT.hours))
+    : TEXT.expiresOn(
+        inUnits(Math.floor(hours / 24), TEXT.days),
+        formatInstant(instant, { time: false }),
+      );
 }
 
 /** `{{ transaction.date | businessDate: 'weekday' }}` */

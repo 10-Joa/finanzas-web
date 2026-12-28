@@ -9,12 +9,28 @@ import { apiForm } from '../forms/api-form';
 import { MODULES, ModuleChoice } from './module-choice';
 import { SpaceFields, spaceData, spaceRules } from './space-fields';
 import { Workspaces } from './workspaces';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    createANewSpace: 'Crear nuevo espacio',
+    cancel: 'Cancelar',
+    createSpace: 'Crear espacio',
+    youreNowIn: (name: Value) => `Ya estás en «${name}».`,
+  },
+  en: {
+    createANewSpace: 'Create a new space',
+    cancel: 'Cancel',
+    createSpace: 'Create space',
+    youreNowIn: (name: Value) => `You’re now in “${name}”.`,
+  },
+});
 
 @Component({
   selector: 'app-create-space-dialog',
   imports: [DialogFrame, ErrorMessage, FormRoot, ModuleChoice, SpaceFields, SubmitButton],
   template: `
-    <app-dialog-frame heading="Crear nuevo espacio" [busy]="form.busy()">
+    <app-dialog-frame [heading]="t.createANewSpace" [busy]="form.busy()">
       <form class="form" [formRoot]="form.fields">
         <app-space-fields [fields]="form.fields" [initial]="initial" [brandNew]="true" />
         <app-module-choice [(selected)]="modules" [disabled]="form.busy()" />
@@ -26,15 +42,16 @@ import { Workspaces } from './workspaces';
             [attr.aria-disabled]="form.busy() || null"
             (click)="cancel()"
           >
-            Cancelar
+            {{ t.cancel }}
           </button>
-          <app-submit-button label="Crear espacio" [busy]="form.busy()" [wait]="form.wait()" />
+          <app-submit-button [label]="t.createSpace" [busy]="form.busy()" [wait]="form.wait()" />
         </div>
       </form>
     </app-dialog-frame>
   `,
 })
 export class CreateSpaceDialog {
+  protected readonly t = TEXT;
   private readonly workspaces = inject(Workspaces);
   private readonly dialog = inject<DialogRef>(DialogRef);
   private readonly toaster = inject(Toaster);
@@ -46,7 +63,7 @@ export class CreateSpaceDialog {
     send: async (space) => {
       const name = space.name.trim();
       await this.workspaces.create({ ...space, name, enabledModules: [...this.modules()] });
-      this.toaster.show(`Ya estás en «${name}».`);
+      this.toaster.show(TEXT.youreNowIn(name));
       this.dialog.close();
     },
   });
