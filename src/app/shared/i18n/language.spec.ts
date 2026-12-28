@@ -1,6 +1,7 @@
-/** El idioma se lee al cargar: cada caso carga los módulos de nuevo, como al abrir la página. */
+/** El idioma lo deja `theme.js` y se lee al cargar: cada caso carga los módulos de nuevo, como al abrir la página. */
 async function open(stored: string | null) {
-  if (stored) localStorage.setItem('finanzas.language', stored);
+  if (stored) document.documentElement.dataset['language'] = stored;
+  else delete document.documentElement.dataset['language'];
   vi.resetModules();
   const [language, dates, money, regional, devices] = await Promise.all([
     import('./language'),
@@ -14,14 +15,17 @@ async function open(stored: string | null) {
 const plain = (text: string) => text.replace(/\u00a0/g, ' ');
 
 describe('Idioma', () => {
-  afterAll(() => vi.resetModules());
+  afterAll(() => {
+    delete document.documentElement.dataset['language'];
+    vi.resetModules();
+  });
 
   it.each([
     [null, 'es'],
     ['es', 'es'],
     ['en', 'en'],
     ['fr', 'es'],
-  ])('con «%s» guardado se abre en %s', async (stored, language) => {
+  ])('con «%s» puesto se abre en %s', async (stored, language) => {
     const app = await open(stored);
     expect(app.LANGUAGE).toBe(language);
     expect(app.texts({ es: { word: 'es' }, en: { word: 'en' } }).word).toBe(language);

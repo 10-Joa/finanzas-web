@@ -88,6 +88,29 @@ test('reportes: cifras, una cuenta, tarjetas, lo que viene en dólares y el CSV'
   expect(csv).toContain('Año nuevo');
   expect(csv.trim().split('\n')).toHaveLength(5);
 
+  // Con la app en inglés sale en inglés, y se puede volver a cargar: reconoce los cuatro movimientos
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
+  await page.goto('/reports');
+  const [english] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export CSV' }).click(),
+  ]);
+  expect(english.suggestedFilename()).toMatch(/^transactions-/);
+  const text = readFileSync(await english.path(), 'utf8');
+  expect(text).toMatch(/^\ufeffdate,type,status,account,/);
+  expect(text).toContain(',Expense,Posted,');
+  expect(text).not.toMatch(/Egreso|Registrado/);
+  await page.goto('/settings/import');
+  await page.locator('input[type=file]').setInputFiles({
+    ...{ name: 'transactions.csv', mimeType: 'text/csv', buffer: Buffer.from(text) },
+  });
+  await expect(page.getByText('You already have all of these transactions.')).toBeVisible();
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Español' }).click();
+  await expect(page.getByRole('heading', { name: 'Apariencia' })).toBeVisible();
+
   // Un fijo en dólares sin tipo de cambio: se escribe en Reportes y entonces suma
   await page.goto('/recurring');
   await page.getByRole('button', { name: '+ Nuevo fijo' }).click();

@@ -127,7 +127,9 @@ test('el ejemplo que se descarga en inglés lo entiende el servidor', async ({ p
   await page.goto('/accounts');
   await account(page, 'Banco', 'SAVINGS');
 
-  await page.evaluate(() => localStorage.setItem('finanzas.language', 'en'));
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
   await page.goto('/settings/import');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download an example' }).click();

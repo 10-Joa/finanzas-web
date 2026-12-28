@@ -1,7 +1,12 @@
 import { Page, expect } from '@playwright/test';
-import { expectSound } from './support';
+import { Answer, PERSON, TOKENS, expectSound, ok } from './support';
 
-// El selector llega en F10E3: hasta entonces el inglés solo se ve guardando la clave a mano
+/** La cuenta usa el inglés. */
+export const IN_ENGLISH: Record<string, Answer> = {
+  'POST /auth/refresh': ok({ ...TOKENS, user: { ...PERSON, locale: 'en-US' } }),
+};
+
+/** Como quien ya la usó en inglés en este navegador. La cuenta simulada también tiene que decirlo: `IN_ENGLISH`. */
 export const inEnglish = (page: Page) =>
   page.addInitScript(() => {
     localStorage.setItem('finanzas.language', 'en');
@@ -17,7 +22,7 @@ async function spanishIn(page: Page): Promise<string[]> {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const parent = walker.currentNode.parentElement;
-      if (!parent?.closest('script, style, noscript, option'))
+      if (!parent?.closest('script, style, noscript, option, [lang="es"]'))
         found.push(walker.currentNode.textContent ?? '');
     }
     for (const element of document.querySelectorAll(
@@ -29,13 +34,7 @@ async function spanishIn(page: Page): Promise<string[]> {
     }
     const spanish =
       /[áéíóúñ¿¡«»]|\b(el|la|los|las|un|una|de|del|en|con|sin|para|por|que|tu|tus|su|y|se|es|al|no hay|mes|meses|semanas?|día|hoy|ayer|falta|espacio|cuentas?|correo|cerrar|guardar|volver|crear|entrar|ajustes|pag[oa]|pagad[oa]|recibid[oa]|gastos?|ingresos?|cuotas?|metas?|movimientos?|aportes?|retiros?|trabajos?|fijos?|undefined|null|NaN)\b/i;
-    return [
-      ...new Set(
-        found
-          .map((text) => text.replace('“Intereses y comisiones”', '').trim())
-          .filter((text) => spanish.test(text)),
-      ),
-    ];
+    return [...new Set(found.map((text) => text.trim()).filter((text) => spanish.test(text)))];
   });
 }
 

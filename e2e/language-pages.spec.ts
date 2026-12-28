@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { expectEnglish, inEnglish } from './english';
+import { IN_ENGLISH, expectEnglish, inEnglish } from './english';
 import { Answer, WORKSPACE, ok, signedIn } from './support';
 
 // Las pantallas de cada día, en inglés y con datos. Los nombres van sin palabras en español: lo que aparezca es un texto
-// sin traducir. Las categorías «Proyectos» y «Pago de tarjetas» las pone el servidor en español, así que aquí no están.
+// sin traducir.
 const ACCOUNT = { type: 'SAVINGS', currency: 'PEN', openingBalance: 0, archived: false };
 const MOVE = {
   ...{ id: 't-1', type: 'EXPENSE', amount: 35.5, currency: 'PEN', accountId: 'bank' },
@@ -78,6 +78,7 @@ const DAYS = Array.from({ length: 35 }, (_, i) => {
   return { date, transactions: [...MOVES, WATER].filter((move) => move.date === date) };
 });
 const DATA: Record<string, Answer> = {
+  ...IN_ENGLISH,
   'GET /workspaces': ok([{ ...WORKSPACE, name: 'Alfa' }]),
   'GET /workspaces/w-1/members': ok([
     { userId: 'p-1', name: 'Ana', email: 'ana@mail.com', role: 'OWNER' },
@@ -288,7 +289,7 @@ for (const [path, views] of [
 /** Un espacio recién creado: las páginas explican para qué sirven. */
 for (const path of PAGES.map(([one]) => one)) {
   test(`en inglés, sin datos: ${path}`, async ({ page }) => {
-    await signedIn(page, { 'GET /workspaces': DATA['GET /workspaces'] });
+    await signedIn(page, { ...IN_ENGLISH, 'GET /workspaces': DATA['GET /workspaces'] });
     await page.goto(path);
     await expectEnglish(page);
   });

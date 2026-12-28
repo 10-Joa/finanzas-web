@@ -36,6 +36,8 @@ test('una compra en cuotas: crear, pagar con la tarjeta, marcar a mano, deshacer
   // Crear el plan: el servidor calcula lo mismo que se enseñó. La respuesta se pierde y reintentar no lo duplica
   await page.goto('/installments');
   await page.getByRole('button', { name: '+ Nueva compra en cuotas' }).click();
+  // El cuadro pone aquí el cursor al abrirse: sin esperarlo, lo que se escribe después puede caer en este campo
+  await expect(page.getByLabel('Qué compraste')).toBeFocused();
   await page.getByLabel('Qué compraste').fill('Celular');
   await page.getByLabel(/Monto total/).fill('3400');
   await page.getByLabel('N.º de cuotas').fill('6');

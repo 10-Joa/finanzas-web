@@ -1,6 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 import { expectEnglish, inEnglish } from './english';
-import { PERSON, SESSION, TOKENS, WORKSPACE, api, ok, signedIn } from './support';
+import {
+  PERSON,
+  SESSION,
+  TOKENS,
+  WORKSPACE,
+  api,
+  expectSound,
+  ok,
+  problem,
+  signedIn,
+} from './support';
 
 // Los nombres de prueba van sin palabras en español: así, lo que aparezca es un texto sin traducir
 const HOME = { ...WORKSPACE, id: 'w-2', name: 'Beta' };
@@ -8,7 +18,7 @@ const WORK = { ...WORKSPACE, id: 'w-3', name: 'Gamma', role: 'EDITOR' };
 const SPACE = { ...WORKSPACE, name: 'Alfa' };
 const GOING = { deletionAt: '2027-01-09T17:00:00Z' };
 const LATER = new Date(Date.now() + 3.5 * 86_400_000).toISOString();
-const ANA = { ...PERSON, email: 'ana@mail.com' };
+const ANA = { ...PERSON, email: 'ana@mail.com', locale: 'en-US' };
 const ME = { userId: PERSON.id, name: 'Ana', email: ANA.email, role: 'OWNER' };
 const LUIS = { userId: 'p-2', name: 'Luis', email: 'luis@mail.com', role: 'EDITOR' };
 const INVITATION = {
@@ -126,14 +136,101 @@ test('en inglés, invitar y quitar a alguien', async ({ page }) => {
   await expectEnglish(page);
 });
 
-test('sin elegir idioma la app sigue en español, aunque el navegador esté en inglés', async ({
+const card = (page: Page, name: string) => page.getByRole('region', { name });
+const language = (page: Page) => page.locator('html').getAttribute('lang');
+
+test('la primera vez se abre en el idioma del navegador; si no es ninguno de los dos, en español', async ({
   browser,
 }) => {
+  for (const [locale, says] of [
+    ['en-GB', 'Sign in to your space'],
+    ['es-MX', 'Entra a tu espacio'],
+    ['pt-BR', 'Entra a tu espacio'],
+  ]) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await api(page);
+    await page.goto('/login');
+    await expect(page.getByText(says)).toBeVisible();
+    await context.close();
+  }
+});
+
+test('al entrar manda el idioma de la cuenta, y se queda al salir', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'en-US' });
   const page = await context.newPage();
-  await api(page);
-  await page.goto('/login');
+  await api(page, {
+    'POST /auth/login': ok(TOKENS),
+    'POST /auth/logout': ok({}),
+  });
+  await page.goto('/login?returnUrl=%2Fweek');
+  await page.getByLabel('Email').fill(PERSON.email);
+  await page.getByLabel('Password').fill('MiClave2026');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL('/week');
+  await expect(page.getByRole('heading', { name: /^Semana/ })).toBeVisible();
+  // En el celular está en «Más»
+  if ((page.viewportSize()?.width ?? 0) < 768) await page.goto('/more');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page.getByText('Entra a tu espacio')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await context.close();
+});
+
+test('se cambia en Ajustes, se guarda en la cuenta y vuelve a la misma página', async ({
+  page,
+}) => {
+  let locale = 'es-PE';
+  const asked: string[] = [];
+  await signedIn(page, {
+    ...DATA,
+    'POST /auth/refresh': (route) => ok({ ...TOKENS, user: { ...ANA, locale } })(route),
+    'PUT /me/language': (route) => {
+      const body = route.request().postDataJSON() as { language: string };
+      asked.push(`${route.request().headers()['accept-language']} ${body.language}`);
+      locale = body.language === 'en' ? 'en-US' : 'es-PE';
+      return ok({ ...ANA, locale })(route);
+    },
+  });
+  await page.goto('/settings');
+  await expect(card(page, 'Apariencia').getByRole('radio', { name: 'Español' })).toBeChecked();
+  await expectSound(page);
+  await card(page, 'Apariencia').getByRole('radio', { name: 'English' }).click();
+  await expect(card(page, 'Appearance').getByRole('radio', { name: 'English' })).toBeChecked();
+  await expect(page).toHaveURL('/settings');
+  await expectEnglish(page);
+
+  await card(page, 'Appearance').getByRole('radio', { name: 'Español' }).click();
+  await expect(card(page, 'Apariencia').getByRole('radio', { name: 'Español' })).toBeChecked();
+  expect(asked).toEqual(['es en', 'en es']);
+});
+
+test('si no se pudo guardar, lo dice y sigue en el que estaba', async ({ page }) => {
+  await signedIn(page, {
+    ...DATA,
+    'POST /auth/refresh': ok(TOKENS),
+    'PUT /me/language': problem(500, 'X'),
+  });
+  await page.goto('/settings');
+  await card(page, 'Apariencia').getByRole('radio', { name: 'English' }).click();
+  await expect(card(page, 'Apariencia').getByRole('alert')).toContainText('Algo falló');
+  await expect(card(page, 'Apariencia').getByRole('radio', { name: 'Español' })).toBeChecked();
+  expect(await language(page)).toBe('es');
+});
+
+test('el enlace del correo sirve aunque la app tenga que cambiar de idioma al abrirse', async ({
+  page,
+}) => {
+  const sent: unknown[] = [];
+  await signedIn(page, {
+    ...DATA,
+    'POST /auth/refresh': ok({ ...TOKENS, user: { ...ANA, emailVerified: false } }),
+    'POST /auth/verify-email': (route) => {
+      sent.push(route.request().postDataJSON());
+      return ok()(route);
+    },
+  });
+  await page.goto('/verify-email#token=secreto');
+  await expect(page.getByRole('heading', { name: /confirmed/i })).toBeVisible();
+  expect(await language(page)).toBe('en');
+  expect(sent).toEqual([{ token: 'secreto' }]);
 });
