@@ -81,6 +81,7 @@ describe('Cliente del API', () => {
       const [first, second] = backend.match(`${API}/accounts`);
       expect(bearer(first)).toBe('Bearer acceso-1');
       expect(first.request.headers.get('X-Workspace-Id')).toBe('espacio-1');
+      expect(first.request.headers.get('Accept-Language')).toBe('es');
       expect(first.request.headers.get('X-Request-Id')).toMatch(UUID);
       expect(second.request.headers.get('X-Request-Id')).not.toBe(
         first.request.headers.get('X-Request-Id'),

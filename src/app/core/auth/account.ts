@@ -19,6 +19,7 @@ import {
   RegisterRequest,
 } from '../../shared/api/models';
 import { ApiError, networkError } from '../http/api-error';
+import { AppLanguage } from './app-language';
 import { NO_RENEWAL } from './auth.interceptor';
 import { Session } from './session';
 import { SessionLock } from './session-lock';
@@ -33,6 +34,7 @@ export class Account {
   private readonly session = inject(Session);
   private readonly refresher = inject(TokenRefresher);
   private readonly lock = inject(SessionLock);
+  private readonly language = inject(AppLanguage);
 
   private readonly leaving = signal(false);
 
@@ -42,9 +44,10 @@ export class Account {
   async login(credentials: LoginRequest): Promise<void> {
     const tokens = await firstValueFrom(this.api.invoke(login, { body: credentials }));
     this.session.open(tokens);
+    await this.language.follow();
   }
 
-  /** La cuenta nace sin espacio: cada quien crea el suyo, o entra al de quien lo invitó. */
+  /** La cuenta guarda el idioma en que está la app (`Accept-Language`). Nace sin espacio: cada quien crea el suyo, o entra al de quien lo invitó. */
   async register(person: Pick<RegisterRequest, 'name' | 'email' | 'password'>): Promise<void> {
     const body = { ...person, createWorkspace: false };
     const tokens = await firstValueFrom(this.api.invoke(register, { body }));

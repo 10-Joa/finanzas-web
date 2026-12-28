@@ -23,7 +23,7 @@
 | F10D | Novedades de cada espacio, color de la app y modo oscuro | **Hecho** |
 | F10E1 | Idioma: base, fechas, entrar, menú, Ajustes y espacios | **Hecho** (`03-ARQUITECTURA.md`, sección 21, ADR 0025) |
 | F10E2 | Idioma: el resto de las páginas | **Hecho** (`03-ARQUITECTURA.md`, sección 21) |
-| F10E3 | Idioma: el backend y el selector | **Siguiente** |
+| F10E3 | Idioma: el backend y el selector | **Hecho** (`03-ARQUITECTURA.md`, sección 21; paso 30 del backend) |
 | F10F en adelante | Pulido y publicación, por partes | Pendiente |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
@@ -103,8 +103,8 @@ Un punto en los espacios propios que tienen cambios de otra persona sin ver (ADR
 Pedido por la persona. Lo que escribe la persona no se traduce, ni las categorías «Proyectos» e «Intereses y comisiones», que se buscan por su nombre. El nombre «Espacio» se queda.
 
 - **F10E1 (hecho):** la base (`shared/i18n`), las fechas, entrar, el menú, Ajustes, los espacios, las invitaciones y la copia de seguridad. En español no cambia nada.
-- **F10E2 (hecho):** Resumen, Semana, cuentas, movimientos, cuotas, fijos, metas, proyectos, reportes, presupuestos, categorías, importación e historial. El CSV que se exporta sale siempre en español y se puede volver a cargar con la app en cualquier idioma. El ejemplo para importar sí va en el idioma de la app: el servidor entiende los dos.
-- **F10E3:** que la importación acepte también en inglés el nombre de dos cuentas que se llaman igual (`Interbank (Savings account PEN)`; hoy solo `Interbank (Cuenta de ahorro PEN)`), mensajes de error y correos del backend, y guardar el idioma en la cuenta (`users.locale` ya existe: sin columna nueva; una operación más en el contrato). La primera vez, el idioma del navegador. El selector, en Ajustes → Apariencia.
+- **F10E2 (hecho):** Resumen, Semana, cuentas, movimientos, cuotas, fijos, metas, proyectos, reportes, presupuestos, categorías, importación e historial. El ejemplo para importar va en el idioma de la app: el servidor entiende los dos.
+- **F10E3 (hecho):** mensajes de error y correos del backend en inglés, el idioma en la cuenta (`users.locale`, `PUT /me/language`), el selector en Ajustes → Apariencia y, la primera vez, el idioma del navegador. La importación entiende también en inglés el nombre de dos cuentas que se llaman igual (`Interbank (Savings account PEN)`). El CSV exportado sale en el idioma de la app y se puede volver a cargar en cualquiera de los dos.
 
 ### F10F en adelante · Pulido y publicación
 

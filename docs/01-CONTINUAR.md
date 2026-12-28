@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10E2 hecho (toda la web en inglés; sin selector todavía).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10E3 hecho (español e inglés completos, con selector).
 
 ## 1. Qué es y en qué punto está
 
@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 29). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 30). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -30,10 +30,10 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10B | Iconos en el menú y botón para ocultarlo | **Hecho** |
 | F10C | Copia de seguridad, y cuotas dentro del pago de la tarjeta | **Hecho** (necesita el paso 28 del backend) |
 | F10D | Novedades de cada espacio, color de la app y modo oscuro | **Hecho** (necesita el paso 29 del backend) |
-| F10E1 | Inglés: base, fechas, entrar, menú, Ajustes y espacios | **Hecho** (sin selector: aún no se ve) |
-| F10E2 | Inglés: el resto de las páginas | **Hecho** (sin selector: aún no se ve) |
-| F10E3 | Inglés: mensajes y correos del backend, y el selector en Ajustes | **Siguiente** |
-| F10F en adelante | Publicación | Pendiente |
+| F10E1 | Inglés: base, fechas, entrar, menú, Ajustes y espacios | **Hecho** |
+| F10E2 | Inglés: el resto de las páginas | **Hecho** |
+| F10E3 | Inglés: mensajes y correos del backend, y el selector en Ajustes | **Hecho** (necesita el paso 30 del backend) |
+| F10F en adelante | Publicación | **Siguiente** |
 
 **Al retomar:**
 
@@ -91,7 +91,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
 5. **Novedades:** decidido, solo las ve el dueño, las de cada uno de sus espacios (ADR 0019 y 0023).
 6. **El filtro por cuenta de Reportes** solo cambia las cifras y los gráficos (ADR 0015). La persona verá con el uso si vale la pena que filtre también las categorías y el CSV: necesita un cambio aditivo en el contrato.
-7. **Idioma (F10E), en tres entregas.** Plan aprobado, en `02-PLAN.md`. Para ver el inglés antes del selector: en la consola del navegador, `localStorage.setItem('finanzas.language', 'en')` y recargar.
+7. **Idioma:** completo. El inglés no lo ha leído una persona nativa. En Entrar no hay selector: se usa el idioma del navegador.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
@@ -99,7 +99,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 - Los textos de `texts()` se rellenan un instante después de dibujar la página, porque ya no están fijos en la plantilla: una prueba que mira nada más abrir puede ver botones vacíos. `expectSound()` espera al título.
 - Tras tocar un control, un estilo calculado aún puede ser el de antes: en las pruebas, `expect.poll()` y no una lectura suelta.
 - Un diálogo con un campo de fecha y los datos ya listos se abre con `openForm()`: si no, a veces deja un error `NG0950` en la consola.
-- Un cuadro pone el cursor en su primer campo al abrirse. Una prueba que escribe antes en otro campo mete el texto en el primero, y solo falla a veces: esperar con `toBeFocused()`.
+- Un cuadro pone el cursor en su primer campo al abrirse. Una prueba que escribe antes en otro campo mete el texto en el primero, y solo falla a veces: esperar con `toBeFocused()`. Pasó también en la integración de las cuotas.
 - Con un cuadro abierto, `getByRole` no encuentra lo que hay detrás: `toHaveCount(0)` pasa antes de tiempo. Esperar primero a que se cierre.
 - Un botón que necesita los datos de la página va apagado hasta que llegan (`[disabled]="!data.hasValue()"`): si no, con la red lenta se toca y no pasa nada.
 - Antes de escribir qué cuenta como gasto, mirar `cardAccountingMode`: con «al pagar», el pago de la tarjeta sí suma.
@@ -114,6 +114,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 - Las guardas de una misma ruta corren **a la vez**: las que miran el espacio (`moduleGuard`, `ownerGuard`…) van en rutas hijas de la que lleva `sessionGuard`, o aún no hay espacio.
 - Dos pestañas se enteran a la vez de que el correo está confirmado y las dos querían aceptar la invitación. Se une la que lo confirmó, y además por turnos.
 - Un error del servidor en un campo bloquea el envío hasta que ese campo cambia. Es lo normal en los formularios con signals.
+- En una prueba en inglés, la cuenta simulada también tiene que usar el inglés (`IN_ENGLISH`): si no, la app vuelve al español al abrir.
 - La zona es la que dice el sistema, sin corregirla (decisión de la persona). En Windows el nombre depende del **país** configurado: con «Panamá», un equipo en Lima dice `America/Panama`. De la zona sale la moneda (`currencyOfZone`). Para comparar horas, `sameClock()`.
 - En las pruebas, un interruptor de `.segmented` se marca con `getByRole('radio')`: el texto queda debajo del control.
 - En las pruebas de navegador, una respuesta simulada llega al instante: tras un fallo simulado usar `click()`, no `check()` ni `uncheck()`, que exigen ver el estado intermedio.

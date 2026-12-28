@@ -6,7 +6,7 @@ import ts from 'typescript';
 
 /** Nombres propios, palabras iguales en los dos idiomas y textos que no ve nadie. */
 const ALLOWED = new Set(
-  'Finanzas|Edge|Opera|Samsung Internet|Firefox|Chrome|Safari|Android|Windows|Linux|Mac|Editor|Idea|Total|No|Bearer …|es|en|meta[name="theme-color"]'.split(
+  'Finanzas|Edge|Opera|Samsung Internet|Firefox|Chrome|Safari|Android|Windows|Linux|Mac|Editor|Idea|Total|No|Bearer …|es|en|Español|English|meta[name="theme-color"]'.split(
     '|',
   ),
 );
@@ -112,7 +112,7 @@ function check(file) {
     }
     for (const property of en.initializer.properties) {
       const text = property.initializer?.getText() ?? '';
-      if (SPANISH.test(text) && !text.includes('Usuario eliminado')) {
+      if (SPANISH.test(text)) {
         report(property.getStart(), text, 'sigue en español');
       }
     }

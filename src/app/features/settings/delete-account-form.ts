@@ -68,7 +68,7 @@ const TEXT = texts({
     thisWillBeDeletedWith: 'This will be deleted with everything in it:',
     youllLeave: 'You’ll leave',
     whatYouRecordedStaysThere:
-      '. Everything you added stays there, under “Usuario eliminado” and a number.',
+      '. Everything you added stays there, under “Deleted user” and a number.',
     allToTheSamePerson: 'Give them all to the same person?',
     enterTheirEmailAndTheyll:
       'Enter their email and we’ll choose them for all your spaces. If they’re not a member, they’ll get a single invitation. You can change any of them above.',

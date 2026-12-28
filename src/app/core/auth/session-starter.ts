@@ -4,6 +4,7 @@ import { Api } from '../../shared/api/api';
 import { listWorkspaces } from '../../shared/api/functions';
 import { ApiError } from '../http/api-error';
 import { ActiveWorkspace } from '../workspace/active-workspace';
+import { AppLanguage } from './app-language';
 import { Session } from './session';
 import { TokenRefresher } from './token-refresher';
 
@@ -17,6 +18,7 @@ export class SessionStarter {
   private readonly session = inject(Session);
   private readonly refresher = inject(TokenRefresher);
   private readonly workspace = inject(ActiveWorkspace);
+  private readonly language = inject(AppLanguage);
   private running: Promise<SessionStart> | null = null;
 
   start(): Promise<SessionStart> {
@@ -34,6 +36,7 @@ export class SessionStarter {
         }
         // La respuesta ya trae a la persona: no hace falta pedir `GET /me`
         await firstValueFrom(this.refresher.refresh());
+        await this.language.follow();
       }
       if (!this.workspace.loaded()) {
         const person = this.session.user()?.id;

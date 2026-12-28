@@ -106,7 +106,7 @@ const TEXT = texts({
     dateAmountAndAccount: 'date, amount and account.',
     optional: 'Optional:',
     typeIncomeExpenseOrTransfer:
-      'type (Income, Expense or Transfer), category, note, status (Posted or Planned), currency, to account, to amount and exchange rate.',
+      'type (Income, Expense or Transfer), category, note, status (Posted or Pending), currency, to account, to amount and exchange rate.',
     withoutTheTypeColumnA:
       'Without a type column, negative amounts are expenses and positive ones are income.',
     everyIncomeOrExpenseNeeds: 'All income and expenses need a category.',

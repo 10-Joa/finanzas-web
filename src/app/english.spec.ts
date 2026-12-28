@@ -1,6 +1,6 @@
-/** El idioma se lee al cargar: cada módulo se carga de nuevo con el inglés guardado. */
+/** El idioma se lee al cargar: cada módulo se carga de nuevo con el inglés puesto. */
 async function inEnglish() {
-  localStorage.setItem('finanzas.language', 'en');
+  document.documentElement.dataset['language'] = 'en';
   vi.resetModules();
   const [history, goal, timeline, project, report, file, csv, dates, language] = await Promise.all([
     import('./core/history/history'),
@@ -19,7 +19,10 @@ async function inEnglish() {
 describe('Las frases que se arman por partes, en inglés', () => {
   let app: Awaited<ReturnType<typeof inEnglish>>;
   beforeAll(async () => (app = await inEnglish()));
-  afterAll(() => vi.resetModules());
+  afterAll(() => {
+    delete document.documentElement.dataset['language'];
+    vi.resetModules();
+  });
 
   it('el historial', () => {
     const names = {

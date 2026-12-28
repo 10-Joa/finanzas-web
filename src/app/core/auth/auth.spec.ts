@@ -9,6 +9,7 @@ import { API_URL } from '../http/api-url';
 import { provideApi } from '../http/provide-api';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { Account } from './account';
+import { AppLanguage } from './app-language';
 import { guestGuard, returnUrl, sessionGuard } from './guards';
 import { RESTART_APP, Session } from './session';
 import { SessionMessage } from './session-channel';
@@ -160,6 +161,37 @@ describe('Acceso', () => {
       (await next('/auth/refresh')).flush(...reject('AUTH_REFRESH_INVALID'));
       expect(await result).toBe('closed');
       expect(localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('si la cuenta usa otro idioma lo recuerda, reinicia y no pide nada más', async () => {
+      localStorage.setItem(KEY, 'guardado');
+      const finished = vi.fn();
+      void start().then(finished);
+      const user = aUser({ locale: 'en-US' });
+      (await next('/auth/refresh')).flush(someTokens({ user }));
+      await settle();
+      expect(localStorage.getItem('finanzas.language')).toBe('en');
+      expect(restart).toHaveBeenCalledTimes(1);
+      expect(finished).not.toHaveBeenCalled(); // Y `afterEach` comprueba que no se pidieron los espacios
+    });
+
+    it('si el navegador no deja guardar el idioma, sigue sin reiniciar', async () => {
+      session.open(someTokens({ user: aUser({ locale: 'en-US' }) }));
+      const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('bloqueado');
+      });
+      await TestBed.inject(AppLanguage).follow();
+      blocked.mockRestore();
+      expect(restart).not.toHaveBeenCalled();
+    });
+
+    it('renovar con la app en uso no la reinicia aunque el idioma haya cambiado en otro equipo', async () => {
+      session.open(someTokens());
+      const renewed = firstValueFrom(TestBed.inject(TokenRefresher).refresh());
+      const user = aUser({ locale: 'en-US' });
+      (await next('/auth/refresh')).flush(someTokens({ accessToken: 'access-2', user }));
+      expect(await renewed).toBe('access-2');
+      expect(restart).not.toHaveBeenCalled();
     });
 
     it('no elige espacio si la sesión se cerró mientras respondía', async () => {
