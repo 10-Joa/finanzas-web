@@ -55,7 +55,8 @@ test('descargar cada espacio propio desde Ajustes', async ({ page }) => {
   await expectSound(page);
   const file = page.waitForEvent('download');
   await submit(page, 'Descargar «Hogar»').click();
-  expect((await file).suggestedFilename()).toContain('Copia de Hogar');
+  // El Safari de las pruebas en Linux (la CI) cambia los espacios por guiones bajos
+  expect((await file).suggestedFilename()).toMatch(/^Copia[ _]de[ _]Hogar/);
 });
 
 test('si no hay otro con ese nombre, se carga y se abre', async ({ page }) => {
