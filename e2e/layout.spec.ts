@@ -124,6 +124,14 @@ test('con el teclado se puede saltar el menú', async ({ page }) => {
 });
 
 for (const path of PAGES) {
+  test(`${path}: se lee bien en oscuro`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expectSound(page);
+  });
+
   test(`${path}: accesible, sin desplazarse de lado y con controles de 44 px`, async ({ page }) => {
     const problems: string[] = [];
     page.on('console', (message) => {

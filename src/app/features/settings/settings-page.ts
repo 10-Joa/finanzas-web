@@ -4,6 +4,7 @@ import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { SpaceSwitcher } from '../../core/workspace/space-switcher';
 import { PageHeader } from '../../shared/ui/page-header';
 import { AccountCard } from './account-card';
+import { AppearanceCard } from './appearance-card';
 import { MembersCard } from './members-card';
 import { ModulesCard } from './modules-card';
 import { SessionsCard } from './sessions-card';
@@ -13,6 +14,7 @@ import { SpaceCard } from './space-card';
   selector: 'app-settings-page',
   imports: [
     AccountCard,
+    AppearanceCard,
     MembersCard,
     ModulesCard,
     PageHeader,
@@ -58,6 +60,7 @@ import { SpaceCard } from './space-card';
         <p class="hint">Descarga un espacio entero en un archivo, o carga uno que guardaste.</p>
         <a class="link" routerLink="/settings/backup">Descargar o cargar una copia</a>
       </section>
+      <app-appearance-card class="card wide" />
       <app-account-card class="card" />
       <app-sessions-card class="card" />
     </div>

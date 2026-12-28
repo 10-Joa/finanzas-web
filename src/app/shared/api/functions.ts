@@ -23,6 +23,8 @@ export type { Me$Params as Me$Params } from './fn/auth/me';
 export { me as me } from './fn/auth/me';
 export type { UpdateMe$Params as UpdateMe$Params } from './fn/auth/update-me';
 export { updateMe as updateMe } from './fn/auth/update-me';
+export type { UpdateAppearance$Params as UpdateAppearance$Params } from './fn/auth/update-appearance';
+export { updateAppearance as updateAppearance } from './fn/auth/update-appearance';
 export type { RequestAccountDeletion$Params as RequestAccountDeletion$Params } from './fn/auth/request-account-deletion';
 export { requestAccountDeletion as requestAccountDeletion } from './fn/auth/request-account-deletion';
 export type { CancelAccountDeletion$Params as CancelAccountDeletion$Params } from './fn/auth/cancel-account-deletion';
