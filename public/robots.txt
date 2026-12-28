@@ -1,0 +1,3 @@
+# Es una app privada: no hay nada que buscar
+User-agent: *
+Disallow: /

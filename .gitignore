@@ -54,3 +54,6 @@ Thumbs.db
 
 # Notas de entrega de cada paso (solo locales)
 PASO-*-LEEME.md
+
+# Informes de las revisiones (solo locales: describen fallos)
+docs/revision-*.md
