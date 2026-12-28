@@ -121,3 +121,17 @@ test('un límite con categoría nueva, corregir un gasto y ponerse un nombre: to
   await expect(main).toContainText('Ana Torres puso el límite de «Gym»');
   await expect(main).not.toContainText('Mi cuenta');
 });
+
+test('el ejemplo que se descarga en inglés lo entiende el servidor', async ({ page }) => {
+  await register(page);
+  await page.goto('/accounts');
+  await account(page, 'Banco', 'SAVINGS');
+
+  await page.evaluate(() => localStorage.setItem('finanzas.language', 'en'));
+  await page.goto('/settings/import');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download an example' }).click();
+  await page.locator('input[type=file]').setInputFiles(await (await download).path());
+  await page.getByRole('button', { name: 'Import 2 transactions' }).click();
+  await expect(page.getByRole('heading', { name: 'Imported 2 transactions' })).toBeVisible();
+});

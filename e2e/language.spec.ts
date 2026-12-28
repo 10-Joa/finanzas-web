@@ -1,11 +1,6 @@
-import { Page, expect, test } from '@playwright/test';
-import { PERSON, SESSION, TOKENS, WORKSPACE, api, expectSound, ok, signedIn } from './support';
-
-// El selector llega en F10E3: hasta entonces el inglés solo se ve guardando la clave a mano
-const inEnglish = (page: Page) =>
-  page.addInitScript(() => {
-    localStorage.setItem('finanzas.language', 'en');
-  });
+import { expect, test } from '@playwright/test';
+import { expectEnglish, inEnglish } from './english';
+import { PERSON, SESSION, TOKENS, WORKSPACE, api, ok, signedIn } from './support';
 
 // Los nombres de prueba van sin palabras en español: así, lo que aparezca es un texto sin traducir
 const HOME = { ...WORKSPACE, id: 'w-2', name: 'Beta' };
@@ -37,40 +32,6 @@ const DATA = {
   'GET /me/sessions': ok([SESSION, { ...SESSION, id: 's-2', current: false, device: undefined }]),
   'POST /invitations/preview': ok(INVITATION),
 };
-
-/**
- * Lo que se ve y lo que lee un lector de pantalla, si aún tiene palabras o signos del español. Las opciones de moneda y
- * zona no cuentan: hay nombres propios como «Costa Rican Colón» o «La Paz».
- */
-async function spanishIn(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const found: string[] = [document.title];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const parent = walker.currentNode.parentElement;
-      if (!parent?.closest('script, style, noscript, option'))
-        found.push(walker.currentNode.textContent ?? '');
-    }
-    for (const element of document.querySelectorAll(
-      '[aria-label], [placeholder], [title], [alt]',
-    )) {
-      for (const name of ['aria-label', 'placeholder', 'title', 'alt']) {
-        found.push(element.getAttribute(name) ?? '');
-      }
-    }
-    const spanish =
-      /[áéíóúñ¿¡«»]|\b(el|la|los|las|un|una|de|del|en|con|sin|para|por|que|tu|tus|su|y|se|es|al|no hay|espacio|cuenta|correo|cerrar|guardar|volver|crear|entrar|hoy|mes|semana|ajustes)\b/i;
-    return [...new Set(found.map((text) => text.trim()).filter((text) => spanish.test(text)))];
-  });
-}
-
-async function expectEnglish(page: Page): Promise<void> {
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading').first()).toBeVisible();
-  await expect(page.getByText('Loading…')).toHaveCount(0);
-  expect(await spanishIn(page)).toEqual([]);
-  await expectSound(page);
-}
 
 for (const [path, heading] of [
   ['/login', 'Finanzas'],
@@ -157,7 +118,7 @@ test('en inglés, invitar y quitar a alguien', async ({ page }) => {
   await page.getByRole('button', { name: '+ Invite' }).click();
   await expect(page.getByRole('dialog', { name: 'Invite to Alfa' })).toBeVisible();
   await page.getByRole('button', { name: 'Send by email' }).click();
-  await expect(page.getByText('Enter the person’s email.')).toBeVisible();
+  await expect(page.getByText('Enter their email.')).toBeVisible();
   await expectEnglish(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Remove Luis' }).click();

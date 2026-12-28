@@ -1,18 +1,12 @@
-// Avisa de los textos sueltos, los que no pasan por `texts({ es, en })`, en las carpetas ya traducidas (ADR 0025).
+// Avisa de los textos sueltos, los que no pasan por `texts({ es, en })` (ADR 0025).
 // Además: las claves que nadie usa y las traducciones que siguen en español. Lo ejecuta `npm run lint`.
 import { parseTemplate } from '@angular/compiler';
 import { globSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-/** Al traducir otra carpeta (F10E2) se quita de aquí. */
-const PENDING = [
-  'src/app/core/{accounts,categories,history,installments,recurring,savings,projects,transactions}/**',
-  'src/app/features/{accounts,budgets,categories,goals,history,imports,installments,projects}/**',
-  'src/app/features/{quick-entry,recurring,reports,summary,week}/**',
-];
 /** Nombres propios, palabras iguales en los dos idiomas y textos que no ve nadie. */
 const ALLOWED = new Set(
-  'Finanzas|Edge|Opera|Samsung Internet|Firefox|Chrome|Safari|Android|Windows|Linux|Mac|Editor|Idea|Bearer …'.split(
+  'Finanzas|Edge|Opera|Samsung Internet|Firefox|Chrome|Safari|Android|Windows|Linux|Mac|Editor|Idea|Total|No|Bearer …|es|en|meta[name="theme-color"]'.split(
     '|',
   ),
 );
@@ -24,11 +18,15 @@ const TECHNICAL =
 const SPANISH = /[áéíóúñÁÉÍÓÚÑ¿¡«»]/;
 
 const hasWords = (text) => /[A-Za-zÁÉÍÓÚÑáéíóúñ]{2,}/.test(text);
+/** Palabras del español que no son identificadores: sueltas o en minúscula no parecen una frase, y se escapaban. */
+const WORDS =
+  /(^|[^\p{L}\w-])(el|la|los|las|un|una|de|del|al|en|con|sin|por|para|que|y|o|más|ya|su|sus|tu|tus|te|se|lo|es|mes|meses|días?|años?|semanas?|pagos?|pagad[oa]s?|recibid[oa]|hech[oa]|gastos?|cuotas?|movimientos?|aportes?|retiros?|metas?|fijos?|límites?|ingresos?|egresos?|faltan?|quedan?|trabajos?|cuentas?|personas?|nuev[oa]s?|algo|programados?|menos|este|esta|cada|tipo|monto|fecha|nota|hoy|pero)(?![\p{L}\w-])/u;
 /** Una frase o un rótulo, y no un identificador, una ruta o una clase. */
 const isPhrase = (text) =>
   /[áéíóúñÁÉÍÓÚÑ¿¡«»…]/.test(text) ||
   /^[A-Z][a-z]+([ .,:].*)?$/.test(text) ||
-  /[a-z]{2,} [a-z]{2,}/.test(text);
+  /[a-z]{2,} [a-z]{2,}/.test(text) ||
+  WORDS.test(text);
 
 const problems = [];
 
@@ -124,7 +122,7 @@ function check(file) {
 }
 
 const files = globSync('src/app/**/*.{ts,html}', {
-  exclude: [...PENDING, 'src/app/shared/api/**', ZONES, 'src/app/**/*.spec.ts'],
+  exclude: ['src/app/shared/api/**', ZONES, 'src/app/**/*.spec.ts'],
 });
 files.forEach(check);
 
