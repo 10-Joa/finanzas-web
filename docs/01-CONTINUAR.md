@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10F0 hecho (correcciones antes de publicar).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10F1 hecho (prueba piloto en Docker).
 
 ## 1. Qué es y en qué punto está
 
@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 31). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 32). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -34,8 +34,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10E2 | Inglés: el resto de las páginas | **Hecho** |
 | F10E3 | Inglés: mensajes y correos del backend, y el selector en Ajustes | **Hecho** (necesita el paso 30 del backend) |
 | F10F0 | Correcciones antes de publicar: seguridad, versiones nuevas, edición simultánea, accesibilidad | **Hecho** (necesita el paso 31 del backend) |
-| F10F1 | Prueba piloto en el equipo: web, API y base en Docker, con sus datos y sus puertos | **Siguiente** |
-| F10F2 | Instalarla en el celular (PWA) | Pendiente |
+| F10F1 | Prueba piloto en el equipo: web, API y base en Docker, con sus datos y sus puertos | **Hecho** (se maneja desde el backend, paso 32) |
+| F10F2 | Instalarla en el celular (PWA) | **Siguiente** |
 | F10F3 | Anotar sin conexión | Pendiente |
 | Publicación | Web en Vercel, API en Render y base en Neon | Pendiente |
 
@@ -84,6 +84,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | `npm test` · `npm run test:watch` | Pruebas unitarias |
 | `npm run e2e` | Navegador, en tres tamaños (compila para producción) |
 | `npm run test:integration` | Contra el backend real, con base temporal: el cliente (Vitest) y la app con varias pestañas (Playwright). Usa los puertos 3000 y 18080. Se lanza desde **Git Bash** (en PowerShell, `bash` puede ser el de WSL). `SKIP_BUILD=1` usa el `.jar` ya compilado |
+| `bash piloto/piloto.sh`, en `../finanzas-backend` | La app entera en Docker, como publicada: http://localhost:8081. Guía en su `piloto/README.md` |
 | `npm run lint` · `npm run format` | Revisar · dar formato |
 | `npm run api:update` | Copiar el contrato del backend y regenerar el cliente |
 

@@ -2,7 +2,7 @@
 
 Ingresos, gastos, cuentas, cuotas, proyectos y metas de ahorro, en el celular y en el escritorio. Angular 22 sobre el API de [finanzas-backend](https://github.com/10-Joa/finanzas-backend).
 
-**Estado:** en construcción. Están todas las pantallas, en español e inglés, y las correcciones previas a publicar (pasos F0 a F10F0). Faltan la prueba piloto, instalarla en el celular, anotar sin conexión y la publicación.
+**Estado:** en construcción. Están todas las pantallas, en español e inglés, las correcciones previas a publicar y la prueba piloto (pasos F0 a F10F1). Faltan instalarla en el celular, anotar sin conexión y la publicación.
 
 ## Empezar
 

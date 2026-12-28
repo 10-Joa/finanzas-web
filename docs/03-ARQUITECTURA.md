@@ -330,6 +330,7 @@ Español e inglés (ADR 0025). Se elige en Ajustes → Apariencia y se guarda en
 
 Decisiones en el ADR 0026.
 
+- **Imagen de Docker:** la usa el piloto. `tools/nginx.mjs` escribe la configuración de nginx a partir de `vercel.json`, y no compila si encuentra una regla que no sabe traducir.
 - **Cabeceras y caché:** solo en `vercel.json`. `npm run e2e` compila y sirve `dist` con ellas (`tools/serve-dist.mjs`). `expectSound()` falla si la política de seguridad bloqueó algo.
 - **Descargar un trozo al usarlo:** siempre con `NewVersion.load(() => import('…'))`. Si ya no existe, recarga o avisa. Las rutas ya lo tienen.
 - **Hoy:** en una página, `inject(Today).date`, que cambia sola a medianoche. En un diálogo vale `todayIn()` al abrirlo.

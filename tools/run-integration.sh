@@ -11,7 +11,7 @@ cleanup() { [ -z "$API_PID" ] || { kill "$API_PID" 2>/dev/null || true; wait "$A
 trap cleanup EXIT
 
 if curl -s -o /dev/null "http://localhost:$API_PORT"; then echo "El puerto $API_PORT está ocupado"; exit 1; fi
-[ -n "${SKIP_BUILD:-}" ] || (cd "$BACKEND_DIR" && ./gradlew bootJar --console=plain -q)
+[ -n "${SKIP_BUILD:-}" ] || (cd "$BACKEND_DIR" && bash gradlew bootJar --console=plain -q)
 docker run -d --name "$NAME" -e POSTGRES_DB=finanzas -e POSTGRES_USER=finanzas -e POSTGRES_PASSWORD=finanzas -p "$PG_PORT:5432" postgres:17 >/dev/null
 for _ in $(seq 60); do docker exec "$NAME" pg_isready -q -h 127.0.0.1 -U finanzas && break; sleep 0.5; done
 
