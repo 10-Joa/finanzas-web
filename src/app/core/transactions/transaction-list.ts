@@ -6,6 +6,22 @@ import { Catalog } from './catalog';
 import { Described, describe } from './describe';
 import { SettleTitle } from './settle-title';
 import { Transactions } from './transactions';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    edit: 'Editar ',
+    transfer: 'Transferencia',
+    byCard: 'Con tarjeta',
+    cardPayment: 'Pago de tarjeta',
+  },
+  en: {
+    edit: 'Edit ',
+    transfer: 'Transfer',
+    byCard: 'Card',
+    cardPayment: 'Card payment',
+  },
+});
 
 /** Movimientos en filas: día, qué fue, en qué cuenta y cuánto. Al tocar uno se edita; si está pendiente, se confirma. */
 @Component({
@@ -22,7 +38,7 @@ import { Transactions } from './transactions';
               <button
                 type="button"
                 class="link title"
-                [attr.aria-label]="'Editar ' + row.title + ', ' + row.day + ', ' + row.amount"
+                [attr.aria-label]="t.edit + row.title + ', ' + row.day + ', ' + row.amount"
                 (click)="transactions.open({ original: row.transaction, card: row.card })"
               >
                 {{ row.title }}
@@ -63,6 +79,7 @@ import { Transactions } from './transactions';
   `,
 })
 export class TransactionList {
+  protected readonly t = TEXT;
   protected readonly active = inject(ActiveWorkspace);
   protected readonly transactions = inject(Transactions);
   readonly items = input.required<readonly Transaction[]>();
@@ -77,8 +94,8 @@ export class TransactionList {
       const space = this.active.workspace();
       const row = describe(item, this.catalog(), space?.baseCurrency, space?.cardAccountingMode);
       // Con nota no se ve qué es: «Retiro de cajero» parece un gasto
-      const transfer = item.type === 'TRANSFER' && item.note ? 'Transferencia' : '';
-      const cards = { purchase: 'Con tarjeta', payment: 'Pago de tarjeta' };
+      const transfer = item.type === 'TRANSFER' && item.note ? TEXT.transfer : '';
+      const cards = { purchase: TEXT.byCard, payment: TEXT.cardPayment };
       return {
         ...row,
         tag: row.card ? cards[row.card] : transfer,

@@ -66,6 +66,12 @@ export function formatDate(date: string, style: DateStyle = 'day'): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** `Diciembre`, sin el año. */
+export const monthName = (date: string): string => formatDate(date, 'month').split(' ')[0];
+
+/** Un mes dentro de una frase: en español va en minúscula; en inglés, con mayúscula siempre. */
+export const inSentence = (month: string): string => (ENGLISH ? month : month.toLowerCase());
+
 /** `2026-12` más o menos unos meses. */
 export function addMonths(period: string, months: number): string {
   const [year, month] = period.split('-').map(Number);
@@ -96,9 +102,14 @@ export function startOfWeek(date: string, startsOn: WeekStart): string {
 }
 
 /** `7 – 13 dic` · `28 dic – 3 ene`. En inglés, `Dec 7 – 13` · `Dec 28 – Jan 3`. */
-export function formatWeek(start: string): string {
-  const end = addDays(start, 6);
+export const formatWeek = (start: string): string => formatDays(start, addDays(start, 6));
+
+/** Unos días seguidos: el mes se escribe una sola vez si es el mismo. */
+export function formatDays(start: string, end: string): string {
   const from = formatDate(start);
+  if (start === end) {
+    return from;
+  }
   if (start.slice(0, 7) !== end.slice(0, 7)) {
     return `${from} – ${formatDate(end)}`;
   }

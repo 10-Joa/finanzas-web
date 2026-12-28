@@ -1,4 +1,10 @@
+import { Value, texts } from '../i18n/language';
 import { formatMoney } from './money';
+
+const TEXT = texts({
+  es: { and: (amount: Value) => `y ${amount}` },
+  en: { and: (amount: Value) => `and ${amount}` },
+});
 
 export interface Amount {
   amount: number;
@@ -16,7 +22,7 @@ export function totals(items: readonly Amount[], base: string): { total: number;
     total: (cents.get(base) ?? 0) / 100,
     others: [...cents]
       .filter(([currency, sum]) => currency !== base && sum !== 0)
-      .map(([currency, sum]) => `y ${formatMoney(sum / 100, currency)}`)
+      .map(([currency, sum]) => TEXT.and(formatMoney(sum / 100, currency)))
       .join(' '),
   };
 }

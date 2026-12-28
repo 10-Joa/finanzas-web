@@ -3,6 +3,32 @@ import { InstallmentPlan } from '../../shared/api/models';
 import { formatDate, monthRange } from '../../shared/format/dates';
 import { MoneyPipe } from '../../shared/format/money';
 import { Due, payable } from './due';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    whichInstallmentsDoesThisPayment: '¿Qué cuotas entran en este pago?',
+    theyllBeMarkedAsPaid: 'Quedarán como pagadas en Cuotas. No se anota otro movimiento.',
+    installmentOf: (description: Value, number: Value, installmentsCount: Value) =>
+      `${description} · cuota ${number} de ${installmentsCount}`,
+    mark: (part: Value, day: Value) => `${part} el ${day}`,
+    wasDue: 'venció',
+    due: 'vence',
+    youAlsoOweOutsideInstallments: (outside: Value) => `Además debes ${outside} fuera de cuotas.`,
+  },
+  en: {
+    whichInstallmentsDoesThisPayment: 'Which installments does this payment cover?',
+    theyllBeMarkedAsPaid:
+      'They’ll be marked as paid in Installments. No extra transaction is added.',
+    installmentOf: (description: Value, number: Value, installmentsCount: Value) =>
+      `${description} · installment ${number} of ${installmentsCount}`,
+    mark: (part: Value, day: Value) => `${part} ${day}`,
+    wasDue: 'was due',
+    due: 'due',
+    youAlsoOweOutsideInstallments: (outside: Value) =>
+      `You also owe ${outside} that isn’t in installments.`,
+  },
+});
 
 /** Qué cuotas entran en el pago de una tarjeta. No son otro pago: quedan marcadas con este. */
 @Component({
@@ -10,21 +36,26 @@ import { Due, payable } from './due';
   imports: [MoneyPipe],
   template: `
     <fieldset>
-      <legend>¿Qué cuotas entran en este pago?</legend>
-      <p class="hint">Quedarán como pagadas en Cuotas. No se anota otro movimiento.</p>
+      <legend>{{ t.whichInstallmentsDoesThisPayment }}</legend>
+      <p class="hint">{{ t.theyllBeMarkedAsPaid }}</p>
       @for (row of rows(); track row.id) {
         <label class="check">
           <input type="checkbox" [checked]="selected().has(row.id)" (change)="toggle(row.id)" />
           <span>
-            {{ row.due.plan.description }} · cuota {{ row.due.installment.number }} de
-            {{ row.due.plan.installmentsCount }}
-            <span class="hint">{{ row.due.overdue ? 'venció' : 'vence' }} el {{ row.day }}</span>
+            {{
+              t.installmentOf(
+                row.due.plan.description,
+                row.due.installment.number,
+                row.due.plan.installmentsCount
+              )
+            }}
+            <span class="hint">{{ t.mark(row.due.overdue ? t.wasDue : t.due, row.day) }}</span>
           </span>
           <strong>{{ row.due.installment.estimatedAmount | money: currency() }}</strong>
         </label>
       }
       @if (outside() > 0) {
-        <p class="hint">Además debes {{ outside() | money: currency() }} fuera de cuotas.</p>
+        <p class="hint">{{ t.youAlsoOweOutsideInstallments(outside() | money: currency()) }}</p>
       }
     </fieldset>
   `,
@@ -58,6 +89,7 @@ import { Due, payable } from './due';
   `,
 })
 export class PaidInstallments {
+  protected readonly t = TEXT;
   readonly plans = input.required<readonly InstallmentPlan[]>();
   readonly date = input.required<string>();
   readonly today = input.required<string>();

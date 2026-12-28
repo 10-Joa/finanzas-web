@@ -7,6 +7,18 @@ import {
 } from '../../shared/api/models';
 import { parseAmount, parseRate } from '../../shared/format/amounts';
 import { formatMoney } from '../../shared/format/money';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    hasItsNotEnoughRecord: (account: Value, available: Value) =>
+      `En «${account}» tienes ${available}: no alcanza. Anota antes un ingreso, o corrige su saldo inicial en Cuentas.`,
+  },
+  en: {
+    hasItsNotEnoughRecord: (account: Value, available: Value) =>
+      `“${account}” only has ${available}. Add income first, or fix its opening balance in Accounts.`,
+  },
+});
 
 /** Lo que se escribe en el formulario. Los nombres son los del contrato: así cada error del servidor vuelve a su campo. */
 export interface Entry {
@@ -156,7 +168,7 @@ export function shortOf(
 }
 
 export function shortMessage(account: string, available: number, currency: string): string {
-  return `En «${account}» tienes ${formatMoney(available, currency)}: no alcanza. Anota antes un ingreso, o corrige su saldo inicial en Cuentas.`;
+  return TEXT.hasItsNotEnoughRecord(account, formatMoney(available, currency));
 }
 
 type Known = Pick<Transaction, 'type' | 'amount' | 'date' | 'accountId'>;

@@ -3,6 +3,22 @@ import { Component, inject, signal } from '@angular/core';
 import { DialogFrame } from '../../shared/ui/dialog-frame';
 import { TransactionEditor } from './transaction-editor';
 import { TransactionStart } from './transactions';
+import { texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    editCardPurchase: 'Editar compra con tarjeta',
+    editCardPayment: 'Editar pago de tarjeta',
+    editTransaction: 'Editar movimiento',
+    newTransaction: 'Nuevo movimiento',
+  },
+  en: {
+    editCardPurchase: 'Edit card purchase',
+    editCardPayment: 'Edit card payment',
+    editTransaction: 'Edit transaction',
+    newTransaction: 'New transaction',
+  },
+});
 
 /** Registrar o editar un movimiento sin salir de la página. */
 @Component({
@@ -25,10 +41,8 @@ export class TransactionDialog {
   protected readonly heading =
     this.start.heading ??
     (this.start.card
-      ? { purchase: 'Editar compra con tarjeta', payment: 'Editar pago de tarjeta' }[
-          this.start.card
-        ]
+      ? { purchase: TEXT.editCardPurchase, payment: TEXT.editCardPayment }[this.start.card]
       : this.start.original
-        ? 'Editar movimiento'
-        : 'Nuevo movimiento');
+        ? TEXT.editTransaction
+        : TEXT.newTransaction);
 }

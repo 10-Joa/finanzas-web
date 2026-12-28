@@ -4,6 +4,16 @@ import { TX_TYPE_LABELS } from '../../shared/format/labels';
 import { formatMoney } from '../../shared/format/money';
 import { CardRole, cardRole, countsOnPayment } from './cards';
 import { Catalog } from './catalog';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    paymentTo: (account: Value) => `Pago de ${account}`,
+  },
+  en: {
+    paymentTo: (account: Value) => `Payment to ${account}`,
+  },
+});
 
 export interface Described {
   transaction: Transaction;
@@ -45,7 +55,7 @@ export function describe(
     title:
       note ??
       category ??
-      (card === 'payment' ? `Pago de ${account(toAccountId)}` : TX_TYPE_LABELS[type]),
+      (card === 'payment' ? TEXT.paymentTo(account(toAccountId)) : TX_TYPE_LABELS[type]),
     day: formatDate(transaction.date, 'day'),
     detail: [where, note && category, project].filter(Boolean).join(' · '),
     // Sin signo, lo que no cambia los totales: entre cuentas propias no se gana ni se pierde

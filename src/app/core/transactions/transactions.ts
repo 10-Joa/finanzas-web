@@ -13,6 +13,36 @@ import { LOADING_DIALOG } from '../../shared/ui/dialog-frame';
 import { Toaster } from '../../shared/ui/toast';
 import { ApiError } from '../http/api-error';
 import { CardRole } from './cards';
+import { Value, texts } from '../../shared/i18n/language';
+
+const TEXT = texts({
+  es: {
+    moveMoney: 'Mover dinero',
+    quoted: (note: Value) => `«${note}»`,
+    cardPayment: 'Pago de tarjeta',
+    deleteThisTransaction: '¿Eliminar este movimiento?',
+    onItWillStopCounting: (what: Value, amount: Value, date: Value) =>
+      `${what}, ${amount}, del ${date}. Dejará de contar en tus saldos.`,
+    deleteIt: 'Eliminar',
+    transactionDeleted: 'Movimiento eliminado.',
+    undo: 'Deshacer',
+    transactionRestored: 'Movimiento recuperado.',
+    itCouldntBeRestored: (message: Value) => `No se pudo recuperar. ${message}`,
+  },
+  en: {
+    moveMoney: 'Move money',
+    quoted: (note: Value) => `“${note}”`,
+    cardPayment: 'Card payment',
+    deleteThisTransaction: 'Delete this transaction?',
+    onItWillStopCounting: (what: Value, amount: Value, date: Value) =>
+      `${what}, ${amount}, on ${date}. It will no longer count toward your balances.`,
+    deleteIt: 'Delete',
+    transactionDeleted: 'Transaction deleted.',
+    undo: 'Undo',
+    transactionRestored: 'Transaction restored.',
+    itCouldntBeRestored: (message: Value) => `We couldn’t restore it. ${message}`,
+  },
+});
 
 /** Con qué se abre el formulario. */
 export interface TransactionStart {
@@ -46,7 +76,7 @@ export class Transactions {
 
   /** Pasar dinero de una cuenta propia a otra: sacar del cajero, ahorrar. `from`: de cuál sale. */
   moveMoney(from?: string): void {
-    void this.open({ heading: 'Mover dinero', type: 'TRANSFER', accountId: from, explains: true });
+    void this.open({ heading: TEXT.moveMoney, type: 'TRANSFER', accountId: from, explains: true });
   }
 
   /** Se registró, cambió o borró algún movimiento. */
@@ -62,11 +92,15 @@ export class Transactions {
   /** Pregunta antes de eliminar. `done`: después de hacerlo. */
   askToRemove(transaction: Transaction, done?: () => void, card?: CardRole): void {
     const { note, amount, currency, date, type } = transaction;
-    const what = note ? `«${note}»` : card === 'payment' ? 'Pago de tarjeta' : TX_TYPE_LABELS[type];
+    const what = note
+      ? TEXT.quoted(note)
+      : card === 'payment'
+        ? TEXT.cardPayment
+        : TX_TYPE_LABELS[type];
     askToConfirm(this.dialog, {
-      heading: '¿Eliminar este movimiento?',
-      message: `${what}, ${formatMoney(amount, currency)}, del ${formatDate(date)}. Dejará de contar en tus saldos.`,
-      action: 'Eliminar',
+      heading: TEXT.deleteThisTransaction,
+      message: TEXT.onItWillStopCounting(what, formatMoney(amount, currency), formatDate(date)),
+      action: TEXT.deleteIt,
       run: async () => {
         await this.remove(transaction);
         done?.();
@@ -76,8 +110,8 @@ export class Transactions {
 
   private async remove({ id }: Transaction): Promise<void> {
     await firstValueFrom(this.api.invoke(deleteTransaction, { transactionId: id }));
-    this.toaster.show('Movimiento eliminado.', {
-      label: 'Deshacer',
+    this.toaster.show(TEXT.transactionDeleted, {
+      label: TEXT.undo,
       run: () => void this.restore(id),
     });
     this.notify();
@@ -86,11 +120,11 @@ export class Transactions {
   private async restore(transactionId: string): Promise<void> {
     try {
       await firstValueFrom(this.api.invoke(restoreTransaction, { transactionId }));
-      this.toaster.show('Movimiento recuperado.');
+      this.toaster.show(TEXT.transactionRestored);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       // El formulario ya se cerró: el aviso es el único sitio donde decirlo
-      this.toaster.show(`No se pudo recuperar. ${error.message}`);
+      this.toaster.show(TEXT.itCouldntBeRestored(error.message));
     }
     this.notify();
   }
