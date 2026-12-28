@@ -23,7 +23,7 @@ Abre http://localhost:4200. El API se espera en `http://localhost:8080` (ver el 
 | `npm test` | Pruebas unitarias |
 | `npm run e2e` | Pruebas en el navegador (la primera vez: `npx playwright install chromium`) |
 | `npm run test:integration` | Contra el backend real, con una base temporal (Docker y JDK 25; en Windows, desde Git Bash) |
-| `npm run lint` | ESLint y formato |
+| `npm run lint` | ESLint, textos sin traducir y formato |
 | `npm run build` | Compilar para producción |
 | `npm run api:update` | Traer el contrato del backend y regenerar el cliente |
 

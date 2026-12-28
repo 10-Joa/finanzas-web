@@ -21,7 +21,10 @@
 | F10B | Iconos en el menú y botón para ocultarlo | **Hecho** (ADR 0020) |
 | F10C | Copia de seguridad de cada espacio | **Hecho** (ADR 0021 y 0022; backend, paso 28) |
 | F10D | Novedades de cada espacio, color de la app y modo oscuro | **Hecho** |
-| F10E en adelante | Pulido y publicación, por partes | **Siguiente** |
+| F10E1 | Idioma: base, fechas, entrar, menú, Ajustes y espacios | **Hecho** (`03-ARQUITECTURA.md`, sección 21, ADR 0025) |
+| F10E2 | Idioma: el resto de las páginas | **Siguiente** |
+| F10E3 | Idioma: el backend y el selector | Pendiente |
+| F10F en adelante | Pulido y publicación, por partes | Pendiente |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
 
@@ -95,11 +98,16 @@ Incluye un arreglo de las cuotas (ADR 0022): ya no se pagan en Cuotas. Se elige 
 
 Un punto en los espacios propios que tienen cambios de otra persona sin ver (ADR 0023). En Ajustes, «Apariencia»: ocho colores, que se guardan en la cuenta, y claro, oscuro o como el equipo, que se guarda en cada equipo (ADR 0024). Sin diseño previo.
 
-### F10E en adelante · Pulido y publicación
+### F10E · Idioma: español e inglés
 
-- Revisar el nombre «Espacio» con la persona (`01-CONTINUAR.md`, sección 5).
-- **Pedido por la persona y ya acordado:**
-  - **F10E · Idioma.** Primero español e inglés, preparado para sumar otros. Al entrar, el del navegador; se cambia en Ajustes. Incluye los textos de la web, las fechas y los montos, y los mensajes y correos del backend. Lo que escribe la persona no se traduce. Antes hay que decidir el nombre «Espacio», para no traducirlo dos veces.
+Pedido por la persona. Lo que escribe la persona no se traduce, ni las categorías «Proyectos» e «Intereses y comisiones», que se buscan por su nombre. El nombre «Espacio» se queda.
+
+- **F10E1 (hecho):** la base (`shared/i18n`), las fechas, entrar, el menú, Ajustes, los espacios, las invitaciones y la copia de seguridad. En español no cambia nada.
+- **F10E2:** Resumen, Semana, cuentas, movimientos, cuotas, fijos, metas, proyectos, reportes, presupuestos, categorías, importación e historial. Se vacía la lista `PENDING` de `tools/check-texts.mjs`. Ojo con `accountLabels`: el CSV y la importación usan la misma forma (`Interbank (Cuenta de ahorro PEN)`), así que un archivo descargado en un idioma debe poder cargarse en el otro.
+- **F10E3:** mensajes de error y correos del backend, y guardar el idioma en la cuenta (`users.locale` ya existe: sin columna nueva; una operación más en el contrato). La primera vez, el idioma del navegador. El selector, en Ajustes → Apariencia.
+
+### F10F en adelante · Pulido y publicación
+
 - PWA instalable, cola sin conexión, revisión de accesibilidad con lector de pantalla, rendimiento, cabeceras de seguridad (CSP) y despliegue.
 
 ## 3. Vocabulario de la interfaz
