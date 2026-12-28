@@ -1,21 +1,14 @@
 export type Language = 'es' | 'en';
 
-/** Dónde se recuerda en este navegador. La misma clave que `public/theme.js`. */
+/** Dónde se recuerda en este navegador. Lo lee `public/theme.js`, que también mira el idioma del navegador la primera vez. */
 export const LANGUAGE_KEY = 'finanzas.language';
 
 /**
  * El idioma de la app. No cambia mientras la página está abierta: al elegir otro se vuelve a cargar, y así los textos son
  * constantes normales (ADR 0025).
  */
-export const LANGUAGE: Language = chosen() === 'en' ? 'en' : 'es';
-
-function chosen(): string | null {
-  try {
-    return localStorage.getItem(LANGUAGE_KEY);
-  } catch {
-    return null; // El navegador lo tiene bloqueado
-  }
-}
+export const LANGUAGE: Language =
+  document.documentElement.dataset['language'] === 'en' ? 'en' : 'es';
 
 /** `Casa, Negocio y Viaje`. En inglés, `Casa, Negocio, and Viaje`. */
 export const listed = (names: readonly string[]): string =>

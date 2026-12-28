@@ -68,6 +68,10 @@ export class Session {
     this.update({ name });
   }
 
+  speak(locale: string): void {
+    this.update({ locale });
+  }
+
   paint(accentColor: AccentColor): void {
     this.update({ accentColor });
   }

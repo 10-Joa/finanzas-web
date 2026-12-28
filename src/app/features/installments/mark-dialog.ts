@@ -38,7 +38,7 @@ const TEXT = texts({
       'The payment is only counted once, when you pay the card in Accounts.',
     howMuchTheBankCharged: 'How much the bank charged (',
     ifItChargedInterestOr:
-      'If it included interest or insurance, enter the total. The extra is added to what you owe on the card, under “Intereses y comisiones”.',
+      'If it included interest or insurance, enter the total. The extra is added to what you owe on the card, under “Interest and fees”.',
     cancel: 'Cancel',
     markAsPaid: 'Mark as paid',
     due: (dueDate: Value) => `Due ${dueDate}`,

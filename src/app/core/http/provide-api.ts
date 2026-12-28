@@ -9,6 +9,7 @@ import { ApiConfiguration } from '../../shared/api/api-configuration';
 import { authInterceptor } from '../auth/auth.interceptor';
 import { API_URL } from './api-url';
 import { errorInterceptor } from './error.interceptor';
+import { languageInterceptor } from './language.interceptor';
 import { loadingInterceptor } from './loading.interceptor';
 import { requestIdInterceptor } from './request-id.interceptor';
 import { retryInterceptor } from './retry.interceptor';
@@ -24,6 +25,7 @@ export const API_INTERCEPTORS = [
   authInterceptor,
   retryInterceptor,
   requestIdInterceptor,
+  languageInterceptor,
   workspaceInterceptor,
   errorInterceptor,
 ];

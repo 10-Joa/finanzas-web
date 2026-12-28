@@ -1,10 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { Account } from '../../core/auth/account';
+import { AppLanguage } from '../../core/auth/app-language';
 import { ApiError } from '../../core/http/api-error';
 import { Appearance, Theme } from '../../core/layout/appearance';
 import { AccentColor } from '../../shared/api/models';
 import { ErrorMessage } from '../../shared/ui/error-message';
-import { texts } from '../../shared/i18n/language';
+import { LANGUAGE, Language, texts } from '../../shared/i18n/language';
 
 const TEXT = texts({
   es: {
@@ -20,6 +21,9 @@ const TEXT = texts({
     terracotta: 'Terracota',
     graphite: 'Grafito',
     appearance: 'Apariencia',
+    languageOnAllYourDevices: 'Idioma (en todos tus equipos)',
+    alsoTheEmailsWeSend:
+      'También el de los correos que te enviamos. Lo que escribes tú no se traduce.',
     themeThisDeviceOnly: 'Tema (solo en este equipo)',
     colorOnAllYourDevices: 'Color (en todos tus equipos)',
     thisOnlyChangesWhatYou:
@@ -38,6 +42,9 @@ const TEXT = texts({
     terracotta: 'Terracotta',
     graphite: 'Graphite',
     appearance: 'Appearance',
+    languageOnAllYourDevices: 'Language (on all your devices)',
+    alsoTheEmailsWeSend:
+      'We’ll use it for the emails we send you too. Anything you enter stays as you wrote it.',
     themeThisDeviceOnly: 'Theme (this device only)',
     colorOnAllYourDevices: 'Color (on all your devices)',
     thisOnlyChangesWhatYou:
@@ -45,6 +52,11 @@ const TEXT = texts({
   },
 });
 
+/** Cada uno en su idioma: quien no entiende el que ve tiene que poder encontrar el suyo. */
+const LANGUAGES: readonly (readonly [Language, string])[] = [
+  ['es', 'Español'],
+  ['en', 'English'],
+];
 const THEMES: readonly (readonly [Theme, string])[] = [
   ['light', TEXT.light],
   ['dark', TEXT.dark],
@@ -68,6 +80,21 @@ const COLORS: readonly (readonly [AccentColor, string])[] = [
   host: { role: 'region', 'aria-labelledby': 'appearance' },
   template: `
     <h2 id="appearance">{{ t.appearance }}</h2>
+    <fieldset class="segmented">
+      <legend>{{ t.languageOnAllYourDevices }}</legend>
+      @for (choice of languages; track choice[0]) {
+        <label [lang]="choice[0]">
+          <input
+            type="radio"
+            name="language"
+            [checked]="language() === choice[0]"
+            (change)="chooseLanguage(choice[0])"
+          />
+          <span>{{ choice[1] }}</span>
+        </label>
+      }
+    </fieldset>
+    <p class="hint">{{ t.alsoTheEmailsWeSend }}</p>
     <fieldset class="segmented">
       <legend>{{ t.themeThisDeviceOnly }}</legend>
       @for (theme of themes; track theme[0]) {
@@ -167,10 +194,36 @@ export class AppearanceCard {
   protected readonly t = TEXT;
   private readonly account = inject(Account);
   protected readonly appearance = inject(Appearance);
+  private readonly appLanguage = inject(AppLanguage);
+  protected readonly languages = LANGUAGES;
+  /** El que se acaba de tocar, mientras se guarda. */
+  protected readonly language = signal(LANGUAGE);
   protected readonly themes = THEMES;
   protected readonly colors = COLORS;
   protected readonly error = signal<ApiError | null>(null);
   private queue = Promise.resolve();
+
+  protected chooseLanguage(language: Language): void {
+    this.language.set(language);
+    this.error.set(null);
+    this.queue = this.queue.then(() => this.saveLanguage(language));
+  }
+
+  private async saveLanguage(language: Language): Promise<void> {
+    if (this.language() !== language) {
+      return; // Ya se tocó otro
+    }
+    try {
+      await this.appLanguage.save(language);
+      if (this.language() === language) this.appLanguage.use(language);
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      if (this.language() === language) {
+        this.error.set(error);
+        this.language.set(LANGUAGE);
+      }
+    }
+  }
 
   protected choose(color: AccentColor): void {
     this.appearance.preview.set(color);
