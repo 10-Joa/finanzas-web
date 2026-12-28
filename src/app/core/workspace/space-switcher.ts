@@ -1,5 +1,6 @@
 import { Component, Injector, inject } from '@angular/core';
 import { Icon } from '../../shared/ui/icon';
+import { News } from '../history/news';
 import { ActiveWorkspace } from './active-workspace';
 
 /** Dice en qué espacio se está y abre «Tus espacios». */
@@ -12,10 +13,18 @@ import { ActiveWorkspace } from './active-workspace';
         type="button"
         class="btn"
         aria-haspopup="dialog"
-        [attr.aria-label]="'Espacio: ' + workspace.name + '. Cambiar'"
+        [attr.aria-label]="
+          'Espacio: ' +
+          workspace.name +
+          '. Cambiar' +
+          (news.elsewhere().size > 0 ? ', hay novedades en otro espacio' : '')
+        "
         (click)="open()"
       >
-        <span>{{ workspace.name }}</span>
+        <span class="name">{{ workspace.name }}</span>
+        @if (news.elsewhere().size > 0) {
+          <span class="dot"></span>
+        }
         <app-icon name="switch" />
       </button>
     }
@@ -26,13 +35,16 @@ import { ActiveWorkspace } from './active-workspace';
       min-inline-size: 0;
     }
     button {
+      position: relative;
       justify-content: space-between;
       inline-size: 100%;
       min-inline-size: 0;
       padding-inline: 10px;
     }
-    span {
+    .name {
+      flex: 1;
       overflow: hidden;
+      text-align: start;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -45,12 +57,19 @@ import { ActiveWorkspace } from './active-workspace';
         padding: var(--space-1);
         font-size: 0.6875rem;
       }
-      :host(.in-menu) span {
+      :host(.in-menu) .dot {
+        position: absolute;
+        inset-block-start: 6px;
+        inset-inline-start: calc(50% + 12px);
+      }
+      :host(.in-menu) .name {
+        flex: none;
         display: -webkit-box;
         max-inline-size: 100%;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         overflow-wrap: anywhere;
+        text-align: center;
         white-space: normal;
       }
     }
@@ -59,9 +78,11 @@ import { ActiveWorkspace } from './active-workspace';
 export class SpaceSwitcher {
   private readonly injector = inject(Injector);
   protected readonly active = inject(ActiveWorkspace);
+  protected readonly news = inject(News);
 
   /** Se descarga al usarlo: los diálogos no hacen falta para abrir la app. */
   protected async open(): Promise<void> {
+    this.news.refresh();
     const [{ Dialog }, { SpacesDialog }, { PLAIN_DIALOG }] = await Promise.all([
       import('@angular/cdk/dialog'),
       import('./spaces-dialog'),

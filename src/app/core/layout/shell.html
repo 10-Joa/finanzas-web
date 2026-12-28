@@ -4,7 +4,7 @@
   <button #toggle type="button" class="show-menu btn" (click)="showMenu(true)">
     <app-icon name="sidebar" />
     Mostrar menú
-    @if (news.unseen() > 0) {
+    @if (news.any()) {
       <span class="dot"></span>
       <span class="visually-hidden">, con novedades</span>
     }
@@ -72,7 +72,7 @@
     [class.active]="moreActive()"
     [attr.aria-current]="moreActive() ? 'page' : null"
     >Más
-    @if (news.unseen() > 0) {
+    @if (news.any()) {
       <span class="dot"></span>
       <span class="visually-hidden">, con novedades</span>
     }

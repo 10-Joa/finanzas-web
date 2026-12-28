@@ -11,6 +11,7 @@ import { ROLE_LABELS } from '../../shared/format/labels';
 import { liveNow } from '../../shared/format/live-now';
 import { DialogFrame, FORM_DIALOG } from '../../shared/ui/dialog-frame';
 import { Session } from '../auth/session';
+import { News } from '../history/news';
 import { SILENT } from '../http/loading.interceptor';
 import { ActiveWorkspace, isBeingDeleted } from './active-workspace';
 import { CreateSpaceDialog } from './create-space-dialog';
@@ -31,6 +32,8 @@ import { Workspaces } from './workspaces';
                   <h3>{{ workspace.name }}</h3>
                   @if (workspace.id === active.id()) {
                     <span class="tag">Actual</span>
+                  } @else if (news.elsewhere().has(workspace.id)) {
+                    <span class="news"><span class="dot"></span>Con novedades</span>
                   }
                 </header>
                 <p class="hint">{{ roles[workspace.role] }} · {{ workspace.baseCurrency }}</p>
@@ -113,6 +116,14 @@ import { Workspaces } from './workspaces';
       align-items: center;
       gap: var(--space-1) var(--space-2);
     }
+    .news {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      color: var(--color-primary-strong);
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
     .buttons {
       display: flex;
       flex-wrap: wrap;
@@ -142,6 +153,7 @@ export class SpacesDialog {
   private readonly workspaces = inject(Workspaces);
   private readonly session = inject(Session);
   protected readonly active = inject(ActiveWorkspace);
+  protected readonly news = inject(News);
   protected readonly roles = ROLE_LABELS;
   protected readonly expiry = formatExpiry;
   protected readonly deleting = isBeingDeleted;

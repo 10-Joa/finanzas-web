@@ -103,6 +103,16 @@ h2 {
   white-space: nowrap;
 }
 
+// Hay algo sin ver. Siempre con un texto al lado o para el lector de pantalla
+.dot {
+  display: inline-block;
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
 // Lista dentro de una tarjeta: texto a la izquierda y acciones a la derecha
 .rows {
   list-style: none;
