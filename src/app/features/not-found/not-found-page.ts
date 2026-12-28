@@ -14,7 +14,7 @@ const TEXT = texts({
   },
   en: {
     pageNotFound: 'Page not found',
-    thisAddressDoesntExist: 'This address doesn’t exist',
+    thisAddressDoesntExist: 'We can’t find this page',
     goToSummary: 'Go to Summary',
     theLinkMayBeIncomplete: 'The link may be incomplete, or the page may have moved.',
   },

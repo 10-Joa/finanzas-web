@@ -16,7 +16,7 @@ const TEXT = texts({
   en: {
     backToSettings: 'Back to Settings',
     backup: 'Backup',
-    saveAWholeSpaceAnd: 'Save a whole space and load it again when you need it',
+    saveAWholeSpaceAnd: 'Save a whole space and restore it whenever you need it',
     downloadABackup: 'Download a backup',
   },
 });

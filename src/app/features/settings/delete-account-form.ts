@@ -63,18 +63,17 @@ const TEXT = texts({
     youllHave: 'You’ll have',
     fourteenDays: '14 days to change your mind',
     signInWithYourEmail:
-      ': sign in with your email and password, and recover it just as you left it.',
-    afterThatItCantBe:
-      'After that it can’t be recovered, and your email will be free to use again.',
+      ': just sign in with your email and password to recover it as you left it.',
+    afterThatItCantBe: 'After that, it can’t be recovered and your email can be used again.',
     thisWillBeDeletedWith: 'This will be deleted with everything in it:',
     youllLeave: 'You’ll leave',
     whatYouRecordedStaysThere:
-      '. What you recorded stays there, under “Usuario eliminado” and a number.',
-    allToTheSamePerson: 'All to the same person?',
+      '. Everything you added stays there, under “Usuario eliminado” and a number.',
+    allToTheSamePerson: 'Give them all to the same person?',
     enterTheirEmailAndTheyll:
-      'Enter their email and they’ll be chosen for all your spaces. If they’re not a member, they’ll get a single invitation. You can change any of them above.',
+      'Enter their email and we’ll choose them for all your spaces. If they’re not a member, they’ll get a single invitation. You can change any of them above.',
     newOwnersEmail: 'New owner’s email',
-    giveThemAll: 'Give them all',
+    giveThemAll: 'Choose for all',
     confirmItsYou: 'Confirm it’s you',
     yourPassword: 'Your password',
     cancel: 'Cancel',
@@ -84,15 +83,15 @@ const TEXT = texts({
     spaceProblem: (name: Value, problem: Value) => `“${name}”: ${problem}`,
     enterYourPassword: 'Enter your password.',
     savedTheDateDoesntChange: 'Saved. The date doesn’t change.',
-    doneYouHave14Days: 'Done. You have 14 days to recover your account: sign in whenever you want.',
+    doneYouHave14Days: 'Done. You have 14 days to recover your account: just sign in.',
     thatPersonIsAlsoDeleting: 'That person is also deleting their account. Choose someone else.',
     willGoToConfirmBelow: (space: Value, heir: Value) =>
-      `${space} will go to ${heir}. Confirm below to finish.`,
+      `${space} will be transferred to ${heir}. Confirm below to finish.`,
     quoted: (name: Value) => `“${name}”`,
     transferHint:
-      'They’ll be the owner on that day. If they leave first or also delete their account, we’ll let you know and you’ll have at least 3 days to choose someone else.',
+      'They’ll become the owner on that day. If they leave first or delete their account too, we’ll let you know and you’ll have at least 3 days to choose someone else.',
     guestHint:
-      'We’ll send them an invitation. If they accept it before then, they’ll be the owner on that day. If they don’t, the space will be deleted.',
+      'We’ll invite them. If they accept before then, they’ll become the owner on that day. If not, the space will be deleted.',
     emailExample: 'carla@example.com',
   },
 });

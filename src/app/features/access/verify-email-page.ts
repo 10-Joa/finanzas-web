@@ -30,18 +30,18 @@ const TEXT = texts({
   },
   en: {
     emailConfirmed: 'Email confirmed',
-    youCanNowEnterThe: 'You can now enter the space shared with you.',
+    youCanNowEnterThe: 'You can now open the space shared with you.',
     yourAccountIsReadyYou:
       'Your account is ready. You can now invite people and accept invitations.',
-    enterTheSharedSpace: 'Enter the shared space',
-    goToMySummary: 'Go to my Summary',
+    enterTheSharedSpace: 'Open the shared space',
+    goToMySummary: 'Go to Summary',
     createMyFirstSpace: 'Create my first space',
     confirmYourEmail: 'Confirm your email',
     tryAgain: 'Try again',
     confirmingYourEmail: 'Confirming your email…',
     thisLinkNoLongerWorks: 'This link no longer works',
     itExpiresAfter24Hours:
-      'It expires after 24 hours and works only once, only with the account that requested it.',
+      'It expires after 24 hours, works only once, and only for the account that requested it.',
     youreSignedInAs: (email: Value) => `You’re signed in as ${email}.`,
     continueWithoutConfirming: 'Continue without confirming',
   },

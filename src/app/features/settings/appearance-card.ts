@@ -28,7 +28,7 @@ const TEXT = texts({
   en: {
     light: 'Light',
     dark: 'Dark',
-    sameAsDevice: 'Same as device',
+    sameAsDevice: 'Match device',
     green: 'Green',
     teal: 'Teal',
     blue: 'Blue',
@@ -41,7 +41,7 @@ const TEXT = texts({
     themeThisDeviceOnly: 'Theme (this device only)',
     colorOnAllYourDevices: 'Color (on all your devices)',
     thisOnlyChangesWhatYou:
-      'This only changes what you see. Income, expenses and warnings keep their colors.',
+      'This only changes how the app looks for you. Income, expenses and warnings keep their colors.',
   },
 });
 

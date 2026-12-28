@@ -35,7 +35,7 @@ const TEXT = texts({
   en: {
     checkYourEmail: 'Check your email',
     ifYourEmailIsRegistered:
-      'If your email is registered, you got a link to create a new password.',
+      'If there’s an account with your email, we sent you a link to create a new password.',
     resetPassword: 'Reset password',
     wellSendALinkTo: 'We’ll send a link to your email',
     email: 'Email',
@@ -44,11 +44,12 @@ const TEXT = texts({
     itExpiresIn15Minutes:
       'It expires in 15 minutes and works only once. If you don’t see it, check your spam folder.',
     ifTheEmailExistsYoull:
-      'If the email exists, you’ll get a link. It expires in 15 minutes and works only once.',
+      'If there’s an account with that email, you’ll get a link. It expires in 15 minutes and works only once.',
     backToSignIn: 'Back to sign in',
     enterYourEmail: 'Enter your email.',
     thatEmailDoesntLookValid: 'That email doesn’t look valid.',
-    doneWeRequestedAnotherLink: 'Done. We requested another link for your email.',
+    doneWeRequestedAnotherLink:
+      'Done. If there’s an account with your email, you’ll get a new link.',
     emailExample: 'you@example.com',
   },
 });

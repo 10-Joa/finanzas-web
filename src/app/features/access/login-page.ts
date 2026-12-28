@@ -26,7 +26,7 @@ const TEXT = texts({
   },
   en: {
     signInToYourSpace: 'Sign in to your space',
-    yourSessionEndedSignIn: 'Your session ended. Sign in again.',
+    yourSessionEndedSignIn: 'Your session expired. Sign in again.',
     signInToConfirmYour: 'Sign in to confirm your email.',
     email: 'Email',
     password: 'Password',

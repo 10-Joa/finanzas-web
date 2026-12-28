@@ -10,7 +10,7 @@ const TEXT = texts({
   },
   en: {
     enterAnAmountLike1: 'Enter an amount like 1,500.00.',
-    enterTheAmount: 'Enter the amount.',
+    enterTheAmount: 'Enter an amount.',
     theAmountMustBeGreater: 'The amount must be greater than zero.',
   },
 });

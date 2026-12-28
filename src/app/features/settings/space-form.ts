@@ -24,12 +24,12 @@ const TEXT = texts({
     changesSaved: 'Cambios guardados.',
   },
   en: {
-    thisDeviceIsIn: (device: Value) => `This device is in ${device}.`,
+    thisDeviceIsIn: (device: Value) => `This device is set to ${device}.`,
     weekStartsOn: 'Week starts on',
     monday: 'Monday',
     sunday: 'Sunday',
     amountsAlreadyRecordedArentConverted:
-      'Amounts already recorded aren’t converted: this changes the currency totals are shown in.',
+      'Existing amounts aren’t converted: this only changes the currency your totals are shown in.',
     saveChanges: 'Save changes',
     changesSaved: 'Changes saved.',
   },

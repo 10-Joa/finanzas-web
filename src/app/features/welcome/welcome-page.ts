@@ -43,14 +43,14 @@ const TEXT = texts({
   en: {
     createYourFirstSpace: 'Create your first space',
     step1Of2Give:
-      'Step 1 of 2. Give it a name and choose what to use. You can change everything later in Settings.',
-    yourFirstAccountOptionalName: 'Your first account (optional, name it as you like)',
-    forExampleCash: 'E.g. cash or your bank',
+      'Step 1 of 2. Name it and choose what to use. You can change everything later in Settings.',
+    yourFirstAccountOptionalName: 'Your first account (optional, name it whatever you like)',
+    forExampleCash: 'e.g., cash or your bank',
     accountType: 'Account type',
     openingBalance: 'Opening balance (',
     continue: 'Continue',
     wereYouInvitedToA:
-      'Were you invited to a space? You don’t need to create one: open the invitation link.',
+      'Were you invited to a space? Then you don’t need to create one: just open the invitation link.',
     iHaveABackup: 'I have a backup',
     signingOut: 'Signing out…',
     signOut: 'Sign out',

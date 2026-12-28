@@ -24,21 +24,21 @@ const TEXT = texts({
     thePurchaseCountsOnThe: 'La compra suma el día que la haces, y el pago de la tarjeta no suma.',
   },
   en: {
-    enterTheSpaceName: 'Enter the space name.',
+    enterTheSpaceName: 'Enter a name for the space.',
     useUpTo120Characters: 'Use up to 120 characters.',
     spaceName: 'Space name',
-    forExampleHome: 'E.g. Home or Business',
+    forExampleHome: 'e.g., Home or Business',
     baseCurrency: 'Base currency',
     timeZone: 'Time zone',
     weAlsoChangedTheBase: (currency: Value) =>
-      `We also changed the base currency to ${currency}. If you use another one, choose it above.`,
-    whenDoesACardPurchase: 'When does a card purchase count toward your balance?',
+      `We also changed the base currency to ${currency}. If you use a different one, choose it above.`,
+    whenDoesACardPurchase: 'When should a card purchase count as an expense?',
     whenYouPayTheCard: 'When you pay the card',
     whenYouBuy: 'When you buy',
     recommendedThePurchaseShowsIn:
-      'Recommended: the purchase shows in Week, but counts toward your balance when you pay the card.',
+      'Recommended: the purchase shows up in Week, but only counts as an expense when you pay the card.',
     thePurchaseCountsOnThe:
-      'The purchase counts on the day you make it, and the card payment doesn’t.',
+      'The purchase counts on the day you make it. Paying the card doesn’t count again.',
   },
 });
 

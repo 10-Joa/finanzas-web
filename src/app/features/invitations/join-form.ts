@@ -22,7 +22,7 @@ const TEXT = texts({
     invitationEmail: 'Invitation email',
     name: 'Name',
     yourName: 'Your name',
-    passwordAtLeast8: 'Password (at least 8)',
+    passwordAtLeast8: 'Password (8+ characters)',
     createAccountAndJoin: 'Create account and join',
     enterYourName: 'Enter your name.',
     useUpTo120Characters: 'Use up to 120 characters.',

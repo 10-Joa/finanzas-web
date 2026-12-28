@@ -27,8 +27,8 @@ const TEXT = texts({
   en: {
     changePassword: 'Change password',
     currentPassword: 'Current password',
-    newPasswordAtLeast8: 'New password (at least 8)',
-    repeatNewPassword: 'Repeat new password',
+    newPasswordAtLeast8: 'New password (8+ characters)',
+    repeatNewPassword: 'Confirm new password',
     youllBeSignedOutOn: 'You’ll be signed out on your other devices.',
     cancel: 'Cancel',
     save: 'Save',

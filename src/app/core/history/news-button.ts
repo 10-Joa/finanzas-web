@@ -9,8 +9,8 @@ const TEXT = texts({
     unseen: (count: Value) => `, ${count} sin ver`,
   },
   en: {
-    news: 'News',
-    unseen: (count: Value) => `, ${count} unseen`,
+    news: 'Activity',
+    unseen: (count: Value) => `, ${count} new`,
   },
 });
 

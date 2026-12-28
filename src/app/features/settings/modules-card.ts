@@ -16,9 +16,9 @@ const TEXT = texts({
     summaryWeekAndAccountsAlways: 'Resumen, Semana y Cuentas (siempre)',
   },
   en: {
-    spaceModules: 'Space modules',
+    spaceModules: 'Features',
     turnOnOnlyWhatThis:
-      'Turn on only what this space uses. Turning one off hides it from the menu, but its data is kept.',
+      'Turn on only what you use in this space. Turning something off hides it from the menu, but its data is kept.',
     summaryWeekAndAccountsAlways: 'Summary, Week and Accounts (always)',
   },
 });

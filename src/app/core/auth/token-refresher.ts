@@ -13,7 +13,7 @@ const TEXT = texts({
     yourSessionEndedSignIn: 'Tu sesión terminó. Vuelve a entrar.',
   },
   en: {
-    yourSessionEndedSignIn: 'Your session ended. Sign in again.',
+    yourSessionEndedSignIn: 'Your session expired. Sign in again.',
   },
 });
 

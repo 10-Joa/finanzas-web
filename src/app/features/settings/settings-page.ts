@@ -36,15 +36,15 @@ const TEXT = texts({
     whatYouSpendOnAnd: 'What you spend on and where your money comes from in this space.',
     viewCategories: 'View categories',
     importTransactions: 'Import transactions',
-    bringThemInFromA: 'Bring them in from a CSV or Excel file, without entering them one by one.',
+    bringThemInFromA: 'Add them from a CSV or Excel file instead of one by one.',
     importAFile: 'Import a file',
     changeHistory: 'Change history',
     whoRecordedCorrectedOrDeleted:
-      'Who recorded, corrected or deleted something in this space, and when.',
-    viewTheHistory: 'View the history',
+      'Who added, edited or deleted something in this space, and when.',
+    viewTheHistory: 'View history',
     backup: 'Backup',
-    downloadAWholeSpaceTo: 'Download a whole space to a file, or load one you saved.',
-    downloadOrLoadABackup: 'Download or load a backup',
+    downloadAWholeSpaceTo: 'Download a whole space as a file, or restore one you saved.',
+    downloadOrLoadABackup: 'Download or restore a backup',
   },
 });
 

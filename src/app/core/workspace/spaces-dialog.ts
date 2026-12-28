@@ -41,7 +41,7 @@ const TEXT = texts({
   en: {
     yourSpaces: 'Your spaces',
     current: 'Current',
-    hasNews: 'Has news',
+    hasNews: 'New activity',
     willBeDeletedOn: (day: Value) => `Will be deleted on ${day}.`,
     switchTo: (name: Value) => `Switch to ${name}`,
     switch: 'Switch',
@@ -50,7 +50,7 @@ const TEXT = texts({
     deleteSpace: (name: Value) => `Delete ${name}`,
     delete: 'Delete',
     theInvitationFromToHas: (invitedBy: Value, workspaceName: Value) =>
-      `The invitation from ${invitedBy} to “${workspaceName}” has expired. Ask them for another one to join.`,
+      `${invitedBy}’s invitation to “${workspaceName}” has expired. Ask them for a new one.`,
     invitedYouToOpenThe: (invitedBy: Value, workspaceName: Value) =>
       `${invitedBy} invited you to “${workspaceName}”. Open the link they sent you to accept.`,
     createANewSpace: '+ Create a new space',

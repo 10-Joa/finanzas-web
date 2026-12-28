@@ -44,7 +44,7 @@ const TEXT = texts({
   en: {
     skipToContent: 'Skip to content',
     showMenu: 'Show menu',
-    withNews: ', with news',
+    withNews: ', with new activity',
     sections: 'Sections',
     hideMenu: 'Hide menu',
     signingOut: 'Signing out…',

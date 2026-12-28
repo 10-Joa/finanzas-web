@@ -13,7 +13,7 @@ const TEXT = texts({
     enterTheNewPassword: 'Enter the new password.',
     useAtLeastCharacters: (MIN_LENGTH: Value) => `Use at least ${MIN_LENGTH} characters.`,
     itsTooLongUseA: 'It’s too long. Use a shorter one.',
-    repeatThePassword: 'Repeat the password.',
+    repeatThePassword: 'Enter the password again.',
     thePasswordsDontMatch: 'The passwords don’t match.',
   },
 });
