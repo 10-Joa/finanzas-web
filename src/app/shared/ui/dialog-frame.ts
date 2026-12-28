@@ -5,6 +5,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { Icon } from './icon';
+import { texts } from '../i18n/language';
+
+const TEXT = texts({
+  es: {
+    close: 'Cerrar',
+  },
+  en: {
+    close: 'Close',
+  },
+});
 
 const TITLE_ID = 'dialog-title';
 
@@ -24,7 +34,7 @@ export const LOADING_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'dialog' };
   template: `
     <header>
       <h2 [id]="titleId">{{ heading() }}</h2>
-      <button type="button" class="btn" aria-label="Cerrar" (click)="close()">
+      <button type="button" class="btn" [attr.aria-label]="t.close" (click)="close()">
         <app-icon name="close" />
       </button>
     </header>
@@ -59,6 +69,7 @@ export const LOADING_DIALOG = { ariaLabelledBy: TITLE_ID, autoFocus: 'dialog' };
   `,
 })
 export class DialogFrame {
+  protected readonly t = TEXT;
   readonly heading = input.required<string>();
   /** Mientras se guarda no se puede cerrar: no se sabría si se guardó. */
   readonly busy = input(false);

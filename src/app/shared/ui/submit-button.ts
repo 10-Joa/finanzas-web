@@ -1,4 +1,16 @@
 import { Component, computed, input } from '@angular/core';
+import { Value, texts } from '../i18n/language';
+
+const TEXT = texts({
+  es: {
+    wait: (minutes: Value, seconds: Value) => `Espera ${minutes}:${seconds}`,
+    oneMoment: 'Un momento…',
+  },
+  en: {
+    wait: (minutes: Value, seconds: Value) => `Wait ${minutes}:${seconds}`,
+    oneMoment: 'One moment…',
+  },
+});
 
 /** Botón que envía el formulario. Dice cuándo está trabajando y cuánto hay que esperar. */
 @Component({
@@ -32,8 +44,8 @@ export class SubmitButton {
   protected readonly blocked = computed(() => this.busy() || this.wait() > 0);
   protected readonly text = computed(() => {
     if (this.wait() > 0) {
-      return `Espera ${Math.floor(this.wait() / 60)}:${String(this.wait() % 60).padStart(2, '0')}`;
+      return TEXT.wait(Math.floor(this.wait() / 60), String(this.wait() % 60).padStart(2, '0'));
     }
-    return this.busy() ? 'Un momento…' : this.label();
+    return this.busy() ? TEXT.oneMoment : this.label();
   });
 }

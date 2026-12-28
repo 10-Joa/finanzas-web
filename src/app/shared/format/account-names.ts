@@ -1,5 +1,15 @@
 import { Account, CustomAccountType } from '../api/models';
 import { ACCOUNT_TYPE_LABELS } from './labels';
+import { texts } from '../i18n/language';
+
+const TEXT = texts({
+  es: {
+    other: 'Otro',
+  },
+  en: {
+    other: 'Other',
+  },
+});
 
 /** `Cuenta de ahorro`, o el nombre del tipo que creó la persona. */
 export function accountTypeName(
@@ -7,7 +17,7 @@ export function accountTypeName(
   types: readonly CustomAccountType[],
 ): string {
   return type === 'CUSTOM'
-    ? (types.find(({ id }) => id === customTypeId)?.name ?? 'Otro')
+    ? (types.find(({ id }) => id === customTypeId)?.name ?? TEXT.other)
     : ACCOUNT_TYPE_LABELS[type];
 }
 

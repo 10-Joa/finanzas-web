@@ -1,10 +1,16 @@
+import { LANGUAGE, texts } from '../i18n/language';
+
+const TEXT = texts({
+  es: { detected: 'detectada' },
+  en: { detected: 'detected' },
+});
+
 /** Opción de una lista desplegable. */
 export interface Choice {
   value: string;
   label: string;
 }
 
-const LANGUAGE = 'es';
 /** Las de América y las más usadas fuera. Si el espacio usa otra, se añade a la lista. */
 const CURRENCIES = (
   'PEN USD EUR ARS BOB BRL CAD CLP COP CRC CUP DOP GTQ HNL MXN NIO PAB PYG UYU VES ' +
@@ -44,7 +50,7 @@ export function timezoneChoices(current: string, detected = deviceTimezone()): C
   const all = withCurrent(withCurrent(Intl.supportedValuesOf('timeZone'), detected), current);
   return all.map((value) => ({
     value,
-    label: value.replaceAll('_', ' ') + (value === detected ? ' (detectada)' : ''),
+    label: value.replaceAll('_', ' ') + (value === detected ? ` (${TEXT.detected})` : ''),
   }));
 }
 
