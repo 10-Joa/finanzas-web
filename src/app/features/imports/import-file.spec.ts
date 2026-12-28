@@ -56,4 +56,13 @@ describe('ejemplo para llenar', () => {
       '',
     ]);
   });
+
+  it('un nombre que una hoja de cálculo tomaría por fórmula va con apóstrofo', () => {
+    const csv = templateCsv(
+      [account('=HYPERLINK("https://malo")')],
+      [category('+Extra', 'EXPENSE')],
+      '2026-12-24',
+    );
+    expect(csv).toContain(`"'=HYPERLINK(""https://malo"")",'+Extra,`);
+  });
 });

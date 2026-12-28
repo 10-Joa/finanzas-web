@@ -11,7 +11,8 @@ import { formatMoney } from '../../shared/format/money';
 import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { LOADING_DIALOG } from '../../shared/ui/dialog-frame';
 import { Toaster } from '../../shared/ui/toast';
-import { ApiError } from '../http/api-error';
+import { ApiError, mayHaveArrived } from '../http/api-error';
+import { NewVersion } from '../layout/new-version';
 import { CardRole } from './cards';
 import { Value, texts } from '../../shared/i18n/language';
 
@@ -67,11 +68,24 @@ export class Transactions {
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
+  private readonly version = inject(NewVersion);
+  private opening = false;
   private readonly changes = new Subject<void>();
 
   async open(start: TransactionStart = {}): Promise<void> {
-    const { TransactionDialog } = await import('./transaction-dialog');
-    this.dialog.open(TransactionDialog, { ...LOADING_DIALOG, data: start });
+    // Dos toques seguidos mientras se descarga abrirían dos
+    if (this.opening) {
+      return;
+    }
+    this.opening = true;
+    try {
+      const loaded = await this.version.load(() => import('./transaction-dialog'));
+      if (loaded) {
+        this.dialog.open(loaded.TransactionDialog, { ...LOADING_DIALOG, data: start });
+      }
+    } finally {
+      this.opening = false;
+    }
   }
 
   /** Pasar dinero de una cuenta propia a otra: sacar del cajero, ahorrar. `from`: de cuál sale. */
@@ -82,6 +96,21 @@ export class Transactions {
   /** Se registró, cambió o borró algún movimiento. */
   notify(): void {
     this.changes.next();
+  }
+
+  /**
+   * Para crear algo. Si se corta la red no se sabe si llegó: la página de atrás se pone al día, y así se ve si ya está antes
+   * de cerrar el formulario y repetirlo.
+   */
+  async creating<T>(send: Promise<T>): Promise<T> {
+    try {
+      return await send;
+    } catch (error) {
+      if (mayHaveArrived(error)) {
+        this.notify();
+      }
+      throw error;
+    }
   }
 
   /** Para que una página vuelva a pedir sus datos. Se llama en su constructor. */

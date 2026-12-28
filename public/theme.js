@@ -29,4 +29,7 @@
   root.dataset.language = root.lang;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.color = color || 'GREEN';
+  if (dark) {
+    document.querySelector('meta[name="theme-color"]').content = '#101513';
+  }
 })();

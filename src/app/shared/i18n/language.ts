@@ -8,7 +8,16 @@ export const LANGUAGE_KEY = 'finanzas.language';
  * constantes normales (ADR 0025).
  */
 export const LANGUAGE: Language =
-  document.documentElement.dataset['language'] === 'en' ? 'en' : 'es';
+  (document.documentElement.dataset['language'] ?? stored()) === 'en' ? 'en' : 'es';
+
+/** Por si `theme.js` no se cargó: sin esto, una cuenta en inglés volvería a cargar la app sin fin. */
+function stored(): string | null {
+  try {
+    return localStorage.getItem(LANGUAGE_KEY);
+  } catch {
+    return null;
+  }
+}
 
 /** `Casa, Negocio y Viaje`. En inglés, `Casa, Negocio, and Viaje`. */
 export const listed = (names: readonly string[]): string =>

@@ -275,7 +275,7 @@ export class ProjectDialog {
     rules: (path) => {
       required(path.name, { message: TEXT.enterAName });
       required(path.status, { message: TEXT.statusRequired });
-      optionalAmount(path.budgetTotal);
+      optionalAmount(path.budgetTotal, () => this.base);
       validate(path.endDate, ({ value, valueOf }) =>
         value() && value() < valueOf(path.startDate)
           ? { kind: 'before', message: TEXT.itCantEndBeforeIt }

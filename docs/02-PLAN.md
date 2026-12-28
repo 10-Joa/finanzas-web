@@ -24,7 +24,10 @@
 | F10E1 | Idioma: base, fechas, entrar, menú, Ajustes y espacios | **Hecho** (`03-ARQUITECTURA.md`, sección 21, ADR 0025) |
 | F10E2 | Idioma: el resto de las páginas | **Hecho** (`03-ARQUITECTURA.md`, sección 21) |
 | F10E3 | Idioma: el backend y el selector | **Hecho** (`03-ARQUITECTURA.md`, sección 21; paso 30 del backend) |
-| F10F en adelante | Pulido y publicación, por partes | Pendiente |
+| F10F0 | Correcciones antes de publicar | **Hecho** (ADR 0026) |
+| F10F1 | Prueba piloto en Docker | **Siguiente** |
+| F10F2 | Instalable en el celular (PWA) | Pendiente |
+| F10F3 | Anotar sin conexión | Pendiente |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
 
@@ -106,9 +109,13 @@ Pedido por la persona. Lo que escribe la persona no se traduce, ni las categorí
 - **F10E2 (hecho):** Resumen, Semana, cuentas, movimientos, cuotas, fijos, metas, proyectos, reportes, presupuestos, categorías, importación e historial. El ejemplo para importar va en el idioma de la app: el servidor entiende los dos.
 - **F10E3 (hecho):** mensajes de error y correos del backend en inglés, el idioma en la cuenta (`users.locale`, `PUT /me/language`), el selector en Ajustes → Apariencia y, la primera vez, el idioma del navegador. La importación entiende también en inglés el nombre de dos cuentas que se llaman igual (`Interbank (Savings account PEN)`). El CSV exportado sale en el idioma de la app y se puede volver a cargar en cualquiera de los dos.
 
-### F10F en adelante · Pulido y publicación
+### F10F · Publicación
 
-- PWA instalable, cola sin conexión, revisión de accesibilidad con lector de pantalla, rendimiento, cabeceras de seguridad (CSP) y despliegue.
+- **F10F0 (hecho):** correcciones de la revisión: cabeceras de seguridad, versiones nuevas con la app abierta, edición simultánea, tipo de cambio dentro del pago, Resumen por partes, límites de tiempo, contraste de los campos y pruebas en Safari (ADR 0026).
+- **F10F1:** prueba piloto en el equipo, igual que en producción. Un comando levanta la web, el API y la base, cada uno en su contenedor. Los datos se conservan, y los puertos no chocan con los de desarrollo.
+- **F10F2:** instalable en el celular (PWA), con aviso de versión nueva. Nunca guarda respuestas del API.
+- **F10F3:** anotar movimientos sin conexión. Se guardan en el equipo y se envían al volver la red, sin duplicarse.
+- **Publicación:** cada parte por su lado: Vercel, Render y Neon.
 
 ## 3. Vocabulario de la interfaz
 

@@ -6,6 +6,7 @@ import { dueUntil } from '../../core/installments/due';
 import { loadCatalog } from '../../core/transactions/catalog';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import {
   deletePlan,
@@ -14,7 +15,7 @@ import {
   markInstallment,
 } from '../../shared/api/functions';
 import { Installment, InstallmentPlan } from '../../shared/api/models';
-import { formatDate, monthRange, todayIn } from '../../shared/format/dates';
+import { formatDate, monthRange } from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { totals } from '../../shared/format/totals';
 import { askToConfirm } from '../../shared/ui/confirm-dialog';
@@ -316,7 +317,7 @@ export class InstallmentsPage {
   protected readonly short = (date: string) => formatDate(date, 'short');
   protected readonly paid = paidCount;
   protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
-  protected readonly today = computed(() => todayIn(this.active.workspace()?.timezone ?? 'UTC'));
+  protected readonly today = inject(Today).date;
 
   /** Lo elige cada espacio en Ajustes. */
   protected readonly countsOnPayment = computed(

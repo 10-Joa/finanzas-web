@@ -273,7 +273,7 @@ test('categorías contra su promedio, y en qué se fue el pago de las tarjetas',
   await expect(rows.nth(3)).toContainText('−21 %');
   await expect(rows.nth(4)).toContainText('Nuevo');
   await expect(categories.getByRole('columnheader', { name: 'Promedio' })).toHaveCount(
-    project.name === 'movil' ? 0 : 1,
+    project.name.startsWith('movil') ? 0 : 1,
   );
   expect(asked).toEqual(['from=2026-12-01&to=2026-12-31&compare=avg6m']);
 

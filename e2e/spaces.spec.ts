@@ -267,7 +267,7 @@ test('apagar un módulo lo quita del menú; si falla, vuelve a marcarse', async 
   expect((await request).postDataJSON()).toEqual({
     enabledModules: ['INSTALLMENTS', 'SAVINGS', 'REPORTS'],
   });
-  if (info.project.name !== 'movil') {
+  if (!info.project.name.startsWith('movil')) {
     await expect(page.getByRole('link', { name: 'Proyectos' })).toBeHidden();
   }
   await page.route('**/settings', problem(500, 'INTERNAL_ERROR', 'x'));

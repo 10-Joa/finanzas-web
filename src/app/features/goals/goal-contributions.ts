@@ -5,10 +5,11 @@ import { ApiError } from '../../core/http/api-error';
 import { Catalog } from '../../core/transactions/catalog';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import { deleteContribution, deleteTransaction, getTransaction } from '../../shared/api/functions';
 import { Contribution, Goal } from '../../shared/api/models';
-import { formatDate, todayIn } from '../../shared/format/dates';
+import { formatDate } from '../../shared/format/dates';
 import { formatMoney } from '../../shared/format/money';
 import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { openForm } from '../../shared/ui/dialog-frame';
@@ -258,7 +259,7 @@ export class GoalContributions {
     source: () => this.goal().id,
     computation: () => PAGE,
   });
-  private readonly today = computed(() => todayIn(this.active.workspace()?.timezone ?? 'UTC'));
+  private readonly today = inject(Today).date;
   private readonly recent = computed(() => lastMonths(this.contributions(), this.today()));
   protected readonly months = computed(() =>
     this.recent().map(({ month, amount, share }) => ({

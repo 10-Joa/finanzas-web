@@ -11,6 +11,7 @@ import {
   categoryRules,
 } from '../../core/transactions/categories';
 import { CategoryField } from '../../core/transactions/category-field';
+import { writtenAmount } from '../../core/forms/amount-rules';
 import { Api } from '../../shared/api/api';
 import { upsertBudget } from '../../shared/api/functions';
 import { Budget, Category } from '../../shared/api/models';
@@ -36,7 +37,6 @@ const TEXT = texts({
     limitFor: (name: Value) => `Límite de ${name}`,
     newLimit: 'Nuevo límite',
     thatCategoryAlreadyHasA: 'Esa categoría ya tiene un límite: cámbialo en la lista.',
-    enterAnAmountLike1: 'Escribe un monto como 1,500.00.',
     limitSaved: 'Límite guardado.',
   },
   en: {
@@ -51,7 +51,6 @@ const TEXT = texts({
     limitFor: (name: Value) => `Limit for ${name}`,
     newLimit: 'New limit',
     thatCategoryAlreadyHasA: 'That category already has a limit. Change it in the list.',
-    enterAnAmountLike1: 'Enter an amount like 1,500.00.',
     limitSaved: 'Limit saved.',
   },
 });
@@ -155,11 +154,7 @@ export class BudgetDialog {
           : undefined,
       );
       // Cero vale: es no querer gastar nada ahí
-      validate(path.limit, ({ value }) =>
-        parseAmount(value()) === null
-          ? { kind: 'amount', message: TEXT.enterAnAmountLike1 }
-          : undefined,
-      );
+      validate(path.limit, ({ value }) => writtenAmount(value(), this.data.currency));
     },
     fieldOfCode: { CATEGORY_KIND_MISMATCH: 'categoryId', CATEGORY_NAME_TAKEN: 'categoryName' },
     send: async ({ categoryId: chosen, categoryName, limit }) => {

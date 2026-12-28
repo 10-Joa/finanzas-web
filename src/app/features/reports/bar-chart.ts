@@ -149,7 +149,7 @@ export interface ChartRow extends Pick<Step, 'id' | 'name' | 'short' | 'open'> {
       position: absolute;
       inset-inline: 0;
       z-index: 1;
-      border-block-start: 1px solid var(--color-field-border);
+      border-block-start: 1px solid var(--color-border);
     }
     .name {
       color: var(--color-text-muted);

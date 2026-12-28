@@ -23,6 +23,7 @@ import {
   listPlans,
   listTransactions,
   markInstallment,
+  getTransaction,
   updateTransaction,
 } from '../../shared/api/functions';
 import {
@@ -41,7 +42,7 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { amountProblem, positiveAmount } from '../forms/amount-rules';
 import { apiForm } from '../forms/api-form';
-import { ApiError } from '../http/api-error';
+import { ApiError, mayHaveArrived } from '../http/api-error';
 import { Due, outsideInstallments } from '../installments/due';
 import { PaidInstallments } from '../installments/paid-installments';
 import { ActiveWorkspace } from '../workspace/active-workspace';
@@ -56,6 +57,7 @@ import {
   looksSame,
   shortMessage,
   shortOf,
+  toldBy,
   suggestedRate,
   toInput,
 } from './entry';
@@ -114,6 +116,7 @@ const TEXT = texts({
     deleteIt: 'Eliminar',
     cancel: 'Cancelar',
     saveAnyway: 'Guardar de todos modos',
+    seeTheLatest: 'Ver cómo quedó',
     saveChanges: 'Guardar cambios',
     save: 'Guardar',
     firstCreateTheAccountThe: 'Crea primero la cuenta de la que sale el dinero.',
@@ -197,6 +200,7 @@ const TEXT = texts({
     deleteIt: 'Delete',
     cancel: 'Cancel',
     saveAnyway: 'Save anyway',
+    seeTheLatest: 'See the latest version',
     saveChanges: 'Save changes',
     save: 'Save',
     firstCreateTheAccountThe: 'First, create the account the money comes from.',
@@ -478,7 +482,11 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
           <p class="notice same">{{ describe(known) }}</p>
         }
       </div>
-      <app-error-message [error]="form.error()" />
+      <app-error-message [error]="form.error()">
+        @if (changed()) {
+          <button type="button" class="btn" (click)="loadLatest()">{{ t.seeTheLatest }}</button>
+        }
+      </app-error-message>
       <div class="actions">
         @if (start().original) {
           <button
@@ -639,6 +647,9 @@ export class TransactionForm implements OnInit {
   protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
   protected readonly today = () => todayIn(this.active.workspace()?.timezone ?? 'UTC');
   private readonly attempt = new SaveAttempt();
+  /** Otra persona lo cambió mientras estaba abierto. */
+  protected readonly changed = signal(false);
+  private unsure = false;
 
   protected readonly form = apiForm<Entry>({
     initial: {
@@ -656,7 +667,7 @@ export class TransactionForm implements OnInit {
       pending: false,
     },
     rules: (path) => {
-      positiveAmount(path.amount);
+      positiveAmount(path.amount, () => this.money().from ?? this.base());
       validate(path.amount, () => {
         const available = shortOf(this.form.model(), this.context(), this.catalog().balances);
         return available === undefined
@@ -698,7 +709,9 @@ export class TransactionForm implements OnInit {
               : undefined,
       );
       validate(path.toAmount, ({ value }) =>
-        this.money().asksToAmount ? amountProblem(value()) : undefined,
+        this.money().asksToAmount
+          ? amountProblem(value(), this.money().to ?? this.base())
+          : undefined,
       );
       validate(path.exchangeRate, ({ value }) =>
         this.money().asksRate && parseRate(value()) === null
@@ -1025,14 +1038,14 @@ export class TransactionForm implements OnInit {
       await this.createCategory();
     }
     const body = toInput(this.form.model(), this.context());
-    const saved = await firstValueFrom(
-      original
-        ? this.api.invoke(updateTransaction, { transactionId: original.id, body })
-        : this.api.invoke(createTransaction, {
+    const saved = original
+      ? await this.update(original, body)
+      : await firstValueFrom(
+          this.api.invoke(createTransaction, {
             'Idempotency-Key': this.attempt.keyFor(body),
             body,
           }),
-    );
+        );
     await this.rememberRate(body);
     const marked = original ? true : await this.markCovered(saved.id);
     this.toaster.show(
@@ -1046,6 +1059,49 @@ export class TransactionForm implements OnInit {
     );
     this.transactions.notify();
     this.done.emit();
+  }
+
+  /** Con la versión que se abrió: si otra persona lo cambió mientras tanto, el servidor no deja borrar su cambio. */
+  private async update(original: Transaction, body: TransactionInput): Promise<Transaction> {
+    const { id: transactionId, version } = original;
+    this.changed.set(false);
+    try {
+      return await firstValueFrom(
+        this.api.invoke(updateTransaction, { transactionId, body: { ...body, version } }),
+      );
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'TRANSACTION_CHANGED') {
+        this.unsure ||= mayHaveArrived(error);
+        throw error;
+      }
+      if (this.unsure) {
+        // Tras un corte de red puede ser el cambio de esta misma persona, que sí había llegado
+        const latest = await firstValueFrom(this.api.invoke(getTransaction, { transactionId }));
+        if (toldBy(latest, body)) {
+          return latest;
+        }
+      }
+      this.changed.set(true);
+      this.transactions.notify();
+      throw error;
+    }
+  }
+
+  /** Vuelve a abrirlo como está ahora. */
+  protected async loadLatest(): Promise<void> {
+    const { original } = this.start();
+    if (!original || this.busy()) {
+      return;
+    }
+    try {
+      const transactionId = original.id;
+      const latest = await firstValueFrom(this.api.invoke(getTransaction, { transactionId }));
+      this.done.emit();
+      await this.transactions.open({ ...this.start(), original: latest });
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      this.toaster.show(error.message);
+    }
   }
 
   /** Queda elegida: si después falla el movimiento, al reintentar no se crea otra vez. */

@@ -5,6 +5,7 @@ import { RecurringRule, Transaction, TxType } from '../../shared/api/models';
 import { openForm } from '../../shared/ui/dialog-frame';
 import { Toaster } from '../../shared/ui/toast';
 import { ApiError } from '../http/api-error';
+import { NewVersion } from '../layout/new-version';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { loadCatalog } from './catalog';
 import { texts } from '../../shared/i18n/language';
@@ -57,6 +58,7 @@ export class Settle {
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);
   /** Pidiendo los saldos: un segundo toque no abre otro. */
+  private readonly version = inject(NewVersion);
   readonly opening = signal(false);
 
   async open(target: SettleTarget): Promise<void> {
@@ -65,11 +67,13 @@ export class Settle {
     }
     this.opening.set(true);
     try {
-      const [{ SettleDialog }, catalog] = await Promise.all([
-        import('./settle-dialog'),
+      const [loaded, catalog] = await Promise.all([
+        this.version.load(() => import('./settle-dialog')),
         loadCatalog(this.api, this.active),
       ]);
-      openForm(this.dialog, SettleDialog, { ...target, catalog });
+      if (loaded) {
+        openForm(this.dialog, loaded.SettleDialog, { ...target, catalog });
+      }
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       this.toaster.show(error.message);

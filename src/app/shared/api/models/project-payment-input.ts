@@ -24,6 +24,11 @@ export interface ProjectPaymentInput {
   date?: string;
 
   /**
+   * Unidades de moneda base por 1 unidad de la moneda de la cuenta (3.74 = 3.74 PEN por 1 USD). Si se omite se usa el último tipo de cambio guardado.
+   */
+  exchangeRate?: number;
+
+  /**
    * Nota libre.
    */
   note?: string;

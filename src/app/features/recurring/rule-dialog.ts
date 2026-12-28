@@ -290,7 +290,7 @@ export class RuleDialog {
     rules: (path) => {
       required(path.name, { message: TEXT.enterAName });
       maxLength(path.name, 80, { message: TEXT.useUpTo80Characters });
-      positiveAmount(path.amount);
+      positiveAmount(path.amount, () => this.currency());
       required(path.accountId, { message: TEXT.chooseAnAccount });
       categoryRules(path);
       validate(path.dayOfMonth, ({ value }) =>

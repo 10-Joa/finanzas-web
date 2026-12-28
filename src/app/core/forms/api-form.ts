@@ -61,8 +61,12 @@ export function apiForm<T extends object>(options: ApiFormOptions<T>): ApiForm<T
           }
           wait.start(failure.retryAfter ?? 0);
           const errors = fieldErrors(tree, failure);
+          // Los de algo que no está en el formulario: junto a los campos no se verían
+          const others = failure.fieldErrors.filter(({ field }) => !(field in options.initial));
           if (errors.length === 0) {
             error.set(displayable(failure));
+          } else if (others.length > 0) {
+            error.set({ message: others.map(({ message }) => message).join(' ') });
           }
           reveal(errors);
           return errors;

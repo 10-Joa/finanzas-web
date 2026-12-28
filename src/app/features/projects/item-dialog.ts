@@ -231,7 +231,7 @@ export class ItemDialog {
     },
     rules: (path) => {
       required(path.name, { message: TEXT.enterWhatTheTaskIs });
-      optionalAmount(path.budgetAmount);
+      optionalAmount(path.budgetAmount, () => this.base);
       validate(path.areaName, ({ value }) =>
         this.creating() && !value().trim()
           ? { kind: 'required', message: TEXT.enterTheAreaName }

@@ -15,6 +15,7 @@ import { ApiError } from '../../core/http/api-error';
 import { Catalog } from '../../core/transactions/catalog';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import {
   deleteGoal,
@@ -24,7 +25,7 @@ import {
   updateGoal,
 } from '../../shared/api/functions';
 import { Goal, GoalProgress, GoalStatus } from '../../shared/api/models';
-import { formatDate, todayIn } from '../../shared/format/dates';
+import { formatDate } from '../../shared/format/dates';
 import { formatMoney } from '../../shared/format/money';
 import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { openForm } from '../../shared/ui/dialog-frame';
@@ -347,7 +348,7 @@ export class GoalDetail {
   });
   protected readonly status = computed(() => statusOf(this.goal()));
   protected readonly closed = computed(() => ['ACHIEVED', 'CANCELLED'].includes(this.status()));
-  private readonly today = computed(() => todayIn(this.active.workspace()?.timezone ?? 'UTC'));
+  private readonly today = inject(Today).date;
   protected readonly changing = signal(false);
 
   protected readonly data = resource({

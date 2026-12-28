@@ -365,7 +365,7 @@ export class GoalDialog {
       required(path.status, { message: TEXT.statusRequired });
       maxLength(path.name, 120, { message: TEXT.useUpTo120Characters });
       for (const field of [path.targetAmount, path.plannedMonthly]) {
-        optionalAmount(field);
+        optionalAmount(field, () => this.form.model().currency);
         validate(field, ({ value }) =>
           parseAmount(value()) === 0
             ? { kind: 'positive', message: TEXT.enterAnAmountGreaterThan }

@@ -5,6 +5,7 @@ import { ApiError, displayable } from '../../core/http/api-error';
 import { loadNames } from '../../core/transactions/catalog';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import {
   byCategoryReport,
@@ -17,13 +18,7 @@ import {
   monthlyReport,
   weeklyReport,
 } from '../../shared/api/functions';
-import {
-  BusinessDatePipe,
-  inSentence,
-  monthName,
-  monthRange,
-  todayIn,
-} from '../../shared/format/dates';
+import { BusinessDatePipe, inSentence, monthName, monthRange } from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
@@ -211,7 +206,7 @@ export class ReportsPage {
   ];
 
   protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
-  protected readonly today = computed(() => todayIn(this.active.workspace()?.timezone ?? 'UTC'));
+  protected readonly today = inject(Today).date;
   protected readonly current = computed(() => this.today().slice(0, 7));
   protected readonly chosen = computed(() => periodOf(this.period()));
   private readonly range = computed(() => rangeOf(this.chosen(), this.current()));

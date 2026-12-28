@@ -5,6 +5,7 @@ import { ApiError, displayable } from '../../core/http/api-error';
 import { categoryChoices } from '../../core/transactions/categories';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import {
   byCategoryReport,
@@ -22,7 +23,6 @@ import {
   isDate,
   monthName,
   monthRange,
-  todayIn,
 } from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { FORM_DIALOG } from '../../shared/ui/dialog-frame';
@@ -326,7 +326,7 @@ export class BudgetsPage {
   readonly month = input<string>();
 
   protected readonly base = computed(() => this.active.workspace()?.baseCurrency ?? '');
-  private readonly today = computed(() => todayIn(this.active.workspace()?.timezone ?? 'UTC'));
+  private readonly today = inject(Today).date;
   /** La puede escribir cualquiera: si no es un mes, el actual. */
   private readonly period = computed(() => {
     const month = this.month();

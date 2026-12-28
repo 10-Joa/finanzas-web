@@ -17,6 +17,11 @@ export interface DisplayableError {
   readonly supportCode?: string | null;
 }
 
+/** Los demás son errores de programación: su texto no es para la persona y deben llegar al registro. */
+export function isDisplayable(error: unknown): error is DisplayableError {
+  return error instanceof Error && 'supportCode' in error;
+}
+
 /** Fallo de una acción o de una carga. Los errores de un campo van junto a su campo, no aquí. */
 @Component({
   selector: 'app-error-message',

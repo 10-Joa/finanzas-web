@@ -39,6 +39,15 @@ export function formatMoney(
     .join('');
 }
 
+/** Si se escribe con céntimos. En pesos chilenos o yenes no los hay, y al mostrarlo se perderían. */
+export function hasCents(currency: string): boolean {
+  const { maximumFractionDigits } = new Intl.NumberFormat(APP_LOCALE, {
+    style: 'currency',
+    currency,
+  }).resolvedOptions();
+  return maximumFractionDigits !== 0;
+}
+
 /** `{{ amount | money: account.currency }}`. Sin monto (el API lo omite) muestra «—», nunca 0. */
 @Pipe({ name: 'money' })
 export class MoneyPipe implements PipeTransform {

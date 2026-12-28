@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, FormRoot } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { Account } from '../../core/auth/account';
 import { Session } from '../../core/auth/session';
 import { apiForm } from '../../core/forms/api-form';
 import { newPassword, repeatedPassword } from '../../core/forms/password-rules';
@@ -104,6 +105,7 @@ export class ResetPasswordPage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
+  private readonly account = inject(Account);
   private readonly toaster = inject(Toaster);
   protected readonly token = signal<string | null>(null);
 
@@ -145,7 +147,12 @@ export class ResetPasswordPage {
       throw error;
     }
     // El servidor cerró todas las sesiones de la cuenta, también la que hubiera en este navegador
-    this.session.close('person');
+    if (this.session.refreshToken()) {
+      // Puede ser de otra cuenta, y el servidor solo cerró las de esta
+      await this.account.signOut();
+    } else {
+      this.session.close('person');
+    }
     this.toaster.show(TEXT.passwordSavedSignInWith);
     await this.router.navigateByUrl('/login');
   }

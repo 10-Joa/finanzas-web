@@ -32,7 +32,7 @@ test('la navegación corresponde al tamaño de la pantalla', async ({ page }, { 
   await expect(page).toHaveURL('/summary');
   const side = page.getByRole('navigation', { name: 'Secciones', exact: true });
   const bottom = page.getByRole('navigation', { name: 'Secciones principales' });
-  const mobile = project.name === 'movil';
+  const mobile = project.name.startsWith('movil');
   await expect(bottom).toBeVisible({ visible: mobile });
   await expect(side).toBeVisible({ visible: !mobile });
   // Una sola forma visible de anotar: el «+» en el celular, el botón en los demás
@@ -48,7 +48,7 @@ test('la navegación corresponde al tamaño de la pantalla', async ({ page }, { 
 });
 
 test('en el menú cada sección lleva su icono', async ({ page }, { project }) => {
-  test.skip(project.name === 'movil', 'No tiene menú lateral');
+  test.skip(project.name.startsWith('movil'), 'No tiene menú lateral');
   await page.goto('/');
   const side = page.getByRole('navigation', { name: 'Secciones', exact: true });
   const links = side.getByRole('link');
@@ -62,7 +62,7 @@ test('en el menú cada sección lleva su icono', async ({ page }, { project }) =
 });
 
 test('el menú se oculta y se vuelve a mostrar, y se recuerda', async ({ page }, { project }) => {
-  test.skip(project.name === 'movil', 'No tiene menú lateral');
+  test.skip(project.name.startsWith('movil'), 'No tiene menú lateral');
   await page.goto('/settings');
   const side = page.getByRole('navigation', { name: 'Secciones', exact: true });
   const main = page.getByRole('main');
@@ -94,7 +94,7 @@ test('el menú se oculta y se vuelve a mostrar, y se recuerda', async ({ page },
 });
 
 test('con el menú oculto en el equipo, el celular sigue igual', async ({ page }, { project }) => {
-  test.skip(project.name !== 'movil', 'Solo el celular');
+  test.skip(!project.name.startsWith('movil'), 'Solo el celular');
   await page.addInitScript(() => localStorage.setItem('finanzas.menu', 'hidden'));
   await page.goto('/');
   await expect(page.getByRole('navigation', { name: 'Secciones principales' })).toBeVisible();
@@ -103,13 +103,34 @@ test('con el menú oculto en el equipo, el celular sigue igual', async ({ page }
 
 test('se llega a Proyectos desde el menú', async ({ page }, { project }) => {
   await page.goto('/');
-  if (project.name === 'movil') {
+  if (project.name.startsWith('movil')) {
     await page.getByRole('link', { name: 'Más' }).click();
   }
   await page.getByRole('link', { name: 'Proyectos' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeVisible();
   await expect(page).toHaveTitle('Proyectos · Finanzas');
   await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('al avanzar con el teclado, la barra de abajo no tapa lo que tiene el foco', async ({ page }, {
+  project,
+}) => {
+  test.skip(!project.name.startsWith('movil'), 'Solo el celular tiene barra abajo');
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeVisible();
+  const covered: string[] = [];
+  for (let i = 0; i < 45; i++) {
+    await page.keyboard.press('Tab');
+    const hidden = await page.evaluate(() => {
+      const [focused, bar] = [document.activeElement, document.querySelector('.bottom')];
+      if (!focused || !bar || bar.contains(focused) || !focused.closest('main')) return null;
+      const { top, bottom } = focused.getBoundingClientRect();
+      const limit = bar.getBoundingClientRect().top;
+      return top < limit && bottom <= limit + 1 ? null : focused.outerHTML.slice(0, 120);
+    });
+    if (hidden) covered.push(hidden);
+  }
+  expect(covered).toEqual([]);
 });
 
 test('con el teclado se puede saltar el menú', async ({ page }) => {

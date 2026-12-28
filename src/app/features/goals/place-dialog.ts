@@ -149,7 +149,7 @@ export class PlaceDialog {
     rules: (path) => {
       required(path.name, { message: TEXT.enterThePlace });
       maxLength(path.name, 120, { message: TEXT.useUpTo120Characters });
-      optionalAmount(path.estimatedCost);
+      optionalAmount(path.estimatedCost, () => this.goal.currency);
       maxLength(path.note, 500, { message: TEXT.useUpTo500Characters });
     },
     send: () => this.save(),

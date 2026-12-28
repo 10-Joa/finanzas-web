@@ -341,11 +341,21 @@ button.link {
   margin-block-start: var(--space-3);
 }
 
+// La barra inferior es fija: sin esto puede tapar lo que tiene el foco al avanzar con el teclado
+@media (width < 768px) {
+  html {
+    scroll-padding-block-end: calc(
+      var(--bottom-nav) + env(safe-area-inset-bottom) + var(--space-3)
+    );
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
