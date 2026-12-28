@@ -30,7 +30,7 @@ export interface User {
   id: string;
 
   /**
-   * Idioma y región de la interfaz (BCP 47).
+   * Idioma de la app y de los correos (BCP 47): `es-PE` o `en-US`. Se cambia con `PUT /me/language`.
    */
   locale: string;
 

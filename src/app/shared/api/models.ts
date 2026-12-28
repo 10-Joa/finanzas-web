@@ -56,6 +56,7 @@ export type { InvitationPreview } from './models/invitation-preview';
 export type { InvitationTokenRequest } from './models/invitation-token-request';
 export type { InviteRole } from './models/invite-role';
 export type { ItemStatus } from './models/item-status';
+export type { LanguageRequest } from './models/language-request';
 export type { LoginRequest } from './models/login-request';
 export type { MarkInstallmentRequest } from './models/mark-installment-request';
 export type { Member } from './models/member';
