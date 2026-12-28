@@ -1,6 +1,6 @@
 # Imagen de la web: los archivos compilados y nginx, que además lleva /api al backend. La usa el piloto (finanzas-backend/piloto).
 # Las imágenes base van fijadas por digest: Dependabot propone las nuevas cada semana
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
