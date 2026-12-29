@@ -47,3 +47,12 @@ export async function linkFor(email: string, page: string): Promise<string> {
   await expect.poll(find).toContain('token=');
   return find();
 }
+
+/** Como `register`, y confirma el correo con el enlace que le llega: hace falta para subir o descargar archivos. */
+export async function registerVerified(page: Page, name = 'Ana'): Promise<string> {
+  const email = await register(page, newEmail(), name);
+  await page.goto(await linkFor(email, 'verify-email'));
+  await expect(page.getByRole('heading', { name: 'Correo confirmado' })).toBeVisible();
+  await page.goto('/summary');
+  return email;
+}

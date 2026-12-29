@@ -10,6 +10,7 @@
     "test": "ng test --watch=false",
     "test:watch": "ng test",
     "test:integration": "bash tools/run-integration.sh",
+    "test:published": "bash tools/run-published.sh",
     "e2e": "playwright test",
     "api:update": "node tools/api-update.mjs",
     "api:generate": "node tools/api-generate.mjs"

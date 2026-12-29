@@ -62,6 +62,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run e2e -- --shard=${{ matrix.parte }}/3
+      - name: La versión que se publica, con el servidor dormido
+        if: matrix.parte == 1
+        run: npm run test:published
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { FileAccess } from '../../core/auth/file-access';
 import { ApiError, displayable } from '../../core/http/api-error';
 import { loadNames } from '../../core/transactions/catalog';
 import { Transactions } from '../../core/transactions/transactions';
@@ -187,6 +188,7 @@ const TEXT = texts({
 })
 export class ReportsPage {
   protected readonly t = TEXT;
+  private readonly files = inject(FileAccess);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly toaster = inject(Toaster);
@@ -413,7 +415,7 @@ export class ReportsPage {
   }
 
   protected async export(): Promise<void> {
-    if (this.exporting()) {
+    if (this.exporting() || !this.files.canDownload()) {
       return;
     }
     this.exporting.set(true);

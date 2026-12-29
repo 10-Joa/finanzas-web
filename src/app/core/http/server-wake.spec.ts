@@ -35,11 +35,16 @@ describe('ServerWake', () => {
     http.expectOne(ALIVE).error(new ProgressEvent('error'));
   };
 
+  const site = vi.fn(() => Promise.resolve(new Response()));
+
   beforeEach(() => {
     vi.useFakeTimers();
+    site.mockImplementation(() => Promise.resolve(new Response()));
+    vi.stubGlobal('fetch', site);
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
@@ -98,6 +103,16 @@ describe('ServerWake', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(tired.error).toBeInstanceOf(ApiError);
     http.expectNone(`${API}/features`);
+  });
+
+  it('si tampoco se llega a la web, es la conexión: falla enseguida y no culpa al servidor', async () => {
+    start(ALIVE);
+    site.mockRejectedValue(new TypeError('Failed to fetch'));
+    const cut = get();
+    asleep();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cut.error).toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(TestBed.inject(ServerWake).slow()).toBe(false);
   });
 
   it('donde el servidor no se duerme, no pregunta', () => {

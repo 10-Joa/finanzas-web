@@ -40,11 +40,14 @@ Los interceptores solo actúan sobre `API_URL`: **el token nunca sale hacia otro
 | Orden | Interceptor | Qué hace |
 |---|---|---|
 | 1 | `loading` | Barra de carga. `SILENT` la evita |
-| 2 | `auth` | Pone el token. Ante `AUTH_TOKEN_INVALID` renueva una vez y repite la petición. `NO_RENEWAL` lo evita |
-| 3 | `retry` | Repite solo lecturas, hasta dos veces, ante un fallo de red o 502, 503 y 504 |
-| 4 | `requestId` | Un UUID por intento |
-| 5 | `workspace` | `X-Workspace-Id`, solo en las operaciones que lo piden. Ante `NOT_A_MEMBER` o `ROLE_INSUFFICIENT` vuelve a pedir los espacios |
-| 6 | `error` | Traduce la respuesta a `ApiError` |
+| 2 | `wake` | Publicada, espera a que el servidor despierte antes de enviar nada (ADR 0028) |
+| 3 | `auth` | Pone el token. Ante `AUTH_TOKEN_INVALID` renueva una vez y repite la petición. `NO_RENEWAL` lo evita |
+| 4 | `retry` | Repite solo lecturas, hasta dos veces, ante un fallo de red o 502, 503 y 504 |
+| 5 | `requestId` | Un UUID por intento |
+| 6 | `language` | El idioma de los mensajes del servidor |
+| 7 | `workspace` | `X-Workspace-Id`, solo en las operaciones que lo piden. Ante `NOT_A_MEMBER` o `ROLE_INSUFFICIENT` vuelve a pedir los espacios |
+| 8 | `timeout` | Límite de tiempo de cada intento |
+| 9 | `error` | Traduce la respuesta a `ApiError` |
 
 Qué rutas son públicas y cuáles piden espacio **sale del contrato** (`contract-routes.ts`, generado): no se mantiene a mano.
 

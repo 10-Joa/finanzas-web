@@ -4,8 +4,8 @@ import { FormField, FormRoot, required, validate } from '@angular/forms/signals'
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../shared/api/api';
-import { registerOccurrence, updateTransaction } from '../../shared/api/functions';
-import { TxType } from '../../shared/api/models';
+import { getTransaction, registerOccurrence, updateTransaction } from '../../shared/api/functions';
+import { TransactionInput, TxType } from '../../shared/api/models';
 import { amountText, parseAmount, parseRate, rateText } from '../../shared/format/amounts';
 import { formatDate, todayIn } from '../../shared/format/dates';
 import { DialogFrame } from '../../shared/ui/dialog-frame';
@@ -15,11 +15,11 @@ import { SubmitButton } from '../../shared/ui/submit-button';
 import { Toaster } from '../../shared/ui/toast';
 import { positiveAmount } from '../forms/amount-rules';
 import { apiForm } from '../forms/api-form';
-import { ApiError } from '../http/api-error';
+import { ApiError, mayHaveArrived } from '../http/api-error';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { Catalog } from './catalog';
 import { describe } from './describe';
-import { shortMessage, shortOf, suggestedRate } from './entry';
+import { shortMessage, shortOf, suggestedRate, toldBy } from './entry';
 import { rememberRate } from './remember-rate';
 import { SETTLED, SettleTarget } from './settle';
 import { Transactions } from './transactions';
@@ -237,6 +237,8 @@ export class SettleDialog {
       : shortMessage(catalog.names.get(accountId) ?? '', available, this.currency());
   });
   private proposed = '';
+  /** Un envío anterior se quedó sin respuesta: pudo haber llegado. */
+  private unsure = false;
 
   constructor() {
     effect(() => {
@@ -277,25 +279,29 @@ export class SettleDialog {
       const { id, type, note, categoryId, toAccountId, toAmount, projectId, projectItemId } =
         this.original;
       const { version } = this.original;
-      const sent = firstValueFrom(
-        this.api.invoke(updateTransaction, {
-          transactionId: id,
-          body: {
-            ...{ type, note, categoryId, toAccountId, toAmount, projectId, projectItemId },
-            ...{ date, amount, accountId, status: 'POSTED' },
-            exchangeRate: this.transfer ? this.original.exchangeRate : exchangeRate,
-            version,
-          },
-        }),
-      );
+      const body: TransactionInput = {
+        ...{ type, note, categoryId, toAccountId, toAmount, projectId, projectItemId },
+        ...{ date, amount, accountId, status: 'POSTED' },
+        exchangeRate: this.transfer ? this.original.exchangeRate : exchangeRate,
+      };
       try {
-        await sent;
+        await firstValueFrom(
+          this.api.invoke(updateTransaction, { transactionId: id, body: { ...body, version } }),
+        );
       } catch (error) {
-        if (error instanceof ApiError && error.code === 'TRANSACTION_CHANGED') {
+        if (!(error instanceof ApiError) || error.code !== 'TRANSACTION_CHANGED') {
+          this.unsure ||= mayHaveArrived(error);
+          throw error;
+        }
+        // Tras un corte de red puede ser el cambio de esta misma persona, que sí había llegado
+        const latest = this.unsure
+          ? await firstValueFrom(this.api.invoke(getTransaction, { transactionId: id }))
+          : null;
+        if (latest?.status !== 'POSTED' || !toldBy(latest, body)) {
           // La página de atrás se pone al día: al volver a abrirlo ya sale el cambio
           this.transactions.notify();
+          throw error;
         }
-        throw error;
       }
     }
     if (exchangeRate) {

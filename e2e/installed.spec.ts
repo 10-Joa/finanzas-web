@@ -97,9 +97,11 @@ class Published {
       }
       const other = this.changed.get(path.includes('.') ? path : '/index.html');
       void fetch(this.built + path).then(async (answer) => {
-        for (const name of ['content-type', 'content-security-policy', 'cache-control']) {
+        for (const name of ['content-type', 'content-security-policy']) {
           response.setHeader(name, answer.headers.get(name) ?? '');
         }
+        // Sin la copia del propio navegador: solo cuenta lo que guarda el service worker
+        response.setHeader('cache-control', 'no-store');
         response.statusCode = other === null ? 404 : answer.status;
         response.end(other ?? Buffer.from(await answer.arrayBuffer()));
       });

@@ -18,13 +18,13 @@ for _ in $(seq 60); do docker exec "$NAME" pg_isready -q -h 127.0.0.1 -U finanza
 # FRONTEND_URL: el origen con el que se presenta jsdom. LOCAL_ENV_FILE: no lee el .env del backend, así que no envía correos.
 # RECURRING_JOB_INTERVAL: los fijos se anotan enseguida, sin esperar un minuto. ACCOUNT_DELETION_JOB_INTERVAL: igual con las
 # cuentas por eliminar; la prueba adelanta su fecha en la base temporal (DB_CONTAINER)
-LOCAL_ENV_FILE=ninguno MAIL_ENABLED=false RECURRING_JOB_INTERVAL=3s ACCOUNT_DELETION_JOB_INTERVAL=2s DB_PORT=$PG_PORT SERVER_PORT=$API_PORT \
+LOCAL_ENV_FILE=ninguno MAIL_ENABLED=false RECURRING_JOB_INTERVAL=3s RECURRING_JOB_INITIAL_DELAY=1s ACCOUNT_DELETION_JOB_INTERVAL=2s DB_PORT=$PG_PORT SERVER_PORT=$API_PORT \
   FRONTEND_URL=http://localhost:3000 RATE_LIMIT_MAX_REQUESTS=1000 RATE_LIMIT_MAX_REGISTRATIONS=1000 \
   JWT_PRIVATE_KEY_LOCATION="$TMP/private.pem" JWT_PUBLIC_KEY_LOCATION="$TMP/public.pem" \
   java -jar "$BACKEND_DIR"/build/libs/finanzas-api-*.jar > "$TMP/api.log" 2>&1 &
 API_PID=$!
-for _ in $(seq 120); do curl -fsS "http://localhost:$API_PORT/actuator/health" >/dev/null 2>&1 && break; kill -0 "$API_PID" 2>/dev/null || break; sleep 0.5; done
-curl -fsS "http://localhost:$API_PORT/actuator/health" >/dev/null || { tail -40 "$TMP/api.log"; exit 1; }
+for _ in $(seq 120); do curl -fsS "http://localhost:$API_PORT/actuator/health/readiness" >/dev/null 2>&1 && break; kill -0 "$API_PID" 2>/dev/null || break; sleep 0.5; done
+curl -fsS "http://localhost:$API_PORT/actuator/health/readiness" >/dev/null || { tail -40 "$TMP/api.log"; exit 1; }
 
 # A la vez: el cliente HTTP (Vitest) y la app en el navegador, con dos pestañas (Playwright)
 FAILED=0

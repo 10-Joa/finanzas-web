@@ -17,7 +17,7 @@ import { Api } from '../../shared/api/api';
 import {
   accountBalances,
   byCategoryReport,
-  listContributions,
+  contributionTotals,
   listGoals,
   listPlans,
   listRates,
@@ -613,19 +613,18 @@ export class SummaryPage {
 
   /** Lo aportado a las metas ese mes. Sin metas no se muestra. */
   private async savings(month: string) {
-    const [goals, rates] = await Promise.all([
+    const [goals, totals, rates] = await Promise.all([
       firstValueFrom(this.api.invoke(listGoals)),
+      firstValueFrom(this.api.invoke(contributionTotals, { month })),
       firstValueFrom(this.api.invoke(listRates)),
     ]);
     if (goals.length === 0) {
       return undefined;
     }
-    const all = await Promise.all(
-      goals.map(async ({ id, currency }) => ({
-        currency,
-        contributions: await firstValueFrom(this.api.invoke(listContributions, { goalId: id })),
-      })),
-    );
+    const all = goals.map(({ id, currency }) => ({
+      currency,
+      saved: totals.find(({ goalId }) => goalId === id)?.amount ?? 0,
+    }));
     return savedInAll(all, month, rates, this.base());
   }
 

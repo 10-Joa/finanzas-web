@@ -4,6 +4,7 @@ import { Observable, defer, firstValueFrom, from, of, switchMap, tap, timeout } 
 import { environment } from '../../../environments/environment';
 import { ApiError, networkError } from './api-error';
 import { API_URL, apiPath } from './api-url';
+import { siteReachable } from './own-site';
 
 export const WAKE_URL = new InjectionToken<string | null>('WAKE_URL', {
   providedIn: 'root',
@@ -62,8 +63,8 @@ export class ServerWake {
     }, NOTICE_AFTER);
     try {
       while (!(await this.isAwake(url))) {
-        // Sin red no hay nada que esperar
-        if (!navigator.onLine || Date.now() - start > GIVE_UP_AFTER) {
+        // Sin red no hay nada que esperar, y `onLine` no siempre lo sabe
+        if (!navigator.onLine || Date.now() - start > GIVE_UP_AFTER || !(await siteReachable())) {
           throw networkError();
         }
         await new Promise((resolve) => setTimeout(resolve, PAUSE));

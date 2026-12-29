@@ -37,7 +37,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10F1 | Prueba piloto en el equipo: web, API y base en Docker, con sus datos y sus puertos | **Hecho** (se maneja desde el backend, paso 32) |
 | F10F2 | Instalarla en el celular (PWA) y avisar de versiones nuevas | **Hecho** |
 | F10F3 | Anotar sin conexión | Más adelante (decisión de la persona) |
-| F10G | Publicación: web en Vercel, API en Render y base en Neon | Código listo; **siguiente**, crear los servicios. La guía es `../subida/PROCESO-DE-SUBIDA.md`, solo en el equipo de la persona |
+| F10G | Publicación: web en Vercel, API en Render y base en Neon | Código listo y corregido tras la revisión final (necesita el paso 33 del backend); **siguiente**, crear los servicios. La guía es `../subida/PROCESO-DE-SUBIDA.md`, solo en el equipo de la persona |
 
 **Al retomar:**
 
@@ -84,6 +84,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | `npm test` · `npm run test:watch` | Pruebas unitarias |
 | `npm run e2e` | Navegador, en tres tamaños (compila para producción) |
 | `npm run test:integration` | Contra el backend real, con base temporal: el cliente (Vitest) y la app con varias pestañas (Playwright). Usa los puertos 3000 y 18080. Se lanza desde **Git Bash** (en PowerShell, `bash` puede ser el de WSL). `SKIP_BUILD=1` usa el `.jar` ya compilado |
+| `npm run test:published` | La versión que se publica, con el servidor en otro dominio y dormido |
 | `bash piloto/piloto.sh`, en `../finanzas-backend` | La app entera en Docker, como publicada: http://localhost:8081. Guía en su `piloto/README.md` |
 | `npm run lint` · `npm run format` | Revisar · dar formato |
 | `npm run api:update` | Copiar el contrato del backend y regenerar el cliente |
@@ -91,7 +92,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 ## 5. Pendientes y decisiones abiertas
 
 1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
-2. **Publicación:** la compilación de producción espera el API en el mismo dominio (`/api/v1`). En Vercel se consigue con una regla en `vercel.json` que lo lleve a Render, y se añade al publicar. Entonces se decide también si la sesión pasa a una cookie (ADR 0026).
+2. **Publicación:** la web llama directo al API en Render, sin proxy (ADR 0028). La sesión sigue en `localStorage`. Faltan crear los servicios.
 3. **El nombre «Espacio»:** decidido, se queda por ahora («Space» en inglés). No volver a preguntarlo.
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
 5. **Novedades:** decidido, solo las ve el dueño, las de cada uno de sus espacios (ADR 0019 y 0023).

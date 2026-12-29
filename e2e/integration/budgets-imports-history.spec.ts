@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { register } from './support';
+import { registerVerified } from './support';
 
 const closed = (page: Page) => expect(page.getByRole('dialog')).toHaveCount(0);
 const today = () =>
@@ -17,7 +17,7 @@ async function account(page: Page, name: string, type: string) {
 test('importar, ver el gasto en un presupuesto, deshacer y encontrarlo en el historial', async ({
   page,
 }) => {
-  await register(page);
+  await registerVerified(page);
   await page.goto('/accounts');
   await account(page, 'Banco', 'SAVINGS');
   await account(page, 'Visa', 'CREDIT_CARD');
@@ -79,7 +79,7 @@ test('importar, ver el gasto en un presupuesto, deshacer y encontrarlo en el his
 test('un límite con categoría nueva, corregir un gasto y ponerse un nombre: todo sale en el historial', async ({
   page,
 }) => {
-  await register(page, undefined, 'Mi cuenta');
+  await registerVerified(page, 'Mi cuenta');
   await page.goto('/accounts');
   await account(page, 'Banco', 'SAVINGS');
 
@@ -123,7 +123,7 @@ test('un límite con categoría nueva, corregir un gasto y ponerse un nombre: to
 });
 
 test('el ejemplo que se descarga en inglés lo entiende el servidor', async ({ page }) => {
-  await register(page);
+  await registerVerified(page);
   await page.goto('/accounts');
   await account(page, 'Banco', 'SAVINGS');
 

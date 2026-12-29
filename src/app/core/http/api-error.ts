@@ -69,6 +69,10 @@ export async function toApiError(
     return networkError();
   }
   const problem = await readProblem(response.error);
+  if (response.status === 504 && !problem) {
+    // No contestó el servidor: es la app guardada en el equipo, o un intermediario, diciendo que no se llega a él
+    return networkError();
+  }
   const requestId =
     problem?.requestId ?? response.headers.get('X-Request-Id') ?? sentRequestId ?? null;
   // En un 500 el detalle del servidor ya repite el código de soporte: aquí se muestra aparte

@@ -1,5 +1,6 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { NavigationError } from '@angular/router';
+import { siteReachable } from '../http/own-site';
 import { texts } from '../../shared/i18n/language';
 import { Toaster } from '../../shared/ui/toast';
 import { readStored, writeStored } from '../storage/browser-storage';
@@ -50,7 +51,7 @@ export class NewVersion {
   }
 
   private async recover(url?: string): Promise<void> {
-    if (!(await this.reachable())) {
+    if (!(await siteReachable())) {
       // Recargar sin red dejaría la pantalla en blanco
       this.toaster.show(TEXT.couldntOpen);
       return;
@@ -62,16 +63,6 @@ export class NewVersion {
       this.toaster.show(TEXT.reloadToContinue, { label: TEXT.reload, run: reload, stays: true });
     } else {
       reload();
-    }
-  }
-
-  private async reachable(): Promise<boolean> {
-    try {
-      // `ngsw-bypass`: contesta el servidor, sin pasar por el service worker
-      const answer = await fetch('/index.html?ngsw-bypass', { method: 'HEAD', cache: 'no-store' });
-      return answer.ok;
-    } catch {
-      return false;
     }
   }
 

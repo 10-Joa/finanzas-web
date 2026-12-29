@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Page, expect, test } from '@playwright/test';
-import { register } from './support';
+import { registerVerified } from './support';
 
 const closed = (page: Page) => expect(page.getByRole('dialog')).toHaveCount(0);
 const day = (offset: number) =>
@@ -34,7 +34,7 @@ async function move(page: Page, type: string, amount: string, from: string, cate
 test('reportes: cifras, una cuenta, tarjetas, lo que viene en dólares y el CSV', async ({
   page,
 }) => {
-  await register(page);
+  await registerVerified(page);
   await page.goto('/accounts');
   await account(page, 'Banco', 'SAVINGS');
   await account(page, 'Dólares', 'SAVINGS', 'USD');

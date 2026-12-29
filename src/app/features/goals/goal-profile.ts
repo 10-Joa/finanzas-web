@@ -1,6 +1,7 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { FileAccess } from '../../core/auth/file-access';
 import { ApiError } from '../../core/http/api-error';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
@@ -141,7 +142,7 @@ const TEXT = texts({
               type="button"
               class="btn"
               [attr.aria-disabled]="uploading() || null"
-              (click)="uploading() || file.click()"
+              (click)="uploading() || !files.canUpload() || file.click()"
             >
               {{ uploading() ? t.uploading : goal().coverUrl ? t.changePhoto : t.addPhoto }}
             </button>
@@ -350,6 +351,7 @@ const TEXT = texts({
 })
 export class GoalProfile {
   protected readonly t = TEXT;
+  protected readonly files = inject(FileAccess);
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
   private readonly toaster = inject(Toaster);

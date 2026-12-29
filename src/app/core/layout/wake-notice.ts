@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, DOCUMENT, ElementRef, inject } from '@angular/core';
 import { texts } from '../../shared/i18n/language';
 import { ServerWake } from '../http/server-wake';
 
@@ -19,12 +19,25 @@ const TEXT = texts({
   host: { role: 'status', 'aria-live': 'polite' },
   template: `
     @if (server.slow()) {
-      <p class="notice">{{ t.wakingUp }}</p>
+      <p>{{ t.wakingUp }}</p>
     }
   `,
   styles: `
+    :host {
+      position: fixed;
+      inset: env(safe-area-inset-top) 0 auto;
+      z-index: 1100;
+      display: grid;
+      justify-content: center;
+      padding: var(--space-2) var(--space-4);
+      pointer-events: none;
+    }
     p {
-      margin: var(--space-4);
+      max-inline-size: 40rem;
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-control);
+      background: var(--color-text);
+      color: var(--color-surface);
     }
   `,
 })
@@ -33,6 +46,8 @@ export class WakeNotice {
   protected readonly server = inject(ServerWake);
 
   constructor() {
+    // Como los avisos: al abrir un diálogo se oculta el resto de la app, y la página puede estar desplazada
+    inject(DOCUMENT).body.append(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
     // Se despierta al abrir la app: mientras la persona escribe su contraseña ya se gana tiempo
     this.server.ready().subscribe({ error: () => undefined });
   }

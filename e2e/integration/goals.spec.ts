@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { register } from './support';
+import { registerVerified } from './support';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const figure = (page: Page, label: string) =>
@@ -12,7 +12,7 @@ const closed = (page: Page) => expect(page.getByRole('dialog')).toHaveCount(0);
 test('una meta: gastos que no cambian su monto, aportes, retiro, simulador, foto y eliminar', async ({
   page,
 }) => {
-  await register(page);
+  await registerVerified(page);
   await page.goto('/accounts');
   for (const [name, opening] of [
     ['Banco', '5000'],

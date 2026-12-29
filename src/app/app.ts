@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Appearance } from './core/layout/appearance';
+import { AppUpdates } from './core/layout/app-updates';
 import { Install } from './core/layout/install';
 import { LoadingBar } from './core/layout/loading-bar';
 import { WakeNotice } from './core/layout/wake-notice';
@@ -15,4 +16,6 @@ export class App {
   /** Se crea con la app: también viste las páginas de entrar. */
   protected readonly appearance = inject(Appearance);
   protected readonly install = inject(Install);
+  /** Desde el principio: una versión que termina de bajar antes de entrar también se avisa. */
+  protected readonly updates = inject(AppUpdates);
 }
