@@ -5,7 +5,8 @@ import { extname, join, normalize } from 'node:path';
 import { URL } from 'node:url';
 
 const port = Number(process.argv[2] ?? 4300);
-const { headers, rewrites, outputDirectory } = JSON.parse(readFileSync('vercel.json', 'utf8'));
+const { headers, rewrites, ...hosting } = JSON.parse(readFileSync('vercel.json', 'utf8'));
+const outputDirectory = process.argv[3] ?? hosting.outputDirectory;
 const whole = (rule) => ({ ...rule, test: new RegExp(`^${rule.source}$`) });
 const rules = headers.map(whole);
 const pages = rewrites.map(whole);

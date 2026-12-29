@@ -6,7 +6,7 @@ import { PASSWORD, linkFor, login, mailsFor, newEmail, register } from './suppor
 /** Los 14 días no se pueden esperar: se adelanta la fecha en la base temporal de estas pruebas. */
 function letTimePass(email: string): void {
   hurry(
-    `UPDATE users SET deletion_at = now() WHERE email = '${email}' AND deletion_at IS NOT NULL`,
+    `UPDATE users SET deletion_at = now(), deletion_reminded_at = now() WHERE email = '${email}' AND deletion_at IS NOT NULL`,
   );
 }
 

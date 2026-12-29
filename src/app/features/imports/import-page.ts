@@ -2,6 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { FileAccess } from '../../core/auth/file-access';
 import { ApiError, displayable } from '../../core/http/api-error';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
@@ -186,7 +187,7 @@ const plural = (many: number) => counted(many, TEXT.count);
             type="button"
             class="btn btn-primary"
             [attr.aria-disabled]="busy() || null"
-            (click)="busy() || file.click()"
+            (click)="busy() || !files.canUpload() || file.click()"
           >
             {{ busy() ? t.readingTheFile : t.chooseFile }}
           </button>
@@ -397,6 +398,7 @@ const plural = (many: number) => counted(many, TEXT.count);
 })
 export class ImportPage {
   protected readonly t = TEXT;
+  protected readonly files = inject(FileAccess);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);

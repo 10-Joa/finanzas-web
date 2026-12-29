@@ -225,6 +225,8 @@ export type { GoalProjection$Params as GoalProjection$Params } from './fn/saving
 export { goalProjection as goalProjection } from './fn/savings/goal-projection';
 export type { GoalTermOptions$Params as GoalTermOptions$Params } from './fn/savings/goal-term-options';
 export { goalTermOptions as goalTermOptions } from './fn/savings/goal-term-options';
+export type { ContributionTotals$Params as ContributionTotals$Params } from './fn/savings/contribution-totals';
+export { contributionTotals as contributionTotals } from './fn/savings/contribution-totals';
 export type { ListContributions$Params as ListContributions$Params } from './fn/savings/list-contributions';
 export { listContributions as listContributions } from './fn/savings/list-contributions';
 export type { AddContribution$Params as AddContribution$Params } from './fn/savings/add-contribution';

@@ -87,6 +87,7 @@ export const WORKSPACE_ROUTES: readonly string[] = [
   'GET /savings/goals/{goalId}/progress',
   'GET /savings/goals/{goalId}/projection',
   'GET /savings/goals/{goalId}/term-options',
+  'GET /savings/contributions/totals',
   'GET /savings/goals/{goalId}/contributions',
   'POST /savings/goals/{goalId}/contributions',
   'DELETE /savings/goals/{goalId}/contributions/{contributionId}',

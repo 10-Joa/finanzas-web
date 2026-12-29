@@ -1,6 +1,7 @@
 import { HttpContext } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { FileAccess } from '../auth/file-access';
 import { ApiError, displayable } from '../http/api-error';
 import { FOR_WORKSPACE } from '../http/workspace.interceptor';
 import { Api } from '../../shared/api/api';
@@ -90,13 +91,14 @@ export class SaveSpacesCard {
   protected readonly t = TEXT;
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
+  private readonly files = inject(FileAccess);
   readonly spaces = input.required<readonly Workspace[]>();
   readonly heading = input(TEXT.firstSaveABackup);
   protected readonly saving = signal<string | null>(null);
   protected readonly saveError = signal<DisplayableError | null>(null);
 
   protected async save(space: Workspace): Promise<void> {
-    if (this.saving()) {
+    if (this.saving() || !this.files.canDownload()) {
       return;
     }
     this.saving.set(space.id);

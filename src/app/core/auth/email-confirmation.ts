@@ -7,7 +7,7 @@ import { ApiError } from '../http/api-error';
 import { SILENT } from '../http/loading.interceptor';
 import { Session } from './session';
 
-/** Confirmar el correo: hace falta para invitar y para aceptar invitaciones. */
+/** Confirmar el correo: hace falta para invitar, aceptar invitaciones y usar archivos. */
 @Injectable({ providedIn: 'root' })
 export class EmailConfirmation {
   private readonly api = inject(Api);

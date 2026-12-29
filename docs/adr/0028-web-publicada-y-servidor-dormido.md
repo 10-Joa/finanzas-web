@@ -8,4 +8,8 @@
 - Decisión 5: se empieza a despertar al abrir la app, también en Entrar, y a los 3 segundos se avisa con una franja.
 - Decisión 6: Vercel solo despliega la rama `produccion` (`git.deploymentEnabled`).
 - Decisión 7: la sesión sigue en `localStorage` (ADR 0004). Con la web y el API en dominios distintos, una cookie sería de terceros y Safari la bloquea. Para cambiarlo haría falta un dominio propio.
+- Decisión 8: si el API no contesta, se mira también si se llega a la propia web. Si tampoco, es la conexión: se dice enseguida y no se espera al servidor.
+- Decisión 9: el turno entre pestañas se pide con el servidor ya despierto, para no bloquear a las demás.
+- Decisión 10: los archivos exigen el correo confirmado (ADR 0045 del backend). `FileAccess` lo explica antes de elegir el archivo y ofrece otro correo.
+- Consecuencia: cerrar sesión con el servidor dormido la borra de este equipo, pero no la anula en el servidor hasta que caduque. Se acepta: solo importa si alguien ya había copiado el token, y en Ajustes se pueden cerrar las demás.
 - Consecuencia: tras 10 minutos sin uso, la primera petición lleva una pregunta más, de décimas de segundo si el servidor está despierto.

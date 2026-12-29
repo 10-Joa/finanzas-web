@@ -617,7 +617,16 @@ test('sin metas, y si falla la carga', async ({ page }) => {
 test('el resumen dice lo ahorrado ese mes, y sin el módulo no lo pide', async ({ page }) => {
   const month = { month: '2026-12', income: 2000, expense: 500, net: 1500, savingsRate: 0.75 };
   const report = ok({ averageIncome: 0, averageExpense: 0, months: [month] });
-  await signedIn(page, { ...DATA, 'GET /reports/monthly': report });
+  await signedIn(page, {
+    ...DATA,
+    'GET /reports/monthly': report,
+    // Una sola petición, no una por meta
+    'GET /savings/contributions/totals': (route) => {
+      const month = new URL(route.request().url()).searchParams.get('month');
+      return ok([{ goalId: 'trip', amount: month === '2026-12' ? 700 : 150 }])(route);
+    },
+    'GET /savings/goals/trip/contributions': problem(500, 'INTERNAL', 'No hace falta.'),
+  });
   await page.goto('/summary');
   const saved = figure(page, 'Ahorrado este mes');
   await expect(saved).toContainText('S/ 700.00');

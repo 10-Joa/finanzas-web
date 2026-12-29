@@ -61,6 +61,7 @@ export async function api(page: Page, answers: Record<string, Answer> = {}): Pro
     'GET /exchange-rates': ok([]),
     'GET /projects': ok([]),
     'GET /savings/goals': ok([]),
+    'GET /savings/contributions/totals': ok([]),
     'GET /savings/summary': ok({ totalSaved: 0, activeGoals: 0, goals: [] }),
     'GET /installment-plans': ok([]),
     'GET /recurring-rules': ok([]),

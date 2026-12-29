@@ -14,15 +14,14 @@ export function savedIn(contributions: readonly Contribution[], month: string): 
 
 /** Lo ahorrado ese mes en todas las metas, en la moneda del espacio. `missing`: las que no se pueden convertir. */
 export function savedInAll(
-  goals: readonly { currency: string; contributions: readonly Contribution[] }[],
+  goals: readonly { currency: string; saved: number }[],
   month: string,
   rates: readonly ExchangeRate[],
   base: string,
 ): { amount: number; missing: string[] } {
   const missing = new Set<string>();
   let cents = 0;
-  for (const { currency, contributions } of goals) {
-    const saved = savedIn(contributions, month);
+  for (const { currency, saved } of goals) {
     const rate = currency === base ? 1 : suggestedRate(rates, currency, base, monthRange(month).to);
     if (saved !== 0 && rate === undefined) {
       missing.add(currency);

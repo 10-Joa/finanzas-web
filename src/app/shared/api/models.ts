@@ -42,6 +42,7 @@ export type { GoalProfile } from './models/goal-profile';
 export type { GoalProgress } from './models/goal-progress';
 export type { GoalProjection } from './models/goal-projection';
 export type { GoalStatus } from './models/goal-status';
+export type { GoalTotal } from './models/goal-total';
 export type { ImportBatch } from './models/import-batch';
 export type { ImportPreview } from './models/import-preview';
 export type { ImportStatus } from './models/import-status';

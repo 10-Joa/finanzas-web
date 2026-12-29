@@ -7,12 +7,12 @@ const TEXT = texts({
   es: {
     confirmYourEmail: 'Confirma tu correo',
     confirmYourEmailToSend:
-      'Confirma tu correo para invitar y aceptar invitaciones. Te enviamos un enlace.',
+      'Confirma tu correo para invitar, aceptar invitaciones y subir o descargar archivos. Te enviamos un enlace.',
   },
   en: {
     confirmYourEmail: 'Confirm your email',
     confirmYourEmailToSend:
-      'Confirm your email to send and accept invitations. We sent you a link.',
+      'Confirm your email to send and accept invitations, and to upload or download files. We sent you a link.',
   },
 });
 

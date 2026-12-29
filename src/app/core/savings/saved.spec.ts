@@ -21,11 +21,11 @@ it('convierte a la moneda del espacio y dice lo que no puede convertir', () => {
     },
   ];
   const goals = [
-    { currency: 'PEN', contributions: [put('2026-12-05', 100)] },
-    { currency: 'USD', contributions: [put('2026-12-05', 10)] },
-    { currency: 'EUR', contributions: [put('2026-12-05', 10)] },
+    { currency: 'PEN', saved: 100 },
+    { currency: 'USD', saved: 10 },
+    { currency: 'EUR', saved: 10 },
     // Sin aportes ese mes: no falta nada
-    { currency: 'GBP', contributions: [put('2026-11-05', 10)] },
+    { currency: 'GBP', saved: 0 },
   ];
   expect(savedInAll(goals, '2026-12', rates, 'PEN')).toEqual({ amount: 137, missing: ['EUR'] });
 });

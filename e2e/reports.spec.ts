@@ -328,6 +328,31 @@ test.describe('Resumen', () => {
     expect(sent[0]).toMatchObject({ toAccountId: 'usd', toAmount: 3, exchangeRate: 4, amount: 12 });
   });
 
+  test('si se cortó la red pero ya se había marcado, al repetirlo no culpa a nadie', async ({
+    page,
+  }) => {
+    let tries = 0;
+    let amount = 0;
+    await signedIn(page, {
+      ...DATA,
+      'GET /transactions/n-1': (route) =>
+        ok({ ...WATER, status: 'POSTED', date: '2026-12-24', amount, version: 1 })(route),
+      'PUT /transactions/n-1': (route) => {
+        amount = (route.request().postDataJSON() as { amount: number }).amount;
+        return ++tries % 2 === 1
+          ? route.abort()
+          : problem(409, 'TRANSACTION_CHANGED', 'El movimiento cambió.')(route);
+      },
+    });
+    await page.goto('/summary');
+    await page.getByRole('button', { name: /Toca para confirmar/ }).click();
+    const save = page.getByRole('dialog').getByRole('button', { name: 'Marcar como pagado' });
+    await save.click();
+    await expect(page.getByText('No se pudo conectar con el servidor.')).toBeVisible();
+    await save.click();
+    await expect(page.getByText('Marcado como pagado.')).toBeVisible();
+  });
+
   test('si no se puede marcar, dice por qué', async ({ page }) => {
     await signedIn(page, {
       ...DATA,

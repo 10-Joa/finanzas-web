@@ -57,8 +57,9 @@ export class TokenRefresher {
     return defer(() => {
       if (!this.inFlight) {
         const stale = this.session.accessToken();
-        this.inFlight = this.lock
-          .run(() => this.renew(stale))
+        // El turno se pide con el servidor ya despierto: si no, cerrar sesión esperaría minutos en otra pestaña
+        this.inFlight = firstValueFrom(this.server.ready())
+          .then(() => this.lock.run(() => this.renew(stale)))
           .finally(() => {
             this.inFlight = null;
           });

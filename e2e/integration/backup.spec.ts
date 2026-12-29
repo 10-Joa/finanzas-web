@@ -1,11 +1,11 @@
 import { Page, expect, test } from '@playwright/test';
-import { PASSWORD, register } from './support';
+import { PASSWORD, registerVerified } from './support';
 
 const pick = (page: Page, path: string) =>
   page.getByLabel('Archivo de la copia').setInputFiles(path);
 
 test('descargar un espacio, reemplazarlo con su copia y cargarlo como otro', async ({ page }) => {
-  await register(page);
+  await registerVerified(page);
   const addAccount = async (name: string, amount: string) => {
     await page.goto('/accounts');
     await page.getByRole('button', { name: '+ Nueva cuenta' }).click();

@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, maxLength, validate } from '@angular/forms/signals';
+import { FileAccess } from '../auth/file-access';
 import { apiForm } from '../forms/api-form';
 import { ActiveWorkspace } from '../workspace/active-workspace';
 import { Workspaces } from '../workspace/workspaces';
@@ -93,7 +94,7 @@ const NEW = 'NEW';
           class="btn"
           [class.btn-primary]="!copy()"
           [attr.aria-disabled]="form.busy() || null"
-          (click)="form.busy() || picker.click()"
+          (click)="form.busy() || !files.canUpload() || picker.click()"
         >
           {{ copy() ? t.chooseAnotherFile : t.chooseFile }}
         </button>
@@ -228,6 +229,7 @@ const NEW = 'NEW';
 export class RestoreCard {
   protected readonly t = TEXT;
   private readonly workspaces = inject(Workspaces);
+  protected readonly files = inject(FileAccess);
   protected readonly active = inject(ActiveWorkspace);
   protected readonly brandNew = NEW;
   protected readonly when = formatInstant;
