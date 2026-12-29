@@ -1,10 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Install } from '../../core/layout/install';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { SpaceSwitcher } from '../../core/workspace/space-switcher';
 import { PageHeader } from '../../shared/ui/page-header';
 import { AccountCard } from './account-card';
 import { AppearanceCard } from './appearance-card';
+import { InstallCard } from './install-card';
 import { MembersCard } from './members-card';
 import { ModulesCard } from './modules-card';
 import { SessionsCard } from './sessions-card';
@@ -53,6 +55,7 @@ const TEXT = texts({
   imports: [
     AccountCard,
     AppearanceCard,
+    InstallCard,
     MembersCard,
     ModulesCard,
     PageHeader,
@@ -99,6 +102,9 @@ const TEXT = texts({
         <a class="link" routerLink="/settings/backup">{{ t.downloadOrLoadABackup }}</a>
       </section>
       <app-appearance-card class="card wide" />
+      @if (install.way() !== 'open') {
+        <app-install-card class="card wide" />
+      }
       <app-account-card class="card" />
       <app-sessions-card class="card" />
     </div>
@@ -135,4 +141,5 @@ const TEXT = texts({
 export class SettingsPage {
   protected readonly t = TEXT;
   protected readonly active = inject(ActiveWorkspace);
+  protected readonly install = inject(Install);
 }

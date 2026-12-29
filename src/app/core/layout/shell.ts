@@ -26,6 +26,7 @@ import { SpaceSwitcher } from '../workspace/space-switcher';
 import { DeletionNotice } from './deletion-notice';
 import { EmailNotice } from './email-notice';
 import { Navigation } from './navigation';
+import { UpdateNotice } from './update-notice';
 import { texts } from '../../shared/i18n/language';
 
 const TEXT = texts({
@@ -69,6 +70,7 @@ const MENU = 'finanzas.menu';
     RouterLinkActive,
     RouterOutlet,
     SpaceSwitcher,
+    UpdateNotice,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
