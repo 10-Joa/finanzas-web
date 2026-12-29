@@ -1,9 +1,20 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, defer, firstValueFrom, from, retry, throwError, timeout, timer } from 'rxjs';
+import {
+  Observable,
+  defer,
+  firstValueFrom,
+  from,
+  retry,
+  switchMap,
+  throwError,
+  timeout,
+  timer,
+} from 'rxjs';
 import { TokenResponse } from '../../shared/api/models';
 import { ApiError, networkError } from '../http/api-error';
 import { API_URL } from '../http/api-url';
+import { ServerWake } from '../http/server-wake';
 import { Session } from './session';
 import { SessionLock } from './session-lock';
 import { texts } from '../../shared/i18n/language';
@@ -38,6 +49,7 @@ export class TokenRefresher {
   private readonly session = inject(Session);
   private readonly lock = inject(SessionLock);
   private readonly apiUrl = inject(API_URL);
+  private readonly server = inject(ServerWake);
   private inFlight: Promise<string> | null = null;
 
   /** Emite el access token nuevo. Al ser una promesa, termina aunque quien la pidió cambie de pantalla. */
@@ -91,6 +103,11 @@ export class TokenRefresher {
   }
 
   private request(refreshToken: string): Observable<TokenResponse> {
+    // Fuera de los 15 s: despertar al servidor puede llevar minutos
+    return this.server.ready().pipe(switchMap(() => this.send(refreshToken)));
+  }
+
+  private send(refreshToken: string): Observable<TokenResponse> {
     return this.http.post<TokenResponse>(`${this.apiUrl}/auth/refresh`, { refreshToken }).pipe(
       timeout({ first: ATTEMPT_LIMIT, with: () => throwError(networkError) }),
       retry({

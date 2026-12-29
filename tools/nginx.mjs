@@ -30,7 +30,9 @@ server {
 
 ${everywhere.headers
   .filter((header) => !isCache(header))
-  .map(({ key, value }) => `    add_header ${key} "${value}" always;`)
+  // Aquí el API está en el mismo dominio: no hace falta permitir el de la web publicada
+  .map(({ key, value }) => [key, value.replace(/connect-src [^;]*/, "connect-src 'self'")])
+  .map(([key, value]) => `    add_header ${key} "${value}" always;`)
   .join('\n')}
     add_header Cache-Control $cache always;
 

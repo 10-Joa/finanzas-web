@@ -331,6 +331,8 @@ Español e inglés (ADR 0025). Se elige en Ajustes → Apariencia y se guarda en
 Decisiones en el ADR 0026.
 
 - **Imagen de Docker:** la usa el piloto. `tools/nginx.mjs` escribe la configuración de nginx a partir de `vercel.json`, y no compila si encuentra una regla que no sabe traducir.
+- **La web publicada** se compila con `npm run build:published` y llama directo al API (ADR 0028). La dirección se cambia con `node tools/published.mjs https://…`, nunca a mano: va en la app y en la política de seguridad.
+- **Servidor dormido:** `ServerWake` espera a que despierte antes de enviar nada, y `WakeNotice` lo dice en pantalla. Solo actúa si `environment.wakeUrl` tiene dirección.
 - **Cabeceras y caché:** solo en `vercel.json`. `npm run e2e` compila y sirve `dist` con ellas (`tools/serve-dist.mjs`). `expectSound()` falla si la política de seguridad bloqueó algo.
 - **Descargar un trozo al usarlo:** siempre con `NewVersion.load(() => import('…'))`. Si ya no existe, recarga o avisa. Las rutas ya lo tienen.
 - **Hoy:** en una página, `inject(Today).date`, que cambia sola a medianoche. En un diálogo vale `todayIn()` al abrirlo.
