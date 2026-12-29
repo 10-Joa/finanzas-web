@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10F1 hecho (prueba piloto en Docker).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10F2 hecho (instalar la app en el celular).
 
 ## 1. Qué es y en qué punto está
 
@@ -35,8 +35,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10E3 | Inglés: mensajes y correos del backend, y el selector en Ajustes | **Hecho** (necesita el paso 30 del backend) |
 | F10F0 | Correcciones antes de publicar: seguridad, versiones nuevas, edición simultánea, accesibilidad | **Hecho** (necesita el paso 31 del backend) |
 | F10F1 | Prueba piloto en el equipo: web, API y base en Docker, con sus datos y sus puertos | **Hecho** (se maneja desde el backend, paso 32) |
-| F10F2 | Instalarla en el celular (PWA) | **Siguiente** |
-| F10F3 | Anotar sin conexión | Pendiente |
+| F10F2 | Instalarla en el celular (PWA) y avisar de versiones nuevas | **Hecho** |
+| F10F3 | Anotar sin conexión | **Siguiente** |
 | Publicación | Web en Vercel, API en Render y base en Neon | Pendiente |
 
 **Al retomar:**
@@ -100,6 +100,9 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 
+- Lo que pide el service worker no pasa por las respuestas simuladas de Playwright: por eso las pruebas lo bloquean, y `e2e/installed.spec.ts` usa un servidor de verdad.
+- El service worker no avisa de versiones nuevas a la pestaña de la **primera** visita hasta que esta pide algo más: en las pruebas, recargar antes.
+- `goBack()` justo después de tocar un enlace puede salir de la app: esperar antes a la dirección nueva.
 - Las pruebas de navegador usaban el servidor de Angular, no lo que se publica: no podían ver que la política de seguridad dejaría la app sin estilos. Ahora usan `dist` con las cabeceras de `vercel.json`.
 - `timeout({ first })` no sirve en un interceptor: el primer aviso de `HttpClient` es que la petición salió. Ver `timeout.interceptor.ts`.
 - Safari no pone el foco en un botón al tocarlo con el ratón, y pierde un clic si la página se mueve al salir del campo anterior. En las pruebas: `press('Enter')` y `tap()`.
