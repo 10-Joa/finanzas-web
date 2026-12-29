@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10F2 hecho (instalar la app en el celular).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10G preparado (la web publicada llama directo al API y espera a que despierte). Falta crear los servicios.
 
 ## 1. Qué es y en qué punto está
 
@@ -36,8 +36,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10F0 | Correcciones antes de publicar: seguridad, versiones nuevas, edición simultánea, accesibilidad | **Hecho** (necesita el paso 31 del backend) |
 | F10F1 | Prueba piloto en el equipo: web, API y base en Docker, con sus datos y sus puertos | **Hecho** (se maneja desde el backend, paso 32) |
 | F10F2 | Instalarla en el celular (PWA) y avisar de versiones nuevas | **Hecho** |
-| F10F3 | Anotar sin conexión | **Siguiente** |
-| Publicación | Web en Vercel, API en Render y base en Neon | Pendiente |
+| F10F3 | Anotar sin conexión | Más adelante (decisión de la persona) |
+| F10G | Publicación: web en Vercel, API en Render y base en Neon | Código listo; **siguiente**, crear los servicios. La guía es `../subida/PROCESO-DE-SUBIDA.md`, solo en el equipo de la persona |
 
 **Al retomar:**
 
@@ -97,6 +97,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 5. **Novedades:** decidido, solo las ve el dueño, las de cada uno de sus espacios (ADR 0019 y 0023).
 6. **El filtro por cuenta de Reportes** solo cambia las cifras y los gráficos (ADR 0015). La persona verá con el uso si vale la pena que filtre también las categorías y el CSV: necesita un cambio aditivo en el contrato.
 7. **Idioma:** completo. El inglés no lo ha leído una persona nativa. En Entrar no hay selector: se usa el idioma del navegador.
+8. **Anotar sin conexión (F10F3):** se deja para más adelante, si al usar la app hace falta. No empezarlo sin que la persona lo pida. Habría que guardar en el equipo, sin cifrar, cuentas, categorías y lo que falte por enviar.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 

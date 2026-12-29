@@ -13,16 +13,19 @@ import { languageInterceptor } from './language.interceptor';
 import { loadingInterceptor } from './loading.interceptor';
 import { requestIdInterceptor } from './request-id.interceptor';
 import { retryInterceptor } from './retry.interceptor';
+import { wakeInterceptor } from './server-wake';
 import { timeoutInterceptor } from './timeout.interceptor';
 import { workspaceInterceptor } from './workspace.interceptor';
 
 /**
- * El orden importa, de fuera hacia dentro. La barra lo cubre todo. La renovación de la sesión va **fuera** de los
+ * El orden importa, de fuera hacia dentro. La barra lo cubre todo. Antes de nada se espera a que el servidor
+ * esté despierto, y esa espera no gasta el límite de tiempo de nadie. La renovación de la sesión va **fuera** de los
  * reintentos: si falla por la red no se repite sola, porque el servidor pudo haberla recibido y vería el mismo refresh
  * token dos veces. Cada reintento lleva otro `X-Request-Id` y su propio límite de tiempo, y todos reciben el error ya traducido.
  */
 export const API_INTERCEPTORS = [
   loadingInterceptor,
+  wakeInterceptor,
   authInterceptor,
   retryInterceptor,
   requestIdInterceptor,
