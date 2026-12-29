@@ -338,3 +338,21 @@ Decisiones en el ADR 0026.
 - **`mayHaveArrived(error)`** dice si pudo haberse guardado aunque diera error.
 - **Un aviso que hay que atender** lleva `stays: true` en `Toaster.show()`. Los avisos viven fuera de `app-root`: dentro, un diálogo abierto los ocultaría al lector de pantalla.
 - **Pruebas en Safari:** el proyecto `movil-safari` de Playwright. La primera vez, `npx playwright install webkit`.
+
+## 23. App instalada
+
+Decisiones en el ADR 0027.
+
+| Pieza | Qué hace |
+|---|---|
+| `public/manifest.json` | Nombre, colores e iconos con los que se instala |
+| `tools/icons.mjs` | Dibuja `public/icons` a partir de `favicon.svg`. Solo si cambia el dibujo |
+| `ngsw-config.json` | Qué archivos se guardan en el equipo. **Nunca `/api`** |
+| `Install` (`core/layout`) | De qué forma se puede instalar en este navegador. Se crea con la app, porque el navegador avisa una sola vez |
+| `InstallCard` | La tarjeta de Ajustes |
+| `AppUpdates`, `UpdateNotice` | Buscan otra versión y muestran la franja «Actualizar» |
+
+- **Solo existe en la compilación de producción:** con `npm start` no hay service worker.
+- **Un archivo nuevo en `public/`** que haga falta al arrancar se añade a `ngsw-config.json`.
+- **Probarla en un Android, por cable:** depuración USB activada, `chrome://inspect/#devices` → Port forwarding, `8081` → `localhost:8081`, y abrir `http://localhost:8081` en el Chrome del celular, con el piloto encendido.
+- **Desactivarla:** quitar `"serviceWorker"` de `angular.json` y publicar.

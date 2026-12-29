@@ -17,6 +17,8 @@ export default defineConfig({
     locale: 'es-PE',
     // La app muestra la hora del dispositivo: sin fijarla, la CI (UTC) ve otra que en Perú
     timezoneId: 'America/Lima',
+    // Lo que responde el service worker no pasa por las respuestas simuladas. Se prueba aparte, en installed.spec.ts
+    serviceWorkers: 'block',
     actionTimeout: 8000,
     trace: 'on-first-retry',
   },
@@ -29,7 +31,7 @@ export default defineConfig({
     {
       // Safari, el del iPhone: lo que más cambia entre navegadores es la sesión, los archivos y las versiones nuevas
       name: 'movil-safari',
-      testMatch: /(access|backup|published|transactions)\.spec\.ts/,
+      testMatch: /(access|backup|installed|published|transactions)\.spec\.ts/,
       use: {
         browserName: 'webkit',
         viewport: { width: 390, height: 844 },

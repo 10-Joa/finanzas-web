@@ -26,8 +26,8 @@
 | F10E3 | Idioma: el backend y el selector | **Hecho** (`03-ARQUITECTURA.md`, sección 21; paso 30 del backend) |
 | F10F0 | Correcciones antes de publicar | **Hecho** (ADR 0026) |
 | F10F1 | Prueba piloto en Docker | **Hecho** |
-| F10F2 | Instalable en el celular (PWA) | **Siguiente** |
-| F10F3 | Anotar sin conexión | Pendiente |
+| F10F2 | Instalable en el celular (PWA) | **Hecho** (ADR 0027) |
+| F10F3 | Anotar sin conexión | **Siguiente** |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
 
@@ -113,7 +113,7 @@ Pedido por la persona. Lo que escribe la persona no se traduce, ni las categorí
 
 - **F10F0 (hecho):** correcciones de la revisión: cabeceras de seguridad, versiones nuevas con la app abierta, edición simultánea, tipo de cambio dentro del pago, Resumen por partes, límites de tiempo, contraste de los campos y pruebas en Safari (ADR 0026).
 - **F10F1 (hecho):** prueba piloto en el equipo, igual que en producción. Un comando levanta la web, el API y la base, cada uno en su contenedor. Los datos se conservan, y los puertos no chocan con los de desarrollo. Está en `finanzas-backend/piloto`.
-- **F10F2:** instalable en el celular (PWA), con aviso de versión nueva. Nunca guarda respuestas del API.
+- **F10F2 (hecho):** instalable en el celular (PWA), con su icono, la tarjeta «Instalar la app» en Ajustes y aviso de versión nueva. Sin red se abre y lo dice. Nunca guarda respuestas del API.
 - **F10F3:** anotar movimientos sin conexión. Se guardan en el equipo y se envían al volver la red, sin duplicarse.
 - **Publicación:** cada parte por su lado: Vercel, Render y Neon. Vercel y Render siguen la rama `produccion`; subir a `main` no publica.
 

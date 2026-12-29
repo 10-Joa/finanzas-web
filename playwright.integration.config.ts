@@ -11,6 +11,7 @@ export default defineConfig({
     baseURL: 'http://localhost:3000',
     locale: 'es-PE',
     timezoneId: 'America/Lima', // de la zona sale la moneda: en GitHub, con UTC, serían dólares
+    serviceWorkers: 'block', // las respuestas que una prueba simula no pasan por él
     actionTimeout: 8000,
   },
   webServer: {

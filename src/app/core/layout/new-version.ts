@@ -67,7 +67,9 @@ export class NewVersion {
 
   private async reachable(): Promise<boolean> {
     try {
-      return (await fetch('/index.html', { method: 'HEAD', cache: 'no-store' })).ok;
+      // `ngsw-bypass`: contesta el servidor, sin pasar por el service worker
+      const answer = await fetch('/index.html?ngsw-bypass', { method: 'HEAD', cache: 'no-store' });
+      return answer.ok;
     } catch {
       return false;
     }
