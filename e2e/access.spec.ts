@@ -232,6 +232,35 @@ test('cerrar sesión en una pestaña la cierra en las demás', async ({ context 
   expect(await savedToken(second)).toBeNull();
 });
 
+test('la cerró la persona, aunque la otra pestaña tarde en ver que se borró', async ({
+  context,
+}) => {
+  const [first, second] = [await context.newPage(), await context.newPage()];
+  for (const page of [first, second]) {
+    await signedIn(page, { 'POST /auth/logout': ok() });
+  }
+  // Safari puede tardar un instante en pasar a una pestaña lo que otra borró: la primera lectura aún trae el token
+  await second.addInitScript(() => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- se llama con `call`
+    const read = Storage.prototype.getItem;
+    let late = true;
+    Storage.prototype.getItem = function (key) {
+      const value = read.call(this, key);
+      if (key === 'finanzas.refresh-token' && value === null && late) {
+        late = false;
+        return 'r';
+      }
+      return value;
+    };
+  });
+  await first.goto((first.viewportSize()?.width ?? 0) < 768 ? '/more' : '/summary');
+  await second.goto('/settings');
+  await expect(second.getByRole('heading', { level: 1 })).toBeVisible();
+  await first.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(second).toHaveURL('/login');
+  await expect(second.getByText('Tu sesión terminó')).toBeHidden();
+});
+
 test('si el servidor la cerró, lo explica', async ({ page }) => {
   await signedIn(page, {
     'POST /auth/refresh': problem(401, 'AUTH_REFRESH_INVALID', 'No sirve'),

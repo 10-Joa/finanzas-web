@@ -102,6 +102,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 
 - Lo que pide el service worker no pasa por las respuestas simuladas de Playwright: por eso las pruebas lo bloquean, y `e2e/installed.spec.ts` usa un servidor de verdad.
 - El service worker no avisa de versiones nuevas a la pestaña de la **primera** visita hasta que esta pide algo más: en las pruebas, recargar antes.
+- Safari puede tardar un instante en pasar a una pestaña lo que otra borró de `localStorage`. La sesión que cerró la persona se daba por cerrada por el servidor, y solo fallaba a veces en la CI.
 - `goBack()` justo después de tocar un enlace puede salir de la app: esperar antes a la dirección nueva.
 - Las pruebas de navegador usaban el servidor de Angular, no lo que se publica: no podían ver que la política de seguridad dejaría la app sin estilos. Ahora usan `dist` con las cabeceras de `vercel.json`.
 - `timeout({ first })` no sirve en un interceptor: el primer aviso de `HttpClient` es que la petición salió. Ver `timeout.interceptor.ts`.

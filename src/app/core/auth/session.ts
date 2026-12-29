@@ -50,7 +50,9 @@ export class Session {
     this.set(accessToken, user);
   }
 
-  close(by: ClosedBy): void {
+  close(reason: ClosedBy): void {
+    // Si ya la cerró la persona, en otra pestaña, que el servidor no la acepte después no cambia quién fue
+    const by = !this.active() && this.lastClosedBy() === 'person' ? 'person' : reason;
     this.store.write(null);
     this.channel.send({ type: 'close', by });
     this.clear(by);
