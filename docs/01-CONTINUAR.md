@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 34). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 35). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -37,7 +37,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10F1 | Prueba piloto en el equipo: web, API y base en Docker, con sus datos y sus puertos | **Hecho** (se maneja desde el backend, paso 32) |
 | F10F2 | Instalarla en el celular (PWA) y avisar de versiones nuevas | **Hecho** |
 | F10F3 | Anotar sin conexión | Más adelante (decisión de la persona) |
-| F11 | Antes del pase: «Editar» y «Eliminar» a la vista, fijos semanales y tarjeta en soles y dólares | **Hecho** (necesita el paso 34 del backend) |
+| F11 | Antes del pase: «Editar» y «Eliminar» a la vista, fijos semanales y tarjeta en soles y dólares | **Hecho** (necesita el paso 35 del backend) |
 | F10G | Publicación: web en Vercel, API en Render y base en Neon | Código listo y corregido tras la revisión final (necesita el paso 33 del backend); **siguiente**, crear los servicios. La guía es `../subida/PROCESO-DE-SUBIDA.md`, solo en el equipo de la persona |
 
 **Al retomar:**
