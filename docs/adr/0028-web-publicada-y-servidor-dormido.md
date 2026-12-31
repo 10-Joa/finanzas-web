@@ -11,5 +11,7 @@
 - Decisión 8: si el API no contesta, se mira también si se llega a la propia web. Si tampoco, es la conexión: se dice enseguida y no se espera al servidor.
 - Decisión 9: el turno entre pestañas se pide con el servidor ya despierto, para no bloquear a las demás.
 - Decisión 10: los archivos exigen el correo confirmado (ADR 0045 del backend). `FileAccess` lo explica antes de elegir el archivo y ofrece otro correo.
+- Decisión 11: `vercel.json` dice `"framework": "vite"`, aunque la app es de Angular. Con `null` o `angular`, Vercel añade una regla que responde la app, con un 200, a cualquier archivo que no existe. Con `vite` no la añade, y lo demás (instalar, compilar y carpeta) está escrito en el mismo archivo. Se vio al publicar por primera vez.
+- Decisión 12: ningún archivo lleva caché de un año. Vercel pone esa cabecera también en el 404, y el navegador recordaría que un archivo no existe aunque volviera al deshacer un cambio. Los archivos se comprueban en cada visita, y la app instalada ya los guarda en el equipo (ADR 0027).
 - Consecuencia: cerrar sesión con el servidor dormido la borra de este equipo, pero no la anula en el servidor hasta que caduque. Se acepta: solo importa si alguien ya había copiado el token, y en Ajustes se pueden cerrar las demás.
 - Consecuencia: tras 10 minutos sin uso, la primera petición lleva una pregunta más, de décimas de segundo si el servidor está despierto.

@@ -37,11 +37,10 @@ createServer((request, response) => {
   for (const rule of rules.filter(({ test }) => test.test(path))) {
     for (const { key, value } of rule.headers) response.setHeader(key, value);
   }
-  // Primero los archivos. Un nombre que no existe responde 404, y no la app
+  // Primero los archivos. Un nombre que no existe responde 404, y no la app. Lleva las mismas cabeceras, como en Vercel
   const page = pages.find(({ test }) => test.test(path));
   const file = fileOf(path) ?? (page ? fileOf(page.destination) : null);
   if (!file) {
-    response.setHeader('Cache-Control', 'no-cache');
     response.writeHead(404).end('No existe');
     return;
   }
