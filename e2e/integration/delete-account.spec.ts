@@ -124,8 +124,11 @@ test('eliminar un espacio: se conserva, se vuelve a pedir y desaparece', async (
   await expect(async () => {
     await page.goto('/settings');
     await expect(page.getByText('Es tu único espacio')).toBeVisible({ timeout: 1000 });
+    // Si el espacio desaparece con la página abierta, la app pasa al otro y va a su Resumen: se vuelve a entrar
+    await expect(page.getByText('Espacio: Mis finanzas', { exact: true })).toBeVisible({
+      timeout: 1000,
+    });
   }).toPass({ timeout: 40_000 });
-  await expect(page.getByText('Espacio: Mis finanzas', { exact: true })).toBeVisible();
 });
 
 async function createSpace(page: Page, name: string): Promise<void> {

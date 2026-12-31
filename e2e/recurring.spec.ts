@@ -42,7 +42,7 @@ test('lista los fijos con su próxima fecha y lo que queda después de ellos', a
   await signedIn(page, DATA);
   await page.goto('/recurring');
   // En pausa y terminado no cuentan: 900 + 89.90
-  await expect(page.getByText('Gastos fijos al mes').locator('..')).toContainText('989.90');
+  await expect(page.getByText('Gastos fijos del mes').locator('..')).toContainText('989.90');
   await expect(page.getByText('Te queda después de lo fijo').locator('..')).toContainText(
     '3,010.10',
   );
@@ -51,6 +51,66 @@ test('lista los fijos con su próxima fecha y lo que queda después de ellos', a
   await expect(row(page, 'Gym')).toContainText('En pausa');
   await expect(row(page, 'Curso')).toContainText('Terminado');
   await expectSound(page);
+});
+
+test('un semanal cuenta las semanas que trae el mes, y se crea con su día', async ({ page }) => {
+  const sent: unknown[] = [];
+  const market = {
+    ...{ ...NET, id: 'market', name: 'Mercado', amount: 400, endDate: undefined },
+    ...{ dayOfMonth: undefined, dayOfWeek: 'THURSDAY', nextRun: '2026-12-31' },
+  };
+  await signedIn(page, {
+    ...DATA,
+    'GET /recurring-rules': ok([NET, market]),
+    'POST /recurring-rules': (route) => {
+      sent.push(route.request().postDataJSON());
+      return ok({ ...market, id: 'bus', dayOfWeek: 'MONDAY', nextRun: '2026-12-28' }, 201)(route);
+    },
+  });
+  await page.goto('/recurring');
+  // Diciembre de 2026 trae cinco jueves: 5 × 400 + 89.90
+  await expect(page.getByText('Gastos fijos del mes').locator('..')).toContainText('2,089.90');
+  await expect(row(page, 'Mercado')).toContainText('Cada semana, el jueves');
+  await expect(row(page, 'Mercado')).toContainText('5 veces en diciembre 2026: 2,000.00');
+  await page.getByRole('button', { name: '+ Nuevo fijo' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nuevo fijo' });
+  await dialog.getByRole('radio', { name: 'Cada semana' }).check();
+  await expect(dialog.getByLabel('Día del mes')).toHaveCount(0);
+  await dialog.getByLabel('Nombre', { exact: true }).fill('Pasajes');
+  await dialog.getByLabel(/^Monto/).fill('50');
+  await expect(dialog.getByLabel('Día de la semana')).toHaveValue('THURSDAY');
+  await dialog.getByLabel('Día de la semana').selectOption('Lunes');
+  await dialog.getByLabel('Categoría', { exact: true }).selectOption('Casa');
+  await expectSound(page);
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Guardado. El próximo es el 28 dic 2026.')).toBeVisible();
+  expect(sent).toEqual([
+    {
+      ...{ type: 'EXPENSE', name: 'Pasajes', amount: 50, accountId: 'bank', categoryId: 'home' },
+      ...{ dayOfWeek: 'MONDAY', isEstimated: true, startDate: '2026-12-24', active: true },
+    },
+  ]);
+});
+
+test('sin nada pendiente este mes enseña el siguiente, y se puede cambiar', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-30T15:00:00Z'));
+  const bread = {
+    ...{ ...NET, id: 'bread', name: 'Pan', amount: 100, startDate: '2026-12-30' },
+    ...{ endDate: undefined, dayOfMonth: undefined, dayOfWeek: 'SUNDAY', nextRun: '2027-01-03' },
+  };
+  await signedIn(page, { ...DATA, 'GET /recurring-rules': ok([bread]) });
+  await page.goto('/recurring');
+  const total = page.getByText('Gastos fijos del mes').locator('..');
+  // Enero de 2027 trae cinco domingos: 3, 10, 17, 24 y 31
+  await expect(page.getByRole('heading', { name: 'Enero 2027' })).toBeVisible();
+  await expect(total).toContainText('500.00');
+  await expect(row(page, 'Pan')).toContainText('5 veces en enero 2027: 500.00');
+  await page.getByRole('link', { name: 'Mes siguiente' }).click();
+  await expect(total).toContainText('400.00');
+  await page.getByRole('link', { name: 'Hoy' }).click();
+  await expect(page.getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
+  await expect(total).toContainText('S/ 0.00');
+  await expect(row(page, 'Pan')).toContainText('ninguna vez en diciembre 2026');
 });
 
 test('crea uno con una categoría nueva', async ({ page }) => {

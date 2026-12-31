@@ -20,7 +20,7 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
   await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
   await page.getByLabel('Nombre', { exact: true }).fill('Visa');
   await page.getByLabel('Tipo', { exact: true }).selectOption('CREDIT_CARD');
-  await page.getByLabel('Deuda actual').fill('850');
+  await page.getByLabel('Deuda actual', { exact: true }).fill('850');
   await page.getByLabel(/Límite/).fill('1000');
   await page.getByLabel(/Día de corte/).fill('20');
   await page.getByLabel(/Día de pago/).fill('15');
@@ -35,6 +35,8 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
   await page.getByRole('button', { name: 'Cancelar' }).click();
 
   // Una transferencia: aún no hay pantalla para registrarla
+  // Sin nada en camino: si no, puede ser una de antes de recargar, con una credencial que ya no vale
+  await page.waitForLoadState('networkidle');
   const sent = page.waitForRequest('**/api/v1/accounts/balances');
   await page.reload();
   const headers = (await sent).headers();
@@ -81,7 +83,7 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
   await expect(movements.first()).toContainText('+20.00');
   // Se deshace para seguir con los mismos saldos
   await page.getByRole('button', { name: /^Editar Retiro de cajero/ }).click();
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await page
     .getByRole('dialog', { name: '¿Eliminar este movimiento?' })
     .getByRole('button', { name: 'Eliminar' })
@@ -108,7 +110,7 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
 
   // Archivar, y volver a pedir el mismo nombre
   await page.getByRole('button', { name: 'Editar Interbank' }).click();
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await page.getByRole('button', { name: 'Archivar', exact: true }).click();
   await expect(page.getByText('Archivadas (1)')).toBeVisible();
   await create('interbank', '500');
@@ -131,7 +133,7 @@ test('cuentas y categorías contra el servidor real', async ({ page }) => {
   await expect(page.getByText('Ya existe una cuenta con ese nombre, tipo y moneda')).toBeVisible();
   await page.getByRole('button', { name: 'Cancelar' }).click();
   await page.getByRole('button', { name: 'Editar Interbank, Inversión' }).click();
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await page.getByRole('button', { name: 'Borrar', exact: true }).click();
   await page.getByText('Tipos de cuenta que creaste (1)').click();
   await page.getByRole('button', { name: 'Borrar el tipo Inversión' }).click();

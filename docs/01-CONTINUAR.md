@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F10G preparado (la web publicada llama directo al API y espera a que despierte). Falta crear los servicios.
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F11 (botones a la vista, fijos semanales y tarjeta en soles y dólares). Falta crear los servicios (F10G).
 
 ## 1. Qué es y en qué punto está
 
@@ -9,7 +9,7 @@ Frontend de **Finanzas Personales**: Angular 22, pensado primero para el celular
 | Repositorio | Qué es |
 |---|---|
 | `https://github.com/10-Joa/finanzas-web` | Este |
-| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 32). En el equipo de la persona está al lado: `../finanzas-backend` |
+| `https://github.com/10-Joa/finanzas-backend` | API, completo (paso 34). En el equipo de la persona está al lado: `../finanzas-backend` |
 
 La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se sube nada desde ella**.
 
@@ -37,6 +37,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10F1 | Prueba piloto en el equipo: web, API y base en Docker, con sus datos y sus puertos | **Hecho** (se maneja desde el backend, paso 32) |
 | F10F2 | Instalarla en el celular (PWA) y avisar de versiones nuevas | **Hecho** |
 | F10F3 | Anotar sin conexión | Más adelante (decisión de la persona) |
+| F11 | Antes del pase: «Editar» y «Eliminar» a la vista, fijos semanales y tarjeta en soles y dólares | **Hecho** (necesita el paso 34 del backend) |
 | F10G | Publicación: web en Vercel, API en Render y base en Neon | Código listo y corregido tras la revisión final (necesita el paso 33 del backend); **siguiente**, crear los servicios. La guía es `../subida/PROCESO-DE-SUBIDA.md`, solo en el equipo de la persona |
 
 **Al retomar:**
@@ -99,6 +100,8 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 6. **El filtro por cuenta de Reportes** solo cambia las cifras y los gráficos (ADR 0015). La persona verá con el uso si vale la pena que filtre también las categorías y el CSV: necesita un cambio aditivo en el contrato.
 7. **Idioma:** completo. El inglés no lo ha leído una persona nativa. En Entrar no hay selector: se usa el idioma del navegador.
 8. **Anotar sin conexión (F10F3):** se deja para más adelante, si al usar la app hace falta. No empezarlo sin que la persona lo pida. Habría que guardar en el equipo, sin cifrar, cuentas, categorías y lo que falte por enviar.
+
+9. **Intereses de la tarjeta:** se anota lo que cobra el banco. Calcularlos solos queda para más adelante.
 
 ## 6. Errores que ya se cometieron (para no repetirlos)
 

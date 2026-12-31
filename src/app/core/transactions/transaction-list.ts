@@ -10,20 +10,26 @@ import { texts } from '../../shared/i18n/language';
 
 const TEXT = texts({
   es: {
-    edit: 'Editar ',
+    editOne: 'Editar ',
+    edit: 'Editar',
+    deleteOne: 'Eliminar ',
+    deleteIt: 'Eliminar',
     transfer: 'Transferencia',
     byCard: 'Con tarjeta',
     cardPayment: 'Pago de tarjeta',
   },
   en: {
-    edit: 'Edit ',
+    editOne: 'Edit ',
+    edit: 'Edit',
+    deleteOne: 'Delete ',
+    deleteIt: 'Delete',
     transfer: 'Transfer',
     byCard: 'Card',
     cardPayment: 'Card payment',
   },
 });
 
-/** Movimientos en filas: día, qué fue, en qué cuenta y cuánto. Al tocar uno se edita; si está pendiente, se confirma. */
+/** Movimientos en filas: día, qué fue, en qué cuenta y cuánto, con «Editar» y «Eliminar» a la vista. Al tocar uno pendiente se confirma. */
 @Component({
   selector: 'app-transaction-list',
   imports: [SettleTitle],
@@ -34,17 +40,8 @@ const TEXT = texts({
           <div>
             @if (row.transaction.status === 'PLANNED') {
               <app-settle-title [row]="row" />
-            } @else if (active.canEdit()) {
-              <button
-                type="button"
-                class="link title"
-                [attr.aria-label]="t.edit + row.title + ', ' + row.day + ', ' + row.amount"
-                (click)="transactions.open({ original: row.transaction, card: row.card })"
-              >
-                {{ row.title }}
-              </button>
             } @else {
-              <p>{{ row.title }}</p>
+              <p class="title">{{ row.title }}</p>
             }
             <p class="hint">
               {{ row.day }} · {{ row.detail }}
@@ -54,17 +51,51 @@ const TEXT = texts({
             </p>
           </div>
           <strong [class]="row.tone">{{ row.amount }}</strong>
+          @if (active.canEdit()) {
+            <div class="buttons">
+              <button
+                type="button"
+                class="btn"
+                [attr.aria-label]="t.editOne + row.name"
+                (click)="transactions.open({ original: row.transaction, card: row.card })"
+              >
+                {{ t.edit }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger"
+                [attr.aria-label]="t.deleteOne + row.name"
+                (click)="transactions.askToRemove(row.transaction, undefined, row.card)"
+              >
+                {{ t.deleteIt }}
+              </button>
+            </div>
+          }
         </li>
       }
     </ul>
   `,
   styles: `
-    li {
-      flex-wrap: nowrap;
+    li > div:first-child {
+      flex: 1 1 0;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
     }
     .title {
-      color: var(--color-text);
-      text-align: start;
+      font-weight: 600;
+    }
+    .buttons {
+      display: flex;
+      gap: var(--space-2);
+
+      .btn {
+        padding-inline: var(--space-3);
+        font-size: var(--text-sm);
+      }
+      @media (width < 768px) {
+        flex: 1 0 100%;
+        justify-content: flex-end;
+      }
     }
     strong {
       flex: none;
@@ -86,8 +117,8 @@ export class TransactionList {
   readonly catalog =
     input.required<Pick<Catalog, 'accounts' | 'names' | 'categories' | 'projects'>>();
 
-  /** La cuenta que se está viendo: una transferencia sale con lo que entró o salió de ella. */
-  readonly of = input<string>();
+  /** La cuenta que se está viendo, o las dos de una tarjeta en dos monedas: una transferencia sale con lo que entró o salió de ella. */
+  readonly of = input<string | readonly string[]>();
 
   protected readonly rows = computed(() =>
     this.items().map((item) => {
@@ -96,11 +127,12 @@ export class TransactionList {
       // Con nota no se ve qué es: «Retiro de cajero» parece un gasto
       const transfer = item.type === 'TRANSFER' && item.note ? TEXT.transfer : '';
       const cards = { purchase: TEXT.byCard, payment: TEXT.cardPayment };
+      // Dentro de una cuenta se ve cómo cambió su saldo, no si suma en los totales
+      const shown = { ...row, ...(this.of() ? this.moved(item) : {}) };
       return {
-        ...row,
+        ...shown,
         tag: row.card ? cards[row.card] : transfer,
-        // Dentro de una cuenta se ve cómo cambió su saldo, no si suma en los totales
-        ...(this.of() ? this.moved(item) : {}),
+        name: `${row.title}, ${row.day}, ${shown.amount}`,
       };
     }),
   );
@@ -115,7 +147,7 @@ export class TransactionList {
   }: Transaction): Pick<Described, 'amount' | 'tone'> {
     const base = this.active.workspace()?.baseCurrency;
     const transfer = type === 'TRANSFER';
-    const leaves = type === 'EXPENSE' || (transfer && accountId === this.of());
+    const leaves = type === 'EXPENSE' || (transfer && !!this.of()?.includes(accountId));
     const other = this.catalog().accounts.find(({ id }) => id === toAccountId)?.currency;
     const shown = leaves || !transfer ? currency : (other ?? currency);
     const value = leaves ? -amount : transfer ? (toAmount ?? amount) : amount;

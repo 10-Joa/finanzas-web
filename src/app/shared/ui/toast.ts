@@ -98,6 +98,10 @@ export class Toaster {
     div:has(button) {
       padding-block: 0;
     }
+    /* Sin nada que tocar no estorba a lo que tiene debajo */
+    div:not(:has(button)) {
+      pointer-events: none;
+    }
     button {
       min-block-size: var(--touch);
       padding-inline: var(--space-2);

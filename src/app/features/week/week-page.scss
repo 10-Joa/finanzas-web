@@ -123,8 +123,13 @@ button.entry {
   clip-path: inset(50%);
 }
 
-.notes {
+.notes,
+.notice ul {
   list-style: none;
+}
+
+.notice .entry .title {
+  flex: 1 1 60%;
 }
 
 // Semanas del mes

@@ -12,7 +12,7 @@ const account = async (
   await page.getByLabel('Nombre', { exact: true }).fill(name);
   await page.getByLabel('Tipo', { exact: true }).selectOption(type);
   await page.getByLabel('Moneda').selectOption(currency);
-  await page.getByLabel(/Saldo inicial|Deuda actual/).fill(opening);
+  await page.getByLabel(/^(Saldo inicial|Deuda actual)$/).fill(opening);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 };
@@ -138,7 +138,7 @@ test('movimientos contra el servidor real', async ({ page }) => {
 
   // Eliminar y deshacer
   await latest.getByRole('button', { name: /^Editar Netflix/ }).click();
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await page
     .getByRole('dialog', { name: '¿Eliminar este movimiento?' })
     .getByRole('button', { name: 'Eliminar' })

@@ -216,13 +216,34 @@ const TEXT = texts({
           <section class="notice" aria-labelledby="on-cards">
             <h2 id="on-cards">{{ t.cardPurchasesThisWeek }}</h2>
             <p>{{ t.theyArentAnExpenseYet }}</p>
-            <p>
-              @for (card of onCards(); track card.id) {
-                <a class="link" [routerLink]="['/accounts', card.id]"
-                  >{{ card.name }} ({{ card.count }})</a
-                >
-              }
-            </p>
+            @for (card of onCards(); track card.id) {
+              <a class="link" [routerLink]="['/accounts', card.id]"
+                >{{ card.name }} ({{ card.rows.length }})</a
+              >
+              <ul>
+                @for (row of card.rows; track row.transaction.id) {
+                  <li>
+                    @if (active.canEdit()) {
+                      <button
+                        type="button"
+                        class="entry"
+                        (click)="transactions.open({ original: row.transaction, card: row.card })"
+                      >
+                        <span class="unseen">{{ t.edit }} </span>
+                        <ng-container [ngTemplateOutlet]="purchase" />
+                      </button>
+                    } @else {
+                      <div class="entry"><ng-container [ngTemplateOutlet]="purchase" /></div>
+                    }
+                    <ng-template #purchase>
+                      <span class="title">{{ row.title }}</span>
+                      <strong>{{ row.amount }}</strong>
+                      <span class="hint">{{ row.day }}</span>
+                    </ng-template>
+                  </li>
+                }
+              </ul>
+            }
           </section>
         }
         @if (notes().length > 0) {
@@ -340,21 +361,23 @@ export class WeekPage {
       ],
     }));
   });
-  /** Las compras que no salen en su día: cuántas hay en cada tarjeta, para ir a verlas. */
+  /** Las compras que no salen en su día: cuáles hay en cada tarjeta, para abrirlas desde aquí. */
   protected readonly onCards = computed(() => {
     const week = this.week();
     if (!week || !this.data.hasValue()) {
       return [];
     }
-    const { accounts, names } = this.data.value().catalog;
+    const { catalog } = this.data.value();
     const mode = this.active.workspace()?.cardAccountingMode;
     const hidden = week.days
       .flatMap(({ transactions }) => transactions)
-      .filter((one) => staysOnCard(one, accounts, mode));
+      .filter((one) => staysOnCard(one, catalog.accounts, mode));
     return [...new Set(hidden.map(({ accountId }) => accountId))].map((id) => ({
       id,
-      name: names.get(id),
-      count: hidden.filter(({ accountId }) => accountId === id).length,
+      name: catalog.names.get(id),
+      rows: hidden
+        .filter(({ accountId }) => accountId === id)
+        .map((one) => describe(one, catalog, this.base(), mode)),
     }));
   });
   /** Solo se explican las marcas que salen esta semana. */

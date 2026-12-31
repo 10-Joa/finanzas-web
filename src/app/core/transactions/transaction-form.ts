@@ -20,6 +20,7 @@ import { firstValueFrom } from 'rxjs';
 import { Api } from '../../shared/api/api';
 import {
   createTransaction,
+  enableExtraCurrency,
   listPlans,
   listTransactions,
   markInstallment,
@@ -27,6 +28,7 @@ import {
   updateTransaction,
 } from '../../shared/api/functions';
 import {
+  Account,
   Category,
   CategoryKind,
   Transaction,
@@ -34,6 +36,7 @@ import {
   TxType,
 } from '../../shared/api/models';
 import { amountText, parseAmount, parseRate, rateText } from '../../shared/format/amounts';
+import { currencyWord, otherCurrency } from '../../shared/format/currency-word';
 import { formatDate, todayIn } from '../../shared/format/dates';
 import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { ErrorMessage } from '../../shared/ui/error-message';
@@ -79,6 +82,7 @@ const TEXT = texts({
     itDoesntCountAsAn:
       'no cuenta como gasto ni como ingreso. Si pagas a alguien, usa Egreso; si te pagan, Ingreso.',
     type: 'Tipo',
+    purchaseCurrency: 'Moneda de la compra',
     amountGoingOut: 'Monto que sale',
     amount: 'Monto',
     from: 'Desde',
@@ -163,6 +167,7 @@ const TEXT = texts({
     itDoesntCountAsAn:
       'it doesn’t count as an expense or income. If you’re paying someone, use Expense; if someone’s paying you, use Income.',
     type: 'Type',
+    purchaseCurrency: 'Purchase currency',
     amountGoingOut: 'Amount sent',
     amount: 'Amount',
     from: 'From',
@@ -261,6 +266,10 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
   },
 ];
 
+/** Delante del id de una tarjeta: su otra moneda, que aún no existe en el servidor. */
+const NEW_CURRENCY = 'new:';
+const isNew = (accountId: string) => accountId.startsWith(NEW_CURRENCY);
+
 /** Registrar o editar un egreso, un ingreso o una transferencia. */
 @Component({
   selector: 'app-transaction-form',
@@ -298,6 +307,23 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
           <strong>{{ explained().lead }}</strong> {{ explained().help }}
         </p>
       }
+      @if (coins().length > 1) {
+        <fieldset class="segmented">
+          <legend>{{ t.purchaseCurrency }}</legend>
+          @for (coin of coins(); track coin.currency) {
+            <label>
+              <input
+                type="radio"
+                name="purchase-currency"
+                [value]="coin.currency"
+                [checked]="coin.id === form.model().accountId"
+                (change)="payIn(coin.id)"
+              />
+              <span>{{ coin.label }}</span>
+            </label>
+          }
+        </fieldset>
+      }
       <div class="pair">
         <app-field [label]="money().asksToAmount ? t.amountGoingOut : t.amount">
           <div class="amount">
@@ -320,7 +346,7 @@ const TYPES: readonly { value: TxType; label: string; lead: string; help: string
               <option value="">{{ t.youDontHaveAnotherAccount }}</option>
             }
             @for (account of origins(); track account.id) {
-              <option [value]="account.id">{{ catalog().names.get(account.id) }}</option>
+              <option [value]="account.id">{{ account.label }}</option>
             }
           </select>
         </app-field>
@@ -734,16 +760,43 @@ export class TransactionForm implements OnInit {
   /** Una archivada solo si el movimiento que se edita ya la tenía. */
   protected readonly accounts = computed(() => {
     const { original } = this.start();
-    return this.catalog().accounts.filter(
-      ({ id, archived }) => !archived || id === original?.accountId || id === original?.toAccountId,
+    return this.known().filter(
+      ({ id, archived }) =>
+        (!archived && !isNew(id)) || id === original?.accountId || id === original?.toAccountId,
     );
   });
   /** De dónde puede salir: una tarjeta no se paga con otra tarjeta ni consigo misma. La ya elegida no se quita. */
   protected readonly origins = computed(() => {
     const { type, accountId, toAccountId } = this.form.model();
-    return type === 'TRANSFER' && this.isCard(toAccountId)
-      ? this.accounts().filter(({ id }) => id === accountId || !this.isCard(id))
-      : this.accounts();
+    const named = (id: string) => this.catalog().names.get(id) ?? '';
+    if (type === 'TRANSFER') {
+      return this.accounts()
+        .filter(({ id }) => id === accountId || !this.isCard(toAccountId) || !this.isCard(id))
+        .map(({ id }) => ({ id, label: named(id) }));
+    }
+    // Una tarjeta sale una sola vez, con la moneda elegida
+    const card = this.cardOf(accountId);
+    const listed = new Set(this.accounts().map(({ id }) => id));
+    return this.accounts()
+      .filter(({ mainCardId }) => !mainCardId || !listed.has(mainCardId))
+      .map(({ id }) => ({ id: id === card?.id ? accountId : id, label: named(id) }));
+  });
+  /** En qué moneda se compró con la tarjeta: cada una es una cuenta suya. */
+  protected readonly coins = computed(() => {
+    const { type, accountId } = this.form.model();
+    const card = type === 'TRANSFER' ? undefined : this.cardOf(accountId);
+    return card
+      ? this.known()
+          .filter(
+            ({ id, mainCardId, archived }) =>
+              id === card.id || (mainCardId === card.id && (!archived || id === accountId)),
+          )
+          .map(({ id, currency }) => {
+            const word = currencyWord(currency);
+            const named = word[0].toUpperCase() + word.slice(1);
+            return { id, currency, label: word === currency ? word : `${named} (${currency})` };
+          })
+      : [];
   });
   protected readonly projects = computed(() =>
     this.catalog().projects.filter(
@@ -780,8 +833,29 @@ export class TransactionForm implements OnInit {
     return state.touched() && state.dirty() ? (state.errors().at(0)?.message ?? '') : '';
   });
 
+  /** La segunda moneda que se activó al guardar: aún no está en lo que se pidió al abrir. */
+  private readonly joined = signal<Account | null>(null);
+  /** Las cuentas y, en cada tarjeta que aún no la usó, su otra moneda: se activa al guardar la primera compra. */
+  private readonly known = computed((): readonly Account[] => {
+    const joined = this.joined();
+    const accounts = [
+      ...this.catalog().accounts.filter(({ id }) => id !== joined?.id),
+      ...(joined ? [joined] : []),
+    ];
+    const missing = accounts.flatMap((card): Account[] => {
+      const currency = otherCurrency(card.currency, this.base());
+      const taken = accounts.some(
+        ({ mainCardId, archived }) => mainCardId === card.id && !archived,
+      );
+      return card.type === 'CREDIT_CARD' && !card.mainCardId && !card.archived && currency && !taken
+        ? [{ ...card, id: NEW_CURRENCY + card.id, currency, mainCardId: card.id }]
+        : [];
+    });
+    return [...accounts, ...missing];
+  });
+
   private readonly context = computed<EntryContext>(() => ({
-    accounts: this.catalog().accounts,
+    accounts: this.known(),
     base: this.base(),
     original: this.start().original,
     projects: this.projects().length > 0,
@@ -815,10 +889,8 @@ export class TransactionForm implements OnInit {
   /** La tarjeta que se está pagando ahora. Un pago pendiente aún no paga ninguna cuota. */
   protected readonly paidCard = computed(() => {
     const entry = this.form.model();
-    return !this.start().original &&
-      !entry.pending &&
-      cardRole(entry, this.catalog().accounts) === 'payment'
-      ? this.catalog().accounts.find(({ id }) => id === entry.toAccountId)
+    return !this.start().original && !entry.pending && cardRole(entry, this.known()) === 'payment'
+      ? this.known().find(({ id }) => id === entry.toAccountId)
       : undefined;
   });
   private readonly plans = resource({
@@ -843,16 +915,17 @@ export class TransactionForm implements OnInit {
   /** El monto va en rojo si suma en los egresos: con tarjeta depende del ajuste del espacio. */
   protected readonly spends = computed(() => {
     const entry = this.form.model();
-    const role = cardRole(entry, this.catalog().accounts);
+    const role = cardRole(entry, this.known());
     const onPayment = countsOnPayment(this.active.workspace()?.cardAccountingMode);
     return role ? (role === 'payment') === onPayment : entry.type === 'EXPENSE';
   });
 
   protected readonly explained = computed(() => {
     const entry = this.form.model();
-    const role = cardRole(entry, this.catalog().accounts);
+    const role = cardRole(entry, this.known());
     const onPayment = countsOnPayment(this.active.workspace()?.cardAccountingMode);
-    const named = (id: string) => this.catalog().names.get(id) ?? TEXT.theCard;
+    const named = (id: string) =>
+      this.catalog().names.get(this.cardOf(id)?.id ?? id) ?? TEXT.theCard;
     if (role === 'purchase') {
       return {
         lead: TEXT.cardPurchase,
@@ -899,6 +972,13 @@ export class TransactionForm implements OnInit {
         this.lastProposed = { currency, text };
       });
     });
+    // La moneda sin activar solo sirve para comprar
+    effect(() => {
+      const { type, accountId } = this.form.model();
+      if (type === 'TRANSFER' && isNew(accountId)) {
+        this.payIn(accountId.slice(NEW_CURRENCY.length));
+      }
+    });
     // Una categoría de egreso no vale para un ingreso, y sin ninguna se pasa a crear la primera
     effect(() => {
       const { type, categoryId } = this.form.model();
@@ -935,7 +1015,7 @@ export class TransactionForm implements OnInit {
   }
 
   private read(original: Transaction): Entry {
-    const to = this.catalog().accounts.find(({ id }) => id === original.toAccountId);
+    const to = this.known().find(({ id }) => id === original.toAccountId);
     return {
       type: original.type,
       amount: amountText(original.amount, original.currency),
@@ -952,15 +1032,42 @@ export class TransactionForm implements OnInit {
     };
   }
 
-  private isCard(accountId: string): boolean {
-    return this.catalog().accounts.some(
-      ({ id, type }) => id === accountId && type === 'CREDIT_CARD',
+  /** La tarjeta de esa cuenta, sea la principal o su segunda moneda. */
+  private cardOf(accountId: string): Account | undefined {
+    const account = this.known().find(({ id }) => id === accountId);
+    return account?.type === 'CREDIT_CARD'
+      ? (this.known().find(({ id }) => id === account.mainCardId) ?? account)
+      : undefined;
+  }
+
+  protected payIn(accountId: string): void {
+    this.form.model.update((value) => ({ ...value, accountId }));
+  }
+
+  /** Queda activada: si después falla el movimiento, al reintentar ya está. */
+  private async joinCurrency(): Promise<void> {
+    const { accountId } = this.form.model();
+    const wanted = this.known().find(({ id }) => id === accountId);
+    if (!wanted?.mainCardId || !isNew(accountId)) {
+      return;
+    }
+    const joined = await firstValueFrom(
+      this.api.invoke(enableExtraCurrency, {
+        accountId: wanted.mainCardId,
+        body: { currency: wanted.currency },
+      }),
     );
+    this.joined.set(joined);
+    this.payIn(joined.id);
+  }
+
+  private isCard(accountId: string): boolean {
+    return this.known().some(({ id, type }) => id === accountId && type === 'CREDIT_CARD');
   }
 
   private blank(): Entry {
     const { type = 'EXPENSE', accountId, toAccountId = '', arrives } = this.start();
-    const to = this.catalog().accounts.find(({ id }) => id === toAccountId);
+    const to = this.known().find(({ id }) => id === toAccountId);
     const usable = this.accounts().filter(({ id }) => id !== toAccountId);
     const money = usable.filter((account) => account.type !== 'CREDIT_CARD');
     // Para pagar una tarjeta, mejor una cuenta de su misma moneda
@@ -1037,6 +1144,7 @@ export class TransactionForm implements OnInit {
     if (this.creating()) {
       await this.createCategory();
     }
+    await this.joinCurrency();
     const body = toInput(this.form.model(), this.context());
     const saved = original
       ? await this.update(original, body)
@@ -1053,7 +1161,7 @@ export class TransactionForm implements OnInit {
         ? TEXT.thePaymentWasSavedBut
         : original
           ? TEXT.changesSaved
-          : staysOnCard(saved, this.catalog().accounts, this.active.workspace()?.cardAccountingMode)
+          : staysOnCard(saved, this.known(), this.active.workspace()?.cardAccountingMode)
             ? TEXT.purchaseSavedYouCanSee
             : TEXT.transactionSaved,
     );
@@ -1116,7 +1224,12 @@ export class TransactionForm implements OnInit {
   /** Avisa una vez. No pregunta si es un reintento: el «repetido» sería el mismo, que sí llegó. */
   private async mayBeRepeated(body: TransactionInput): Promise<boolean> {
     const { original } = this.start();
-    if (this.repeated() || this.attempt.isRetry(body) || (original && looksSame(original, body))) {
+    if (
+      this.repeated() ||
+      this.attempt.isRetry(body) ||
+      isNew(body.accountId) ||
+      (original && looksSame(original, body))
+    ) {
       return false;
     }
     try {

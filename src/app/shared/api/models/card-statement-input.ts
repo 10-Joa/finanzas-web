@@ -18,6 +18,11 @@ export interface CardStatementInput {
   dueDate: string;
 
   /**
+   * La parte del estado de cuenta en la segunda moneda de la tarjeta (opcional).
+   */
+  extraAmount?: number;
+
+  /**
    * Pago mínimo del estado de cuenta (opcional).
    */
   minimumPayment?: number;
@@ -26,4 +31,9 @@ export interface CardStatementInput {
    * Monto del estado de cuenta (opcional).
    */
   statementAmount?: number;
+
+  /**
+   * Lo que cobra el banco por todo, intereses incluidos, en la moneda de la tarjeta (opcional).
+   */
+  totalAmount?: number;
 }

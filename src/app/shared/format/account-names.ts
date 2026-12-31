@@ -23,7 +23,8 @@ export function accountTypeName(
 
 /**
  * Cómo nombrar cada cuenta donde solo se ve su nombre: si otra se llama igual, con su tipo y moneda, como
- * `Interbank (Cuenta de ahorro PEN)`. Es la misma forma que usan el CSV y la importación.
+ * `Interbank (Cuenta de ahorro PEN)`. Es la misma forma que usan el CSV y la importación. La segunda moneda de una tarjeta se
+ * llama igual que ella: basta con `Visa` y `Visa (USD)`.
  */
 export function accountLabels(
   accounts: readonly Account[],
@@ -33,9 +34,17 @@ export function accountLabels(
   return new Map(
     accounts.map((account) => [
       account.id,
-      accounts.some((other) => other.id !== account.id && key(other) === key(account))
+      accounts.some(
+        (other) =>
+          other.id !== account.id &&
+          key(other) === key(account) &&
+          other.mainCardId !== account.id &&
+          account.mainCardId !== other.id,
+      )
         ? `${account.name} (${accountTypeName(account, types)} ${account.currency})`
-        : account.name,
+        : account.mainCardId
+          ? `${account.name} (${account.currency})`
+          : account.name,
     ]),
   );
 }

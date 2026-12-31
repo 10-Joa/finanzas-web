@@ -104,6 +104,7 @@ const DATA: Record<string, Answer> = {
     { ...{ accountId: 'visa', name: 'Visa', type: 'CREDIT_CARD' }, balance: -850, debt: 850 },
   ]),
   'GET /accounts/visa/statements': ok([]),
+  'GET /accounts/visa/card-months': ok([]),
   'GET /categories': ok([
     { id: 'food', name: 'Food', kind: 'EXPENSE', archived: false },
     { id: 'out', name: 'Restaurants', kind: 'EXPENSE', parentId: 'food', archived: false },

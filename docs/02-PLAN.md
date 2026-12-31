@@ -28,6 +28,7 @@
 | F10F1 | Prueba piloto en Docker | **Hecho** |
 | F10F2 | Instalable en el celular (PWA) | **Hecho** (ADR 0027) |
 | F10F3 | Anotar sin conexión | Más adelante |
+| F11 | Antes del pase: botones a la vista, fijos semanales y tarjeta en soles y dólares | **Hecho** (ADR 0029) |
 | F10G | Publicación | Código listo; faltan los servicios |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
@@ -117,6 +118,10 @@ Pedido por la persona. Lo que escribe la persona no se traduce, ni las categorí
 - **F10F2 (hecho):** instalable en el celular (PWA), con su icono, la tarjeta «Instalar la app» en Ajustes y aviso de versión nueva. Sin red se abre y lo dice. Nunca guarda respuestas del API.
 - **F10F3 (más adelante, decisión de la persona):** anotar movimientos sin conexión. Se guardan en el equipo y se envían al volver la red, sin duplicarse.
 - **F10G, publicación:** cada parte por su lado: Vercel, Render y Neon. Vercel y Render siguen la rama `produccion`; subir a `main` no publica.
+
+### F11 · Antes del pase (hecho)
+
+Pedido por la persona. «Editar» y «Eliminar» en cada movimiento, y las compras con tarjeta de la semana una por una. Fijos cada semana, que suman 4 o 5 veces según el mes. Tarjeta con deuda en soles, deuda en dólares y total aproximado, el pago de las dos a la vez con lo que cobra el banco, y su historial mes a mes. Sin diseño previo.
 
 ## 3. Vocabulario de la interfaz
 

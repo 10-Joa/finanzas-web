@@ -3,7 +3,7 @@
 
 
 /**
- * Regla de un gasto o ingreso que se repite cada mes (gimnasio, luz, sueldo).
+ * Regla de un gasto o ingreso que se repite cada mes (gimnasio, luz, sueldo) o cada semana (mercado).
  */
 export interface RecurringRule {
 
@@ -28,9 +28,14 @@ export interface RecurringRule {
   categoryId: string;
 
   /**
-   * Día del mes en que ocurre (1 a 31). Si el mes es más corto, se usa su último día.
+   * Día del mes en que ocurre (1 a 31), si es cada mes. Si el mes es más corto, se usa su último día.
    */
-  dayOfMonth: number;
+  dayOfMonth?: number;
+
+  /**
+   * Día de la semana en que ocurre, si es cada semana. Va este o `dayOfMonth`, nunca los dos.
+   */
+  dayOfWeek?: 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
   /**
    * Fecha de fin (YYYY-MM-DD). No puede ser anterior a la de inicio.

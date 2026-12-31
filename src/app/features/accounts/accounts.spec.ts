@@ -1,9 +1,10 @@
 import { openingFor, overview } from '../../core/accounts/overview';
-import { Account, AccountBalance } from '../../shared/api/models';
+import { Account, AccountBalance, CardMonth } from '../../shared/api/models';
 import { accountLabels } from '../../shared/format/account-names';
 import { amountText, parseAmount } from '../../shared/format/amounts';
 import { addMonths } from '../../shared/format/dates';
 import { usualDates } from './card-dates';
+import { overDebt, owedStatement, proposal } from './pay-card';
 
 const account = (id: string, more: Partial<Account> = {}): Account => ({
   id,
@@ -78,6 +79,39 @@ describe('resumen de cuentas', () => {
     expect(view.archived.map(({ id }) => id)).toEqual(['vieja']);
   });
 
+  const visa = account('visa', { type: 'CREDIT_CARD', creditLimit: 1000 });
+  const dollars = account('visa-usd', {
+    ...{ name: 'visa', type: 'CREDIT_CARD', currency: 'USD', mainCardId: 'visa' },
+  });
+  const view = (soles: number, usd: number, usdBase?: number, extra = dollars) =>
+    overview(
+      [visa, extra],
+      [
+        balance('visa', { balance: soles, balanceBase: soles, debt: Math.max(0, -soles) }),
+        balance('visa-usd', { balance: usd, balanceBase: usdBase, debt: Math.max(0, -usd) }),
+      ],
+      'PEN',
+    );
+
+  it('la segunda moneda va dentro de su tarjeta, y suma en el total y en el límite', () => {
+    const { cards } = view(-300, -20, -74.2);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ id: 'visa', debtBase: 374.2, used: 37 });
+    expect(cards[0].extra).toMatchObject({ id: 'visa-usd', debt: 20 });
+  });
+
+  it('un saldo a favor en una moneda no paga la otra, y sin tipo de cambio no hay total', () => {
+    expect(view(50, -20, -74).cards[0].debtBase).toBe(74);
+    expect(view(-300, -20).cards[0]).toMatchObject({ debtBase: undefined, used: 30 });
+    expect(view(-300, 0).cards[0].debtBase).toBe(300);
+  });
+
+  it('la segunda moneda archivada no sale por su cuenta', () => {
+    const { cards, archived } = view(-300, 0, 0, { ...dollars, archived: true });
+    expect(cards[0].extra).toBeUndefined();
+    expect(archived).toEqual([]);
+  });
+
   it('una tarjeta sin límite no tiene porcentaje', () => {
     const [card] = overview(
       [account('visa', { type: 'CREDIT_CARD' })],
@@ -87,10 +121,56 @@ describe('resumen de cuentas', () => {
   });
 });
 
+describe('pagar una tarjeta en dos monedas', () => {
+  const month = (more: Partial<CardMonth> = {}): CardMonth => ({
+    ...{ period: '2026-12', closingDate: '2026-12-20', spent: 850, extraSpent: 40 },
+    ...{ paid: 0, extraPaid: 0, statementAmount: 850, extraAmount: 40, totalAmount: 1010 },
+    ...more,
+  });
+  const debts = { debt: 850, extraDebt: 40 };
+
+  it('vale lo del banco si ya cerró y falta pagarlo', () => {
+    const open = month({ period: '2027-01', closingDate: '2027-01-20', totalAmount: 5 });
+    expect(owedStatement([open, month()], '2026-12-24')?.period).toBe('2026-12');
+    expect(owedStatement([month()], '2026-12-20')).toBeUndefined();
+    expect(owedStatement([month({ paid: 1010 })], '2026-12-24')).toBeUndefined();
+    expect(owedStatement([month({ totalAmount: undefined })], '2026-12-24')).toBeUndefined();
+  });
+
+  it('propone la deuda de hoy, o el total del banco', () => {
+    expect(proposal(debts, 3.75)).toEqual({ amount: 850, extraAmount: 40, extraCost: 150 });
+    expect(proposal(debts, undefined)).toEqual({ amount: 850, extraAmount: 40 });
+    // 10 de más: intereses
+    expect(proposal(debts, 3.75, month())).toEqual({
+      ...{ amount: 860, extraAmount: 40, extraCost: 150 },
+    });
+    // El banco cambió los dólares más baratos
+    expect(proposal(debts, 4.5, month())).toEqual({ amount: 850, extraAmount: 40, extraCost: 160 });
+    expect(proposal({ debt: 850, extraDebt: 0 }, 3.75, month({ extraAmount: undefined }))).toEqual({
+      ...{ amount: 1010, extraAmount: 0 },
+    });
+  });
+
+  it('lo que pasa de la deuda son intereses', () => {
+    expect([overDebt(860.1, 850), overDebt(800, 850)]).toEqual([10.1, 0]);
+  });
+});
+
 it('un monto se puede volver a editar sin que cambie', () => {
   expect(amountText(1500.5, 'PEN')).toBe('1,500.50');
   expect(parseAmount(amountText(1234567.89, 'USD'))).toBe(1234567.89);
   expect(amountText(undefined, 'PEN')).toBe('');
+});
+
+it('la segunda moneda de una tarjeta se nombra solo con su moneda', () => {
+  const labels = accountLabels(
+    [
+      account('v', { name: 'Visa', type: 'CREDIT_CARD' }),
+      account('u', { name: 'Visa', type: 'CREDIT_CARD', currency: 'USD', mainCardId: 'v' }),
+    ],
+    [],
+  );
+  expect([...labels.values()]).toEqual(['Visa', 'Visa (USD)']);
 });
 
 it('nombra con su tipo y moneda solo a las que se llaman igual', () => {
