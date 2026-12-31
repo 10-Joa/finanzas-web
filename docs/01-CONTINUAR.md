@@ -93,7 +93,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 ## 5. Pendientes y decisiones abiertas
 
 1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
-2. **Publicación:** la web llama directo al API en Render, sin proxy (ADR 0028). La sesión sigue en `localStorage`. Faltan crear los servicios.
+2. **Publicación:** la web llama directo al API en Render, sin proxy (ADR 0028). La sesión sigue en `localStorage`. La base y el API ya están publicados (2026-12-31); falta Vercel. Las visitas se cuentan con Web Analytics (ADR 0030).
 3. **El nombre «Espacio»:** decidido, se queda por ahora («Space» en inglés). No volver a preguntarlo.
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
 5. **Novedades:** decidido, solo las ve el dueño, las de cada uno de sus espacios (ADR 0019 y 0023).
