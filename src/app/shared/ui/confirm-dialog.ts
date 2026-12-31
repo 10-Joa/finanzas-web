@@ -20,13 +20,20 @@ export interface Confirmation {
   message: string;
   /** El botón dice lo que hace («Quitar»), nunca «Aceptar». */
   action: string;
+  /** Con qué se cierra sin hacerlo. Si no, «Cancelar». */
+  cancel?: string;
+  /** No borra ni quita nada: el botón no va en rojo. */
+  harmless?: boolean;
   /** Si falla, el diálogo sigue abierto y muestra el motivo. */
   run: () => Promise<unknown>;
 }
 
-/** Pregunta antes de algo que no se puede deshacer. */
-export function askToConfirm(dialog: Dialog, confirmation: Confirmation): void {
-  dialog.open(ConfirmDialog, {
+/** Pregunta antes de algo que no se puede deshacer. Devuelve el diálogo, por si hay que seguir al cerrarse. */
+export function askToConfirm(
+  dialog: Dialog,
+  confirmation: Confirmation,
+): DialogRef<unknown, ConfirmDialog> {
+  return dialog.open(ConfirmDialog, {
     autoFocus: PLAIN_DIALOG.autoFocus,
     // Puede ir encima de otro diálogo, y los dos títulos tienen el mismo id: se leería el de abajo
     ariaLabel: confirmation.heading,
@@ -49,11 +56,13 @@ export function askToConfirm(dialog: Dialog, confirmation: Confirmation): void {
             [attr.aria-disabled]="busy() || null"
             (click)="cancel()"
           >
-            {{ t.cancel }}
+            {{ data.cancel ?? t.cancel }}
           </button>
           <button
             type="button"
-            class="btn btn-danger"
+            class="btn"
+            [class.btn-danger]="!data.harmless"
+            [class.btn-primary]="data.harmless"
             [attr.aria-disabled]="busy() || null"
             (click)="confirm()"
           >
