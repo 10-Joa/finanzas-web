@@ -1,10 +1,13 @@
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { positiveAmount } from '../../core/forms/amount-rules';
 import { apiForm } from '../../core/forms/api-form';
+import { ApiError } from '../../core/http/api-error';
 import { Once } from '../../core/http/once';
+import { lookBackFrom, staysBehind } from '../../core/recurring/stays-behind';
+import { cardRole } from '../../core/transactions/cards';
 import {
   NEW_CATEGORY,
   categoryChoices,
@@ -17,10 +20,12 @@ import { suggestedRate } from '../../core/transactions/entry';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
 import { Api } from '../../shared/api/api';
-import { createRule, listRules, updateRule } from '../../shared/api/functions';
-import { Category, RecurringRule, RecurringRuleInput } from '../../shared/api/models';
+import { createRule, listRules, listTransactions, updateRule } from '../../shared/api/functions';
+import { Category, RecurringRule, RecurringRuleInput, Transaction } from '../../shared/api/models';
 import { amountText, parseAmount } from '../../shared/format/amounts';
 import { WEEKDAYS, formatDate, todayIn, weekdayName, weekdayOf } from '../../shared/format/dates';
+import { formatMoney } from '../../shared/format/money';
+import { askToConfirm } from '../../shared/ui/confirm-dialog';
 import { DialogFrame } from '../../shared/ui/dialog-frame';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
@@ -77,6 +82,13 @@ const TEXT = texts({
     saved: 'Guardado.',
     savedItAlreadyShowsIn: 'Guardado. Ya sale en el Resumen y en Semana.',
     savedTheNextOneIs: (nextRun: Value) => `Guardado. El próximo es el ${nextRun}.`,
+    recurringItemSaved: 'Fijo guardado',
+    changesWhatsComing: (nextRun: Value) =>
+      `El cambio vale para lo que está por confirmar y lo que viene: el próximo es el ${nextRun}.`,
+    alreadyConfirmed: (name: Value, date: Value, amount: Value, account: Value) =>
+      `«${name}» del ${date} ya está confirmado y sigue como estaba: ${amount} en ${account}.`,
+    leaveIt: 'Dejarlo así',
+    editThatTransaction: 'Editar ese movimiento',
     received: 'recibido',
     paid: 'pagado',
   },
@@ -128,6 +140,13 @@ const TEXT = texts({
     saved: 'Saved.',
     savedItAlreadyShowsIn: 'Saved. It’s already in Summary and Week.',
     savedTheNextOneIs: (nextRun: Value) => `Saved. The next one is on ${nextRun}.`,
+    recurringItemSaved: 'Recurring transaction saved',
+    changesWhatsComing: (nextRun: Value) =>
+      `The change applies to pending and upcoming ones. The next one is on ${nextRun}.`,
+    alreadyConfirmed: (name: Value, date: Value, amount: Value, account: Value) =>
+      `“${name}” on ${date} is already confirmed and stays as it was: ${amount} in ${account}.`,
+    leaveIt: 'Leave it as is',
+    editThatTransaction: 'Edit that transaction',
     received: 'received',
     paid: 'paid',
   },
@@ -305,6 +324,7 @@ export class RuleDialog {
   private readonly api = inject(Api);
   private readonly toaster = inject(Toaster);
   private readonly transactions = inject(Transactions);
+  private readonly dialogs = inject(Dialog);
   private readonly dialog = inject<DialogRef>(DialogRef);
   private readonly workspace = inject(ActiveWorkspace).workspace();
   protected readonly data = inject<RuleDialogData>(DIALOG_DATA);
@@ -430,9 +450,62 @@ export class RuleDialog {
             one.dayOfMonth === body.dayOfMonth &&
             one.dayOfWeek === body.dayOfWeek,
         );
-    this.toaster.show(this.outcome(saved));
+    const behind = rule && (await this.behind(rule, saved));
     this.transactions.notify();
     this.dialog.close();
+    if (behind) {
+      this.explain(behind, saved);
+    } else {
+      this.toaster.show(this.outcome(saved));
+    }
+  }
+
+  /** El último ya confirmado, si se quedó con lo que se acaba de cambiar. */
+  private async behind(before: RecurringRule, after: RecurringRule) {
+    try {
+      const { items } = await firstValueFrom(
+        this.api.invoke(listTransactions, {
+          from: lookBackFrom(before, this.today),
+          to: this.today,
+          type: before.type,
+          categoryId: before.categoryId,
+          status: 'POSTED',
+          limit: 200,
+        }),
+      );
+      return staysBehind(items, before, after);
+    } catch (error) {
+      // El fijo ya se guardó: sin esta consulta solo falta la explicación
+      if (!(error instanceof ApiError)) throw error;
+      return undefined;
+    }
+  }
+
+  private explain(original: Transaction, { nextRun }: RecurringRule): void {
+    const { accounts, names } = this.data.catalog;
+    const { amount, currency, accountId, date, note } = original;
+    const confirmed = TEXT.alreadyConfirmed(
+      note ?? '',
+      formatDate(date, 'short'),
+      formatMoney(amount, currency),
+      names.get(accountId) ?? '',
+    );
+    let edit = false;
+    askToConfirm(this.dialogs, {
+      heading: TEXT.recurringItemSaved,
+      message: nextRun
+        ? `${TEXT.changesWhatsComing(formatDate(nextRun, 'short'))} ${confirmed}`
+        : confirmed,
+      action: TEXT.editThatTransaction,
+      cancel: TEXT.leaveIt,
+      harmless: true,
+      run: () => Promise.resolve((edit = true)),
+    }).closed.subscribe(() => {
+      // Al cerrarse, y no antes: devuelve el foco a la página y se lo quitaría al formulario
+      if (edit) {
+        void this.transactions.open({ original, card: cardRole(original, accounts) });
+      }
+    });
   }
 
   /** Lo que ya toca lo anota el servidor un poco después, no al guardar. */

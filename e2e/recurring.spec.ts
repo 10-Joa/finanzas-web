@@ -238,6 +238,78 @@ test('pausar y editar conservan lo demás; eliminar pregunta', async ({ page }) 
   expect(deleted).toBe(1);
 });
 
+const SALARY = {
+  ...{ ...NET, id: 'pay', name: 'Sueldo', type: 'INCOME', amount: 4000, categoryId: 'salary' },
+  ...{ dayOfMonth: 20, endDate: undefined, isEstimated: true, nextRun: '2027-01-20' },
+};
+const RECEIVED = {
+  ...{ id: 't', type: 'INCOME', amount: 4000, currency: 'PEN', accountId: 'bank' },
+  ...{ categoryId: 'salary', date: '2026-12-20', note: 'Sueldo', status: 'POSTED' },
+  ...{ createdAt: '2026-12-20T15:00:00Z', createdBy: 'p-1', version: 1 },
+};
+const WITH_SALARY: Record<string, Answer> = {
+  ...DATA,
+  'GET /accounts': ok([
+    { ...ACCOUNT, id: 'bank', name: 'Banco' },
+    { ...ACCOUNT, id: 'other', name: 'Otro banco' },
+  ]),
+  'GET /recurring-rules': ok([SALARY]),
+  'PUT /recurring-rules/pay': (route) =>
+    ok({ ...SALARY, ...(route.request().postDataJSON() as object) })(route),
+};
+const changeAccount = async (page: Page) => {
+  await page.goto('/recurring');
+  await page.getByRole('button', { name: 'Editar Sueldo' }).click();
+  await page.getByLabel('Cuenta', { exact: true }).selectOption('other');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+};
+
+test('al cambiar la cuenta dice que el ya confirmado sigue en la anterior, y deja editarlo', async ({
+  page,
+}) => {
+  const asked: URLSearchParams[] = [];
+  await signedIn(page, {
+    ...WITH_SALARY,
+    'GET /transactions': (route) => {
+      asked.push(new URL(route.request().url()).searchParams);
+      return ok({ items: [RECEIVED] })(route);
+    },
+  });
+  await changeAccount(page);
+  const notice = page.getByRole('dialog', { name: 'Fijo guardado' });
+  await expect(notice).toContainText('el próximo es el 20 ene 2027');
+  await expect(notice).toContainText('«Sueldo» del 20 dic 2026 ya está confirmado');
+  await expect(notice).toContainText('4,000.00 en Banco');
+  expect(Object.fromEntries(asked[0])).toEqual({
+    ...{ from: '2026-11-23', to: '2026-12-24', type: 'INCOME', categoryId: 'salary' },
+    ...{ status: 'POSTED', limit: '200' },
+  });
+  await expectSound(page);
+  await notice.getByRole('button', { name: 'Dejarlo así' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await changeAccount(page);
+  await notice.getByRole('button', { name: 'Editar ese movimiento' }).click();
+  const form = page.getByRole('dialog', { name: 'Editar movimiento' });
+  await expect(form.getByLabel(/^Monto/)).toHaveValue(/4,?000/);
+  await expect(form.getByLabel('Cuenta', { exact: true })).toHaveValue('bank');
+  await expect(form.locator(':focus')).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+});
+
+for (const [why, answer] of [
+  ['no hay ninguno confirmado', ok({ items: [] })],
+  ['el confirmado ya está en la nueva', ok({ items: [{ ...RECEIVED, accountId: 'other' }] })],
+  ['no se pudo consultar', problem(500, 'INTERNAL_ERROR', 'Falló')],
+] as const) {
+  test(`al cambiar la cuenta no pregunta nada si ${why}`, async ({ page }) => {
+    await signedIn(page, { ...WITH_SALARY, 'GET /transactions': answer });
+    await changeAccount(page);
+    await expect(page.getByText('Guardado. El próximo es el 20 ene 2027.')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+}
+
 test('quien solo mira ve la lista sin acciones', async ({ page }) => {
   await signedIn(page, { ...DATA, 'GET /workspaces': ok([{ ...WORKSPACE, role: 'VIEWER' }]) });
   await page.goto('/recurring');

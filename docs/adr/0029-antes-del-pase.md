@@ -9,5 +9,6 @@
 - Decisión 6: al pagar se propone lo que cobra el banco, si se anotó en el estado de cuenta; si no, el total aproximado. Lo que se paga de más se ofrece como intereses, con la casilla marcada, y se puede quitar.
 - Decisión 7: «Mes a mes» enseña en cada periodo lo gastado en soles, lo gastado en dólares y lo que se pagó. Lo calcula el servidor.
 - Decisión 8: al editar un fijo, lo que está por confirmar cambia con él (ADR 0047 del backend), y el formulario lo dice. El tipo se pinta igual que en un movimiento: egreso en rojo, ingreso en verde. El color vive en `styles.scss` (`.segmented.expense`, `.control.expense`).
+- Decisión 9: si al editar un fijo cambia la cuenta, el monto, el tipo o la categoría, y el último confirmado se quedó con el dato anterior, se dice cuál es y se ofrece editarlo. Lo confirmado no se cambia solo: ese dinero ya se movió. El API no dice de qué fijo salió un movimiento, así que se reconoce por nombre, tipo y categoría dentro del último mes, o la última semana.
 - Consecuencia: un aviso sin botón deja pasar el clic, porque podía tapar los botones de una fila.
 - Consecuencia: la web no calcula intereses. El monto real lo escribe la persona cuando sale el corte.
