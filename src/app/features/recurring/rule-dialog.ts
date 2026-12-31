@@ -20,7 +20,7 @@ import { Api } from '../../shared/api/api';
 import { createRule, listRules, updateRule } from '../../shared/api/functions';
 import { Category, RecurringRule, RecurringRuleInput } from '../../shared/api/models';
 import { amountText, parseAmount } from '../../shared/format/amounts';
-import { formatDate, todayIn } from '../../shared/format/dates';
+import { WEEKDAYS, formatDate, todayIn, weekdayName, weekdayOf } from '../../shared/format/dates';
 import { DialogFrame } from '../../shared/ui/dialog-frame';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
@@ -40,6 +40,11 @@ const TEXT = texts({
     eGInternet: 'Ej.: Internet',
     amount: 'Monto (',
     account: 'Cuenta',
+    repeats: 'Se repite',
+    everyMonth: 'Cada mes',
+    everyWeek: 'Cada semana',
+    dayOfTheWeek: 'Día de la semana',
+    itCountsTheRealWeeks: 'El total del mes cuenta las semanas que trae de verdad: 4 o 5.',
     dayOfTheMonth: 'Día del mes',
     inShorterMonthsItWill: 'En los meses más cortos será el último día.',
     whenTheDayComes: 'Cuando llegue el día',
@@ -85,6 +90,11 @@ const TEXT = texts({
     eGInternet: 'e.g., Internet',
     amount: 'Amount (',
     account: 'Account',
+    repeats: 'Repeats',
+    everyMonth: 'Every month',
+    everyWeek: 'Every week',
+    dayOfTheWeek: 'Day of the week',
+    itCountsTheRealWeeks: 'Monthly totals count the weeks each month really has: 4 or 5.',
     dayOfTheMonth: 'Day of the month',
     inShorterMonthsItWill: 'In shorter months, it will be the last day.',
     whenTheDayComes: 'When the day comes',
@@ -129,7 +139,7 @@ export interface RuleDialogData {
   rule?: RecurringRule;
 }
 
-/** Un gasto o ingreso que se repite cada mes. */
+/** Un gasto o ingreso que se repite cada mes o cada semana. */
 @Component({
   selector: 'app-rule-dialog',
   imports: [
@@ -159,6 +169,17 @@ export interface RuleDialogData {
             <span>{{ t.income }}</span>
           </label>
         </fieldset>
+        <fieldset class="segmented">
+          <legend>{{ t.repeats }}</legend>
+          <label>
+            <input type="radio" value="MONTH" [formField]="form.fields.every" />
+            <span>{{ t.everyMonth }}</span>
+          </label>
+          <label>
+            <input type="radio" value="WEEK" [formField]="form.fields.every" />
+            <span>{{ t.everyWeek }}</span>
+          </label>
+        </fieldset>
         <div class="pair">
           <app-field [label]="t.nameIt">
             <input
@@ -184,22 +205,34 @@ export interface RuleDialogData {
               }
             </select>
           </app-field>
-          <app-field [label]="t.dayOfTheMonth">
-            <input
-              appControl
-              inputmode="numeric"
-              autocomplete="off"
-              placeholder="15"
-              [formField]="form.fields.dayOfMonth"
-            />
-          </app-field>
+          @if (weekly()) {
+            <app-field [label]="t.dayOfTheWeek">
+              <select appControl [formField]="form.fields.dayOfWeek">
+                @for (day of weekdays; track day.value) {
+                  <option [value]="day.value">{{ day.label }}</option>
+                }
+              </select>
+            </app-field>
+          } @else {
+            <app-field [label]="t.dayOfTheMonth">
+              <input
+                appControl
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="15"
+                [formField]="form.fields.dayOfMonth"
+              />
+            </app-field>
+          }
           <app-category-field
             [category]="form.fields.categoryId"
             [name]="form.fields.categoryName"
             [choices]="choices()"
           />
         </div>
-        @if (shortMonths()) {
+        @if (weekly()) {
+          <p class="hint">{{ t.itCountsTheRealWeeks }}</p>
+        } @else if (shortMonths()) {
           <p class="hint">{{ t.inShorterMonthsItWill }}</p>
         }
         <fieldset class="segmented">
@@ -293,8 +326,8 @@ export class RuleDialog {
       positiveAmount(path.amount, () => this.currency());
       required(path.accountId, { message: TEXT.chooseAnAccount });
       categoryRules(path);
-      validate(path.dayOfMonth, ({ value }) =>
-        /^([1-9]|[12]\d|3[01])$/.test(value().trim())
+      validate(path.dayOfMonth, ({ value, valueOf }) =>
+        valueOf(path.every) === 'WEEK' || /^([1-9]|[12]\d|3[01])$/.test(value().trim())
           ? undefined
           : { kind: 'day', message: TEXT.enterADayFrom1 },
       );
@@ -321,6 +354,8 @@ export class RuleDialog {
   protected readonly currency = computed(
     () => this.accounts.find(({ id }) => id === this.form.model().accountId)?.currency ?? this.base,
   );
+  protected readonly weekly = computed(() => this.form.model().every === 'WEEK');
+  protected readonly weekdays = WEEKDAYS.map((value) => ({ value, label: weekdayName(value) }));
   protected readonly shortMonths = computed(() => Number(this.form.model().dayOfMonth) > 28);
   /** El servidor lo anotará con el último guardado; sin ninguno no puede, y no hay a quién avisar. */
   protected readonly missingRate = computed(
@@ -359,7 +394,9 @@ export class RuleDialog {
       name: rule?.name ?? '',
       amount: amountText(rule?.amount, account?.currency ?? this.base),
       accountId: account?.id ?? '',
-      dayOfMonth: rule?.dayOfMonth.toString() ?? '',
+      every: rule?.dayOfWeek ? 'WEEK' : 'MONTH',
+      dayOfMonth: rule?.dayOfMonth?.toString() ?? '',
+      dayOfWeek: rule?.dayOfWeek ?? weekdayOf(this.today),
       categoryId: rule?.categoryId ?? '',
       categoryName: '',
       mode: rule?.isEstimated === false ? 'AUTO' : 'ASK',
@@ -387,7 +424,8 @@ export class RuleDialog {
             one.type === body.type &&
             one.amount === body.amount &&
             one.accountId === body.accountId &&
-            one.dayOfMonth === body.dayOfMonth,
+            one.dayOfMonth === body.dayOfMonth &&
+            one.dayOfWeek === body.dayOfWeek,
         );
     this.toaster.show(this.outcome(saved));
     this.transactions.notify();
@@ -411,7 +449,9 @@ export class RuleDialog {
       amount: parseAmount(value.amount) ?? 0,
       accountId: value.accountId,
       categoryId: value.categoryId,
-      dayOfMonth: Number(value.dayOfMonth),
+      ...(this.weekly()
+        ? { dayOfWeek: value.dayOfWeek }
+        : { dayOfMonth: Number(value.dayOfMonth) }),
       isEstimated: value.mode === 'ASK',
       startDate: value.startDate,
       endDate: value.endDate || undefined,

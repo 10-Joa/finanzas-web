@@ -15,7 +15,7 @@ async function account(page: Page, name: string, type: string, currency = 'PEN')
   await page.getByLabel('Nombre', { exact: true }).fill(name);
   await page.getByLabel('Tipo', { exact: true }).selectOption(type);
   await page.getByLabel('Moneda').selectOption(currency);
-  await page.getByLabel(/Saldo inicial|Deuda actual/).fill('1000');
+  await page.getByLabel(/^(Saldo inicial|Deuda actual)$/).fill('1000');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await closed(page);
 }

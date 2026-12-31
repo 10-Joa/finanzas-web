@@ -25,7 +25,11 @@ const BALANCES = [
   { accountId: 'a-3', balance: 50, currency: 'USD' },
   { accountId: 'c-1', balance: -850, balanceBase: -850, debt: 850 },
 ];
-const DATA = { 'GET /accounts': ok(ACCOUNTS), 'GET /accounts/balances': ok(BALANCES) };
+const DATA = {
+  'GET /accounts': ok(ACCOUNTS),
+  'GET /accounts/balances': ok(BALANCES),
+  'GET /accounts/c-1/card-months': ok([]),
+};
 const PREVIEW = {
   transactions: 12,
   affectedAccounts: [{ accountId: 'a-1', name: 'Efectivo', currency: 'PEN', change: 100 }],
@@ -150,7 +154,9 @@ test('los movimientos de una cuenta, con lo que entró y salió de ella', async 
 test('la página de una tarjeta, de una archivada y de una que no existe', async ({ page }) => {
   await signedIn(page, MOVED);
   await page.goto('/accounts/c-1');
-  await expect(page.getByText('Deuda de hoy')).toContainText('S/ 850.00');
+  await expect(page.getByText('Deuda en soles').locator('..')).toContainText('S/ 850.00');
+  await expect(page.getByText('Deuda en dólares').locator('..')).toContainText('$ 0.00');
+  await expect(page.getByText('Deuda total').locator('..')).toContainText('S/ 850.00');
   await expect(page.getByText('Deuda inicial')).toContainText('S/ 850.00');
   await expect(page.getByText('Todavía no entró ni salió nada.')).toBeVisible();
   await page.getByRole('button', { name: 'Pagar tarjeta' }).click();
@@ -259,7 +265,7 @@ test('crear una tarjeta: la deuda se escribe en positivo', async ({ page }) => {
   await expect(page.getByLabel(/Límite/)).toHaveCount(0);
   await page.getByLabel('Nombre', { exact: true }).fill(' Amex ');
   await page.getByLabel('Tipo', { exact: true }).selectOption('CREDIT_CARD');
-  await page.getByLabel('Deuda actual').fill('1,250.40');
+  await page.getByLabel('Deuda actual', { exact: true }).fill('1,250.40');
   await page.getByLabel(/Límite/).fill('5000');
   await page.getByLabel(/Día de corte/).fill('40');
   await page.getByLabel(/Día de pago/).fill('5');
@@ -286,7 +292,7 @@ test('editar sin tocar el saldo no lo envía', async ({ page }) => {
   await signedIn(page, { ...DATA, 'PUT /accounts/c-1': ok({}) });
   await page.goto('/accounts');
   await page.getByRole('button', { name: 'Editar Visa BCP' }).click();
-  await expect(page.getByLabel('Deuda actual')).toHaveValue('850.00');
+  await expect(page.getByLabel('Deuda actual', { exact: true })).toHaveValue('850.00');
   await page.getByLabel('Nombre', { exact: true }).fill('Visa');
   const request = sent(page, 'PUT', '/accounts/c-1');
   await page.getByRole('button', { name: 'Guardar' }).click();
@@ -363,7 +369,7 @@ test('corregir la deuda de una tarjeta se escribe en positivo', async ({ page })
   await signedIn(page, { ...DATA, 'GET /accounts': ok([card]), 'PUT /accounts/c-1': ok({}) });
   await page.goto('/accounts');
   await page.getByRole('button', { name: 'Editar Visa BCP' }).click();
-  await page.getByLabel('Deuda actual').fill('900');
+  await page.getByLabel('Deuda actual', { exact: true }).fill('900');
   await expect(page.getByText(/La deuda pasará de S.*850.00 a S.*900.00/)).toBeVisible();
   const request = sent(page, 'PUT', '/accounts/c-1');
   await page.getByRole('button', { name: 'Guardar' }).click();
@@ -643,5 +649,229 @@ test.describe('tipos de cuenta propios', () => {
     await page.getByRole('button', { name: 'Borrar el tipo Caja' }).click();
     await dialog(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     await expect(dialog(page).getByText('Hay cuentas de este tipo')).toBeVisible();
+  });
+});
+
+test.describe('una tarjeta en soles y dólares', () => {
+  const VISA = ACCOUNTS[3];
+  const USD_CARD = {
+    ...{ ...BASE, id: 'c-2', name: 'Visa BCP', type: 'CREDIT_CARD', currency: 'USD' },
+    mainCardId: 'c-1',
+  };
+  const MONTHS = [
+    {
+      ...{ period: '2027-01', closingDate: '2027-01-20', dueDate: '2027-02-15' },
+      ...{ spent: 60, extraSpent: 5, paid: 0, extraPaid: 0 },
+    },
+    {
+      ...{ period: '2026-12', closingDate: '2026-12-20', dueDate: '2027-01-15' },
+      ...{ spent: 850, extraSpent: 40, paid: 0, extraPaid: 0 },
+    },
+  ];
+  const REAL = { ...MONTHS[1], statementAmount: 850, extraAmount: 40, totalAmount: 1010 };
+  const TWO = {
+    ...MOVED,
+    'GET /accounts': ok([...ACCOUNTS, USD_CARD]),
+    'GET /accounts/balances': ok([
+      ...BALANCES,
+      { accountId: 'c-2', balance: -40, balanceBase: -150, debt: 40, currency: 'USD' },
+    ]),
+    'GET /accounts/c-1/card-months': ok(MONTHS),
+    'GET /categories': ok([
+      { id: 'fees', name: 'Intereses y comisiones', kind: 'EXPENSE', archived: false },
+    ]),
+    'GET /installment-plans': ok([]),
+    'GET /exchange-rates': ok([
+      { id: 'r', fromCurrency: 'USD', toCurrency: 'PEN', date: '2026-12-01', rate: 3.75 },
+    ]),
+  };
+  const cards = (page: Page) => page.getByRole('region', { name: 'Tarjetas de crédito' });
+
+  test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-24T15:00:00Z')));
+
+  test('enseña las dos deudas y un total aproximado; con el del banco, el real', async ({
+    page,
+  }) => {
+    await signedIn(page, TWO);
+    await page.goto('/accounts');
+    await expect(cards(page).getByRole('button', { name: /^Pagar/ })).toHaveCount(1);
+    await expect(cards(page)).toContainText(/Deuda en soles\s*S\/\s850.00/);
+    await expect(cards(page)).toContainText(/Deuda en dólares\s*\$\s40.00/);
+    await expect(cards(page)).toContainText(/Deuda total aproximada\s*S\/\s1,000.00/);
+    // 850 + 150 de 3,000
+    await expect(cards(page).getByRole('img', { name: 'Usaste el 33 % del límite' })).toBeVisible();
+    await expectSound(page);
+    await page.route('**/accounts/c-1/card-months', ok([MONTHS[0], REAL]));
+    await page.reload();
+    await expect(cards(page)).toContainText(/Total según el banco\s*S\/\s1,010.00/);
+  });
+
+  test('se paga entera: propone lo que cobra el banco y anota los intereses', async ({ page }) => {
+    await signedIn(page, {
+      ...TWO,
+      'GET /accounts/c-1/card-months': ok([MONTHS[0], REAL]),
+      'POST /accounts/c-1/card-payments': ok({ payment: CASH_OUT, extraPayment: CASH_OUT }, 201),
+    });
+    await page.goto('/accounts');
+    await cards(page).getByRole('button', { name: 'Pagar Visa BCP' }).click();
+    const box = dialog(page);
+    await expect(box.getByLabel('Pagas de la deuda en soles')).toHaveValue('860.00');
+    await expect(box.getByLabel('Pagas de la deuda en dólares')).toHaveValue('40.00');
+    await expect(box.getByLabel('Lo que te cuesta, en soles')).toHaveValue('150.00');
+    await expect(box).toContainText('S/ 1,010.00');
+    await expect(box).toContainText('Es lo que cobra el banco por diciembre 2026.');
+    await expect(box.getByRole('checkbox', { name: /Los S\/.10.00 de más/ })).toBeChecked();
+    await expectSound(page);
+    await box.getByLabel('¿De qué cuenta sale?').selectOption('Efectivo');
+    await box.getByRole('button', { name: 'Pagar', exact: true }).click();
+    await expect(box).toContainText('no alcanza');
+    await box.getByLabel('¿De qué cuenta sale?').selectOption('Interbank');
+    const request = sent(page, 'POST', '/accounts/c-1/card-payments');
+    await box.getByRole('button', { name: 'Pagar', exact: true }).click();
+    expect((await request).postDataJSON()).toEqual({
+      ...{ fromAccountId: 'a-2', date: '2026-12-24', amount: 860, extraAmount: 40, extraCost: 150 },
+      ...{ interest: 10, interestCategoryId: 'fees', interestNote: 'Intereses y comisiones' },
+    });
+    expect((await request).headers()['idempotency-key']).toBeTruthy();
+    await expect(page.getByText('Pago guardado.')).toBeVisible();
+  });
+
+  test('se puede pagar solo la deuda en dólares', async ({ page }) => {
+    await signedIn(page, { ...TWO, 'POST /transactions': ok(CASH_OUT, 201) });
+    await page.goto('/accounts');
+    await cards(page).getByRole('button', { name: 'Pagar Visa BCP' }).click();
+    await dialog(page).getByLabel('Pagas de la deuda en soles').fill('');
+    await dialog(page).getByLabel('Lo que te cuesta, en soles').fill('');
+    await dialog(page).getByRole('button', { name: 'Pagar', exact: true }).click();
+    await expect(dialog(page)).toContainText('Escribe cuánto te cuesta.');
+    await dialog(page).getByLabel('Lo que te cuesta, en soles').fill('148');
+    const request = sent(page, 'POST', '/transactions');
+    await dialog(page).getByRole('button', { name: 'Pagar', exact: true }).click();
+    expect((await request).postDataJSON()).toEqual({
+      ...{ type: 'TRANSFER', date: '2026-12-24', amount: 148, accountId: 'a-2' },
+      ...{ toAccountId: 'c-2', toAmount: 40 },
+    });
+  });
+
+  test('su página junta las dos y enseña lo gastado y lo pagado cada mes', async ({ page }) => {
+    await signedIn(page, {
+      ...TWO,
+      'GET /accounts/c-1/card-months': ok([MONTHS[0], { ...REAL, paid: 1010 }]),
+    });
+    await page.goto('/accounts/c-2');
+    await expect(page).toHaveURL(/\/accounts\/c-1$/);
+    await expect(page.getByText('Deuda en dólares').locator('..')).toContainText('40.00');
+    const history = page.getByRole('region', { name: 'Mes a mes' });
+    const december = history.getByRole('listitem').filter({ hasText: 'Diciembre 2026' });
+    await expect(december).toContainText('Cortó el 20 dic');
+    await expect(december).toContainText(/Gastado en soles\s*S\/\s850.00/);
+    await expect(december).toContainText(/Gastado en dólares\s*\$\s40.00/);
+    await expect(december).toContainText(/Pagado\s*S\/\s1,010.00/);
+    await expect(history.getByRole('listitem').first()).toContainText('aún abierto');
+    await expectSound(page);
+  });
+
+  test('al editar la tarjeta se escribe lo que ya se debe en dólares', async ({ page }) => {
+    await signedIn(page, {
+      ...DATA,
+      'PUT /accounts/c-1': ok(VISA),
+      'PUT /accounts/c-1/extra-currency': ok(USD_CARD),
+    });
+    await page.goto('/accounts');
+    await page.getByRole('button', { name: 'Editar Visa BCP' }).click();
+    await dialog(page)
+      .getByLabel(/^Deuda actual en dólares/)
+      .fill('25');
+    await expectSound(page);
+    const request = sent(page, 'PUT', '/accounts/c-1/extra-currency');
+    await dialog(page).getByRole('button', { name: 'Guardar' }).click();
+    expect((await request).postDataJSON()).toEqual({ currency: 'USD', openingBalance: -25 });
+    await expect(page.getByText('Cambios guardados.')).toBeVisible();
+  });
+
+  test('una compra en dólares con una tarjeta que aún no los usó', async ({ page }) => {
+    await signedIn(page, {
+      ...TWO,
+      'GET /accounts': ok(ACCOUNTS),
+      'GET /accounts/balances': ok(BALANCES),
+      'GET /transactions': ok({ items: [] }),
+      'PUT /accounts/c-1/extra-currency': ok(USD_CARD),
+      'POST /transactions': ok(CASH_OUT, 201),
+    });
+    await page.goto('/accounts');
+    // Las tres cifras salen siempre
+    await expect(cards(page)).toContainText(/Deuda en soles\s*S\/\s850.00/);
+    await expect(cards(page)).toContainText(/Deuda en dólares\s*\$\s0.00/);
+    await expect(cards(page)).toContainText(/Deuda total\s*S\/\s850.00/);
+    await page.getByRole('button', { name: 'Compra con Visa BCP' }).click();
+    const box = dialog(page);
+    await expect(box.getByRole('radio', { name: 'Soles (PEN)' })).toBeChecked();
+    await expect(box.getByLabel(/^Tipo de cambio/)).toHaveCount(0);
+    await box.getByRole('radio', { name: 'Dólares (USD)' }).check();
+    await expect(box.getByLabel('Cuenta', { exact: true }).locator('option:checked')).toHaveText(
+      'Visa BCP',
+    );
+    await expect(box.getByLabel(/^Tipo de cambio/)).toHaveValue('3.75');
+    await box.getByLabel(/^Monto/).fill('10');
+    await box.getByLabel('Categoría', { exact: true }).selectOption({ index: 1 });
+    await expectSound(page);
+    const joined = sent(page, 'PUT', '/accounts/c-1/extra-currency');
+    const request = sent(page, 'POST', '/transactions');
+    await box.getByRole('button', { name: 'Guardar' }).click();
+    expect((await joined).postDataJSON()).toEqual({ currency: 'USD' });
+    expect((await request).postDataJSON()).toMatchObject({
+      ...{ type: 'EXPENSE', amount: 10, accountId: 'c-2', exchangeRate: 3.75 },
+    });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('una compra guardada en soles se pasa a dólares', async ({ page }) => {
+    const bought = {
+      ...{ id: 't-1', type: 'EXPENSE', status: 'POSTED', date: '2026-12-20', amount: 100 },
+      ...{ currency: 'PEN', accountId: 'c-1', categoryId: 'fees', version: 1 },
+    };
+    await signedIn(page, {
+      ...TWO,
+      'GET /transactions': ok({ items: [bought] }),
+      'PUT /transactions/t-1': ok({ ...bought, accountId: 'c-2', currency: 'USD' }),
+    });
+    await page.goto('/accounts/c-1');
+    await page
+      .getByRole('button', { name: /^Editar Intereses/ })
+      .first()
+      .click();
+    const box = dialog(page);
+    await box.getByRole('radio', { name: 'Dólares (USD)' }).check();
+    // Se puede cambiar de idea
+    await box.getByRole('radio', { name: 'Soles (PEN)' }).check();
+    await expect(box.getByLabel(/^Tipo de cambio/)).toHaveCount(0);
+    await box.getByRole('radio', { name: 'Dólares (USD)' }).check();
+    const request = sent(page, 'PUT', '/transactions/t-1');
+    await box.getByRole('button', { name: 'Guardar cambios' }).click();
+    expect((await request).postDataJSON()).toMatchObject({
+      ...{ accountId: 'c-2', amount: 100, exchangeRate: 3.75, version: 1 },
+    });
+  });
+
+  test('el estado de cuenta guarda los dólares y el total que cobra el banco', async ({ page }) => {
+    await signedIn(page, {
+      ...TWO,
+      'GET /accounts/c-1/statements': ok([]),
+      'PUT /accounts/c-1/statements/2026-12': ok(REAL),
+    });
+    await page.goto('/accounts');
+    await page.getByRole('button', { name: 'Estado de cuenta de Visa BCP' }).click();
+    await dialog(page).getByLabel('Monto en soles (opcional)').fill('850');
+    await dialog(page).getByLabel('Monto en dólares (opcional)').fill('40');
+    await dialog(page)
+      .getByLabel(/^Total que cobra el banco/)
+      .fill('1010');
+    await expectSound(page);
+    const request = sent(page, 'PUT', '/accounts/c-1/statements/2026-12');
+    await dialog(page).getByRole('button', { name: 'Guardar' }).click();
+    expect((await request).postDataJSON()).toEqual({
+      ...{ closingDate: '2026-12-20', dueDate: '2027-01-15' },
+      ...{ statementAmount: 850, extraAmount: 40, totalAmount: 1010 },
+    });
   });
 });

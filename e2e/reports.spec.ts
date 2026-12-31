@@ -402,6 +402,12 @@ test.describe('Semana', () => {
       'href',
       '/accounts/visa',
     );
+    // Y se corrige desde aquí, sin ir a buscarla a la cuenta
+    await cards.getByRole('button', { name: /^Editar Zapatos/ }).click();
+    const purchase = page.getByRole('dialog', { name: 'Editar compra con tarjeta' });
+    await expect(purchase.getByLabel('Nota (opcional)')).toHaveValue('Zapatos');
+    await page.keyboard.press('Escape');
+    await expect(purchase).toHaveCount(0);
     await expect(region(page, 'Mié 23')).toContainText('Pago de tarjeta');
     await expect(region(page, 'Vie 25')).toHaveText(/Sin movimientos/);
     await expect(region(page, 'Sáb 26')).toContainText('Pendiente');
@@ -432,7 +438,7 @@ test.describe('Semana', () => {
     await page.getByRole('button', { name: /^Editar Zapatos/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar compra con tarjeta' });
     await expect(dialog.getByLabel('Nota (opcional)')).toHaveValue('Zapatos');
-    await expect(dialog.getByRole('radio')).toHaveCount(0);
+    await expect(dialog.getByRole('radio', { name: 'Egreso' })).toHaveCount(0);
     await expect(dialog.getByLabel('Monto', { exact: true })).toHaveClass(/expense/);
   });
 

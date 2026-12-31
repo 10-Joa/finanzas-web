@@ -617,7 +617,7 @@ test.describe('lista y edición', () => {
     });
     await page.goto('/summary');
     await page.getByRole('button', { name: /^Editar Netflix/ }).click();
-    await page.getByRole('button', { name: 'Eliminar' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
     const confirm = page.getByRole('dialog', { name: '¿Eliminar este movimiento?' });
     await expect(confirm).toContainText('«Netflix», S/ 12.00, del 24 dic.');
     await expectSound(page);
@@ -626,7 +626,7 @@ test.describe('lista y edición', () => {
     await expect(confirm).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(1);
     expect(deleted).toBe(false);
-    await page.getByRole('button', { name: 'Eliminar' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
     await confirm.getByRole('button', { name: 'Eliminar' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText('Movimiento eliminado.')).toBeVisible();
@@ -645,7 +645,7 @@ test.describe('lista y edición', () => {
     });
     await page.goto('/summary');
     await page.getByRole('button', { name: /^Editar Netflix/ }).click();
-    await page.getByRole('button', { name: 'Eliminar' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
     const confirm = page.getByRole('dialog', { name: '¿Eliminar este movimiento?' });
     await confirm.getByRole('button', { name: 'Eliminar' }).click();
     await expect(confirm).toContainText('Es la compra de un plan');

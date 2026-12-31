@@ -25,6 +25,9 @@ const TEXT = texts({
   },
 });
 
+/** `extra`: su segunda moneda, si tiene. */
+export type StatementDialogData = Account & { extra?: Pick<Account, 'currency'> };
+
 /** Fechas y montos reales de una tarjeta, mes a mes. */
 @Component({
   selector: 'app-statement-dialog',
@@ -52,6 +55,7 @@ const TEXT = texts({
           @for (month of [period()]; track month) {
             <app-statement-form
               [card]="card"
+              [extra]="card.extra?.currency"
               [period]="month"
               [statement]="saved().get(month)"
               (working)="busy.set($event)"
@@ -74,7 +78,7 @@ export class StatementDialog {
   private readonly api = inject(Api);
   private readonly workspace = inject(ActiveWorkspace).workspace();
   protected readonly dialog = inject<DialogRef>(DialogRef);
-  protected readonly card = inject<Account>(DIALOG_DATA);
+  protected readonly card = inject<StatementDialogData>(DIALOG_DATA);
   protected readonly busy = signal(false);
 
   private readonly current = todayIn(this.workspace?.timezone ?? 'UTC').slice(0, 7);

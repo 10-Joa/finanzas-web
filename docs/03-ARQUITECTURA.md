@@ -123,6 +123,10 @@ Ejemplo completo: `features/access/login-page.ts`.
 - **Corregir el saldo:** al editar se enseña el saldo de hoy, no el inicial. `openingFor()` calcula el saldo inicial con el que la cuenta queda en lo escrito, con los datos del momento de guardar. Si no se toca, no se envía y el servidor conserva el suyo.
 - **Montos en formularios:** `optionalAmount` y `positiveAmount` validan según la moneda (en pesos chilenos no hay céntimos), y `amountText` vuelve a mostrar el monto guardado.
 - **Eliminar:** `delete-account-dialog.ts` ofrece archivar o borrar con los movimientos, y vuelve a contarlos justo antes (ADR 0006).
+- **Tarjeta en dos monedas** (ADR 0029): son dos cuentas unidas por `mainCardId`. `overview()` esconde la segunda y la deja en `extra` de la principal: quien recorra las cuentas sin pasar por ahí verá dos. `cardDebts()` da las tres cifras, también si la tarjeta aún no usó la otra moneda.
+- **Moneda de una compra:** `TransactionForm` enseña la tarjeta una sola vez y pregunta la moneda. Si la otra aún no existe, la imagina con el id `new:…` y la activa al guardar (`joinCurrency()`).
+- **Pagar la tarjeta en dos monedas:** `PayCardDialog`. `proposal()` reparte lo que se propone y `overDebt()` es lo que se ofrece como intereses. Una sola petición, `POST /accounts/{id}/card-payments`. Las tarjetas de una moneda siguen con el formulario de siempre.
+- **«Mes a mes»** (`CardHistory`): solo pinta `GET /accounts/{id}/card-months`. Si falla, el resto de la página se ve igual.
 - **Tipos de cuenta:** en la lista del formulario, los de la app van por su código y los propios por su id. «+ Crear tipo…» lo crea al guardar y lo deja elegido: si la cuenta falla, no se crea dos veces.
 - **Mismo nombre:** dos cuentas pueden llamarse igual. Donde solo se ve el nombre se usa `accountLabels()`, que añade tipo y moneda a las repetidas (ADR 0007).
 - **Categorías:** un solo nivel. `categoryTree()` pone en el primero a la que perdió a su categoría, para que no desaparezca de la lista. Cada tarjeta muestra sus acciones (Editar, Mover, Eliminar y «+ Subcategoría») y la rejilla usa todo el ancho.
@@ -139,7 +143,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 | `TransactionEditor` | Pide cuentas, categorías, proyectos y tipos de cambio, y muestra el formulario |
 | `TransactionForm` | Registrar y editar. Un campo se llama como en el contrato, para que los errores del servidor vuelvan a él |
 | `entry.ts` | Las reglas, sin pantalla: qué se pregunta según las monedas, si alcanza el dinero, qué se envía y la clave de cada intento |
-| `TransactionList` | Filas que se tocan para editar. Si está pendiente, se confirma |
+| `TransactionList` | Una fila por movimiento, con «Editar» y «Eliminar» a la vista. Si está pendiente, se confirma |
 | `SettleTitle`, `Settle`, `SettleDialog` | Confirmar un pendiente o adelantar un fijo, con su día y su monto. Lo usan Semana, Resumen y Fijos |
 | `describe()` | Un movimiento en palabras: título, día, cuenta y monto. Igual en todas las pantallas |
 
@@ -174,6 +178,7 @@ Están en `core/transactions` porque los usan Resumen, Semana, Cuentas y el regi
 
 - **El plan elegido va en la dirección:** `/installments?plan=…`.
 - **Pagar la tarjeta:** primero se guarda el pago y luego se marcan sus cuotas, con el id de ese pago (ADR 0022).
+- **Cada semana:** `dayOfWeek` en vez de `dayOfMonth`. `timesIn()` cuenta cuántas veces cae un fijo en un mes, entre su comienzo y su fin; repite `Schedule` del backend. La página enseña un mes (`?month=`): este o, si ya no queda nada por anotar en él, el del próximo fijo (`monthToShow()`).
 - **Editar un fijo lo reemplaza entero:** pausar también envía lo demás, o perdería su fecha de fin.
 - **Adelantar un fijo:** se envía la fecha que se ve (`dueDate`). Repetirlo no anota el mes siguiente: da 409 `OCCURRENCE_NOT_PENDING`.
 - **Un fijo que toca hoy** lo anota el servidor en menos de un minuto, no al guardar. En las pruebas de integración, cada 3 segundos (`RECURRING_JOB_INTERVAL`).

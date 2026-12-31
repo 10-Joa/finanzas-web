@@ -9,6 +9,7 @@ import { upsertStatement } from '../../shared/api/functions';
 import { Account, CardStatement } from '../../shared/api/models';
 import { amountText, parseAmount } from '../../shared/format/amounts';
 import { BusinessDatePipe, formatInstant } from '../../shared/format/dates';
+import { currencyWord } from '../../shared/format/currency-word';
 import { MoneyPipe } from '../../shared/format/money';
 import { ErrorMessage } from '../../shared/ui/error-message';
 import { Control, Field } from '../../shared/ui/field';
@@ -24,6 +25,12 @@ const TEXT = texts({
     dueDate: 'Fecha de pago',
     statementAmountOptional: 'Monto del estado (opcional)',
     minimumPaymentOptional: 'Pago mínimo (opcional)',
+    amountIn: (word: Value) => `Monto en ${word}`,
+    amountInOptional: (word: Value) => `Monto en ${word} (opcional)`,
+    totalCharged: 'Total que cobra el banco',
+    totalChargedOptional: (word: Value) => `Total que cobra el banco, en ${word} (opcional)`,
+    withThisTheCard:
+      'Con el total, que ya trae los intereses, la tarjeta deja de mostrar un aproximado.',
     cancel: 'Cancelar',
     save: 'Guardar',
     statementAmount: 'Monto del estado',
@@ -42,6 +49,12 @@ const TEXT = texts({
     dueDate: 'Due date',
     statementAmountOptional: 'Statement balance (optional)',
     minimumPaymentOptional: 'Minimum payment (optional)',
+    amountIn: (word: Value) => `Amount in ${word}`,
+    amountInOptional: (word: Value) => `Amount in ${word} (optional)`,
+    totalCharged: 'Total your bank charges',
+    totalChargedOptional: (word: Value) => `Total your bank charges, in ${word} (optional)`,
+    withThisTheCard:
+      'Once you add the total, interest included, the card stops showing an estimate.',
     cancel: 'Cancel',
     save: 'Save',
     statementAmount: 'Statement balance',
@@ -55,6 +68,11 @@ const TEXT = texts({
     statementSaved: 'Statement saved.',
   },
 });
+
+const EMPTY = {
+  ...{ closingDate: '', dueDate: '', statementAmount: '', minimumPayment: '' },
+  ...{ extraAmount: '', totalAmount: '' },
+};
 
 /** Un mes del estado de cuenta. Se crea de nuevo al cambiar de mes. */
 @Component({
@@ -82,7 +100,11 @@ const TEXT = texts({
           <app-field [label]="t.dueDate">
             <input appControl type="date" [formField]="form.fields.dueDate" />
           </app-field>
-          <app-field [label]="t.statementAmountOptional">
+          <app-field
+            [label]="
+              extra() ? t.amountInOptional(word(card().currency)) : t.statementAmountOptional
+            "
+          >
             <input
               appControl
               inputmode="decimal"
@@ -100,7 +122,30 @@ const TEXT = texts({
               [formField]="form.fields.minimumPayment"
             />
           </app-field>
+          @if (extra(); as currency) {
+            <app-field [label]="t.amountInOptional(word(currency))">
+              <input
+                appControl
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0.00"
+                [formField]="form.fields.extraAmount"
+              />
+            </app-field>
+            <app-field [label]="t.totalChargedOptional(word(card().currency))">
+              <input
+                appControl
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0.00"
+                [formField]="form.fields.totalAmount"
+              />
+            </app-field>
+          }
         </div>
+        @if (extra()) {
+          <p class="hint">{{ t.withThisTheCard }}</p>
+        }
         @if (!statement()) {
           <p class="hint">{{ usual }}</p>
         }
@@ -123,10 +168,16 @@ const TEXT = texts({
         <dd>{{ form.model().closingDate | businessDate: 'full' }}</dd>
         <dt>{{ t.dueDate }}</dt>
         <dd>{{ form.model().dueDate | businessDate: 'full' }}</dd>
-        <dt>{{ t.statementAmount }}</dt>
+        <dt>{{ extra() ? t.amountIn(word(card().currency)) : t.statementAmount }}</dt>
         <dd>{{ statement()?.statementAmount | money: card().currency }}</dd>
         <dt>{{ t.minimumPayment }}</dt>
         <dd>{{ statement()?.minimumPayment | money: card().currency }}</dd>
+        @if (extra(); as currency) {
+          <dt>{{ t.amountIn(word(currency)) }}</dt>
+          <dd>{{ statement()?.extraAmount | money: currency }}</dd>
+          <dt>{{ t.totalCharged }}</dt>
+          <dd>{{ statement()?.totalAmount | money: card().currency }}</dd>
+        }
       </dl>
     }
   `,
@@ -150,15 +201,18 @@ export class StatementForm implements OnInit {
   private readonly toaster = inject(Toaster);
   protected readonly active = inject(ActiveWorkspace);
   readonly card = input.required<Account>();
+  /** La segunda moneda de la tarjeta, si tiene. */
+  readonly extra = input<string>();
   readonly period = input.required<string>();
   readonly statement = input<CardStatement>();
   readonly working = output<boolean>();
   readonly done = output();
   protected usual = '';
+  protected readonly word = currencyWord;
   protected readonly day = (instant: string) => formatInstant(instant, { time: false });
 
   protected readonly form = apiForm({
-    initial: { closingDate: '', dueDate: '', statementAmount: '', minimumPayment: '' },
+    initial: EMPTY,
     rules: (path) => {
       required(path.closingDate, { message: TEXT.chooseTheClosingDate });
       required(path.dueDate, { message: TEXT.chooseTheDueDate });
@@ -169,6 +223,8 @@ export class StatementForm implements OnInit {
       );
       optionalAmount(path.statementAmount, () => this.card().currency);
       optionalAmount(path.minimumPayment, () => this.card().currency);
+      optionalAmount(path.extraAmount, () => this.extra() ?? '');
+      optionalAmount(path.totalAmount, () => this.card().currency);
     },
     send: (value) => this.save(value),
   });
@@ -186,6 +242,8 @@ export class StatementForm implements OnInit {
       dueDate: saved?.dueDate ?? usual.dueDate,
       statementAmount: amountText(saved?.statementAmount, currency),
       minimumPayment: amountText(saved?.minimumPayment, currency),
+      extraAmount: amountText(saved?.extraAmount, this.extra() ?? currency),
+      totalAmount: amountText(saved?.totalAmount, currency),
     });
     this.usual =
       closingDay && dueDay
@@ -199,12 +257,7 @@ export class StatementForm implements OnInit {
     }
   }
 
-  private async save(value: {
-    closingDate: string;
-    dueDate: string;
-    statementAmount: string;
-    minimumPayment: string;
-  }): Promise<void> {
+  private async save(value: typeof EMPTY): Promise<void> {
     await firstValueFrom(
       this.api.invoke(upsertStatement, {
         accountId: this.card().id,
@@ -214,6 +267,8 @@ export class StatementForm implements OnInit {
           dueDate: value.dueDate,
           statementAmount: parseAmount(value.statementAmount) ?? undefined,
           minimumPayment: parseAmount(value.minimumPayment) ?? undefined,
+          extraAmount: this.extra() ? (parseAmount(value.extraAmount) ?? undefined) : undefined,
+          totalAmount: parseAmount(value.totalAmount) ?? undefined,
         },
       }),
     );

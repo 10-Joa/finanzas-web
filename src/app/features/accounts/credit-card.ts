@@ -1,6 +1,8 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MoneyPipe } from '../../shared/format/money';
+import { CardMonth } from '../../shared/api/models';
+import { currencyWord, otherCurrency } from '../../shared/format/currency-word';
+import { MoneyPipe, formatMoney } from '../../shared/format/money';
 import { AccountRow } from '../../core/accounts/overview';
 import { bankHost } from './bank-link';
 import { Value, texts } from '../../shared/i18n/language';
@@ -22,6 +24,12 @@ const TEXT = texts({
     edit: 'Editar',
     creditBalance: 'Saldo a favor',
     debt: 'Deuda',
+    debtIn: (word: Value) => `Deuda en ${word}`,
+    creditIn: (word: Value) => `Saldo a favor en ${word}`,
+    total: 'Deuda total',
+    approximateTotal: 'Deuda total aproximada',
+    totalFromTheBank: 'Total según el banco',
+    noRateYet: 'falta el tipo de cambio',
     limit: 'Límite',
     closingDue: 'Corte / pago',
     youUsed: 'Usaste el ',
@@ -44,6 +52,12 @@ const TEXT = texts({
     edit: 'Edit',
     creditBalance: 'Credit balance',
     debt: 'You owe',
+    debtIn: (word: Value) => `You owe in ${word}`,
+    creditIn: (word: Value) => `Credit balance in ${word}`,
+    total: 'Total you owe',
+    approximateTotal: 'Approximate total you owe',
+    totalFromTheBank: 'Total from your bank',
+    noRateYet: 'no exchange rate yet',
     limit: 'Limit',
     closingDue: 'Closing / due',
     youUsed: 'You’ve used ',
@@ -51,6 +65,36 @@ const TEXT = texts({
     day: (value: Value) => `day ${value}`,
   },
 });
+
+export interface CardFigure {
+  label: string;
+  amount: string;
+}
+
+/** Lo que se debe en cada moneda, aunque en una no haya nada, y las dos juntas: lo que cobra el banco, o un aproximado. */
+export function cardDebts(card: AccountRow, base: string, due?: CardMonth): CardFigure[] {
+  const { currency, debtBase } = card;
+  const other = otherCurrency(currency, base);
+  const extra = card.extra ?? (other ? { currency: other, balance: 0, debt: 0 } : undefined);
+  const says = ({ balance, debt, ...one }: Pick<AccountRow, 'balance' | 'debt' | 'currency'>) => ({
+    label: extra
+      ? (balance > 0 ? TEXT.creditIn : TEXT.debtIn)(currencyWord(one.currency))
+      : balance > 0
+        ? TEXT.creditBalance
+        : TEXT.debt,
+    amount: formatMoney(balance > 0 ? balance : debt, one.currency),
+  });
+  if (!extra) {
+    return [says(card)];
+  }
+  const total = due?.totalAmount
+    ? { label: TEXT.totalFromTheBank, amount: formatMoney(due.totalAmount, currency) }
+    : {
+        label: extra.debt === 0 && currency === base ? TEXT.total : TEXT.approximateTotal,
+        amount: debtBase === undefined ? TEXT.noRateYet : formatMoney(debtBase, base),
+      };
+  return [says(card), says(extra), total];
+}
 
 /** Una tarjeta de crédito: deuda, límite, fechas y cuánto del límite está usado. */
 @Component({
@@ -75,8 +119,8 @@ const TEXT = texts({
             type="button"
             class="btn btn-primary"
             [attr.aria-label]="t.payOne + card().name"
-            [disabled]="card().debt <= 0"
-            [title]="card().debt > 0 ? '' : t.youDontOweAnythingOn"
+            [disabled]="!owes()"
+            [title]="owes() ? '' : t.youDontOweAnythingOn"
             (click)="pay.emit()"
           >
             {{ t.pay }}
@@ -117,10 +161,12 @@ const TEXT = texts({
       </div>
     </header>
     <dl>
-      <div>
-        <dt>{{ card().balance > 0 ? t.creditBalance : t.debt }}</dt>
-        <dd>{{ (card().balance > 0 ? card().balance : card().debt) | money: card().currency }}</dd>
-      </div>
+      @for (debt of debts(); track debt.label) {
+        <div>
+          <dt>{{ debt.label }}</dt>
+          <dd>{{ debt.amount }}</dd>
+        </div>
+      }
       <div>
         <dt>{{ t.limit }}</dt>
         <dd>{{ card().creditLimit | money: card().currency }}</dd>
@@ -193,11 +239,22 @@ export class CreditCard {
   protected readonly t = TEXT;
   protected readonly bank = computed(() => bankHost(this.card().paymentUrl));
   readonly card = input.required<AccountRow>();
+  /** El último periodo cerrado, si se sabe lo que cobra el banco y falta pagarlo. */
+  readonly statementDue = input<CardMonth>();
+  /** La moneda del espacio. */
+  readonly base = input('');
   readonly editable = input(false);
   readonly edit = output();
   readonly statement = output();
   readonly pay = output();
   readonly purchase = output();
+  protected readonly owes = computed(() => {
+    const { debt, extra } = this.card();
+    return debt > 0 || (extra?.debt ?? 0) > 0 || !!this.statementDue();
+  });
+  protected readonly debts = computed(() =>
+    cardDebts(this.card(), this.base(), this.statementDue()),
+  );
   protected readonly days = computed(() => {
     const { closingDay, dueDay } = this.card();
     const day = (value?: number) => (value ? TEXT.day(value) : '—');

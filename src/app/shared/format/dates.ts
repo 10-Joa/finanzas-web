@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { WeekStart } from '../api/models';
+import { RecurringRule, WeekStart } from '../api/models';
 import { LANGUAGE, Value, texts } from '../i18n/language';
 
 const TEXT = texts({
@@ -100,6 +100,31 @@ export function startOfWeek(date: string, startsOn: WeekStart): string {
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   return addDays(date, -(startsOn === 'SUNDAY' ? weekday : (weekday + 6) % 7));
 }
+
+export type Weekday = NonNullable<RecurringRule['dayOfWeek']>;
+export const WEEKDAYS: readonly Weekday[] = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+];
+
+/** `Lunes`. En inglés, `Monday`. */
+export function weekdayName(day: Weekday): string {
+  // El 5 de enero de 2026 fue lunes
+  const date = new Date(Date.UTC(2026, 0, 5 + WEEKDAYS.indexOf(day)));
+  const name = new Intl.DateTimeFormat(ENGLISH ? 'en-US' : 'es-PE', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  }).format(date);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+export const weekdayOf = (date: string): Weekday =>
+  WEEKDAYS[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7];
 
 /** `7 – 13 dic` · `28 dic – 3 ene`. En inglés, `Dec 7 – 13` · `Dec 28 – Jan 3`. */
 export const formatWeek = (start: string): string => formatDays(start, addDays(start, 6));

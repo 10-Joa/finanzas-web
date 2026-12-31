@@ -1,5 +1,5 @@
 import { AuditEntry } from '../../shared/api/models';
-import { formatDate } from '../../shared/format/dates';
+import { Weekday, formatDate, weekdayName } from '../../shared/format/dates';
 import {
   GOAL_STATUS,
   MODULE_LABELS,
@@ -89,6 +89,10 @@ const TEXT = texts({
     from: 'De',
     estimatedAmount: 'Monto estimado',
     dayOfTheMonth: 'Día del mes',
+    dayOfTheWeek: 'Día de la semana',
+    otherCurrencyOf: 'Otra moneda de',
+    amountInOtherCurrency: 'Monto en la otra moneda',
+    totalFromTheBank: 'Total que cobra el banco',
     starts: 'Empieza',
     ends: 'Termina',
     active: 'Activo',
@@ -253,6 +257,10 @@ const TEXT = texts({
     from: 'From',
     estimatedAmount: 'Estimated amount',
     dayOfTheMonth: 'Day of the month',
+    dayOfTheWeek: 'Day of the week',
+    otherCurrencyOf: 'Other currency of',
+    amountInOtherCurrency: 'Amount in the other currency',
+    totalFromTheBank: 'Total your bank charges',
     starts: 'Starts',
     ends: 'Ends',
     active: 'Active',
@@ -419,17 +427,21 @@ const FIELDS: Record<string, { label: string; kind?: Kind } | undefined> = {
   paymentUrl: { label: TEXT.bankLink },
   closingDay: { label: TEXT.closingDay },
   dueDay: { label: TEXT.dueDay },
+  mainCardId: { label: TEXT.otherCurrencyOf, kind: 'name' },
   creditLimit: { label: TEXT.cardLimit, kind: 'money' },
   period: { label: TEXT.month, kind: 'month' },
   closingDate: { label: TEXT.closingDate, kind: 'date' },
   dueDate: { label: TEXT.dueDate, kind: 'date' },
   statementAmount: { label: TEXT.totalDue, kind: 'money' },
+  extraAmount: { label: TEXT.amountInOtherCurrency },
+  totalAmount: { label: TEXT.totalFromTheBank, kind: 'money' },
   minimumPayment: { label: TEXT.minimumPayment, kind: 'money' },
   from: { label: TEXT.from },
   to: { label: 'A' },
   rate: { label: TEXT.exchangeRate },
   estimated: { label: TEXT.estimatedAmount },
   dayOfMonth: { label: TEXT.dayOfTheMonth },
+  dayOfWeek: { label: TEXT.dayOfTheWeek },
   startDate: { label: TEXT.starts, kind: 'date' },
   endDate: { label: TEXT.ends, kind: 'date' },
   active: { label: TEXT.active },
@@ -671,6 +683,9 @@ function readable(
     case 'name':
       return names.things.get(text) ?? TEXT.oneThatNoLongerExists;
     default:
+      if (field === 'dayOfWeek') {
+        return weekdayName(text as Weekday);
+      }
       return statusText(field, text, entry.entity) ?? text;
   }
 }

@@ -21,6 +21,10 @@ export interface AccountRow extends Account {
   debt: number;
   /** Porcentaje del límite usado. Falta si la tarjeta no tiene límite. */
   used?: number;
+  /** Lo mismo en la segunda moneda de la tarjeta, si acepta otra. */
+  extra?: Omit<AccountRow, 'extra' | 'used' | 'debtBase'>;
+  /** Lo que se debe en las dos monedas, en la del espacio. Falta si no hay tipo de cambio. */
+  debtBase?: number;
 }
 
 export interface Overview {
@@ -50,10 +54,14 @@ export function openingFor(target: number, opening: number, balance: number): nu
   return (cents(target) - (cents(balance) - cents(opening))) / 100;
 }
 
-/** Junta la ficha de cada cuenta con su saldo, que vienen por separado. */
+/**
+ * Junta la ficha de cada cuenta con su saldo, que vienen por separado. La segunda moneda de una tarjeta va dentro de ella.
+ * `base`: la moneda del espacio.
+ */
 export function overview(
   accounts: readonly Account[],
   balances: readonly AccountBalance[],
+  base?: string,
 ): Overview {
   const byId = new Map(balances.map((balance) => [balance.accountId, balance]));
   const rows = accounts.flatMap((account): AccountRow[] => {
@@ -62,18 +70,52 @@ export function overview(
     if (account.archived || !found) {
       return [];
     }
-    const debt = found.debt ?? 0;
-    const used = account.creditLimit ? Math.round((debt / account.creditLimit) * 100) : undefined;
-    return [{ ...account, balance: found.balance, balanceBase: found.balanceBase, debt, used }];
+    const { balance, balanceBase, debt = 0 } = found;
+    return [{ ...account, balance, balanceBase, debt }];
   });
+  const cards = rows
+    .filter((row) => row.type === 'CREDIT_CARD' && !row.mainCardId)
+    .map((card): AccountRow => {
+      const extra = rows.find((row) => row.mainCardId === card.id);
+      return { ...card, extra, used: usedOf(card, extra, base), debtBase: debtOf(card, extra) };
+    });
   const money = rows.filter((row) => row.type !== 'CREDIT_CARD');
   // En céntimos: sumar decimales da 0.30000000000000004
   const cents = money.reduce((sum, row) => sum + Math.round((row.balanceBase ?? 0) * 100), 0);
   return {
     money,
-    cards: rows.filter((row) => row.type === 'CREDIT_CARD'),
-    archived: accounts.filter((account) => account.archived),
+    cards,
+    archived: accounts.filter((account) => account.archived && !account.mainCardId),
     total: cents / 100,
     excluded: money.filter((row) => row.balanceBase === undefined),
   };
+}
+
+/** Un saldo a favor en una moneda no paga la deuda de la otra. */
+function debtOf(card: AccountRow, extra: AccountRow | undefined): number | undefined {
+  const parts = [card, ...(extra ? [extra] : [])].map(({ debt, balanceBase }) =>
+    debt > 0 ? balanceBase && -balanceBase : 0,
+  );
+  return parts.includes(undefined)
+    ? undefined
+    : parts.reduce<number>((sum, part) => sum + Math.round((part ?? 0) * 100), 0) / 100;
+}
+
+/** El límite es uno para las dos monedas. Sin tipo de cambio, solo cuenta la primera. */
+function usedOf(
+  card: AccountRow,
+  extra: AccountRow | undefined,
+  base: string | undefined,
+): number | undefined {
+  if (!card.creditLimit) {
+    return undefined;
+  }
+  // Cuánto vale en la moneda del espacio una unidad de la de la tarjeta
+  const unit =
+    card.currency === base
+      ? 1
+      : card.balance && card.balanceBase && card.balanceBase / card.balance;
+  const inBase = extra?.debt && extra.balanceBase ? -extra.balanceBase : 0;
+  const debt = card.debt + (unit ? inBase / unit : 0);
+  return Math.round((debt / card.creditLimit) * 100);
 }

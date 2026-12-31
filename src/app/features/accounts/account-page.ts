@@ -1,21 +1,30 @@
-import { Component, computed, inject, input, resource, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Dialog } from '@angular/cdk/dialog';
+import { Component, computed, effect, inject, input, resource, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { overview } from '../../core/accounts/overview';
 import { ApiError } from '../../core/http/api-error';
 import { loadNames } from '../../core/transactions/catalog';
 import { TransactionList } from '../../core/transactions/transaction-list';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
-import { accountBalances, listTransactions } from '../../shared/api/functions';
-import { Transaction } from '../../shared/api/models';
+import { accountBalances, listCardMonths, listTransactions } from '../../shared/api/functions';
+import { CardMonth, Transaction } from '../../shared/api/models';
 import { accountTypeName } from '../../shared/format/account-names';
 import { formatDate } from '../../shared/format/dates';
 import { formatMoney } from '../../shared/format/money';
+import { PLAIN_DIALOG } from '../../shared/ui/dialog-frame';
 import { EmptyState } from '../../shared/ui/empty-state';
+import { Figures } from '../../shared/ui/figures';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Toaster } from '../../shared/ui/toast';
+import { CardHistory } from './card-history';
+import { cardDebts } from './credit-card';
+import { owedStatement } from './pay-card';
+import { PayCardData, PayCardDialog } from './pay-card-dialog';
 import { Value, texts } from '../../shared/i18n/language';
 
 const TEXT = texts({
@@ -77,7 +86,7 @@ const PAGE = 50;
 /** Una cuenta: cuánto hay y todo lo que entró y salió, también lo que se movió desde Metas, Semana o Resumen. */
 @Component({
   selector: 'app-account-page',
-  imports: [EmptyState, LoadState, PageHeader, RouterLink, TransactionList],
+  imports: [CardHistory, EmptyState, Figures, LoadState, PageHeader, RouterLink, TransactionList],
   template: `
     <a class="link" routerLink="/accounts">{{ t.allAccounts }}</a>
     <app-page-header [heading]="account()?.label ?? t.account" [subtitle]="account()?.type">
@@ -88,8 +97,8 @@ const PAGE = 50;
               <button
                 type="button"
                 class="btn btn-primary"
-                [disabled]="!one.debt"
-                [title]="one.debt ? '' : t.youDontOweAnythingOn"
+                [disabled]="!one.owes"
+                [title]="one.owes ? '' : t.youDontOweAnythingOn"
                 (click)="pay()"
               >
                 {{ t.payCard }}
@@ -110,16 +119,27 @@ const PAGE = 50;
     @if (data.hasValue()) {
       @let all = data.value();
       @if (account(); as one) {
-        @if (one.balance) {
+        @if (one.debts.length > 0) {
+          <app-figures [items]="one.debts" />
+        }
+        @for (balance of one.balances; track balance.label) {
           <p class="card balance">
-            {{ one.balance.label }} <strong>{{ one.balance.amount }}</strong>
+            {{ balance.label }} <strong>{{ balance.amount }}</strong>
           </p>
+        }
+        @if (one.card) {
+          <app-card-history
+            [months]="all.cardMonths"
+            [currency]="one.currency"
+            [extra]="one.extra"
+            [today]="today()"
+          />
         }
         @if (all.pending.length > 0) {
           <section class="card" aria-labelledby="pending">
             <h2 id="pending">{{ t.pending }}</h2>
             <p class="hint">{{ t.theyDontChangeThisAccounts }}</p>
-            <app-transaction-list [items]="all.pending" [catalog]="all.catalog" [of]="one.id" />
+            <app-transaction-list [items]="all.pending" [catalog]="all.catalog" [of]="one.ids" />
           </section>
         }
         <section class="card" aria-labelledby="movements">
@@ -133,7 +153,7 @@ const PAGE = 50;
           }
           @for (month of months(); track month.name) {
             <h3>{{ month.name }}</h3>
-            <app-transaction-list [items]="month.items" [catalog]="all.catalog" [of]="one.id" />
+            <app-transaction-list [items]="month.items" [catalog]="all.catalog" [of]="one.ids" />
           }
           @if (all.next) {
             <button
@@ -145,9 +165,11 @@ const PAGE = 50;
               {{ loading() ? t.loading : t.viewOlderOnes }}
             </button>
           } @else {
-            <p class="opening">
-              {{ one.opening.label }} <strong>{{ one.opening.amount }}</strong>
-            </p>
+            @for (opening of one.openings; track opening.amount) {
+              <p class="opening">
+                {{ opening.label }} <strong>{{ opening.amount }}</strong>
+              </p>
+            }
           }
         </section>
       } @else {
@@ -206,7 +228,10 @@ const PAGE = 50;
 export class AccountPage {
   protected readonly t = TEXT;
   private readonly api = inject(Api);
+  private readonly dialog = inject(Dialog);
+  private readonly router = inject(Router);
   private readonly toaster = inject(Toaster);
+  protected readonly today = inject(Today).date;
   protected readonly transactions = inject(Transactions);
   protected readonly active = inject(ActiveWorkspace);
   /** De la dirección: `/accounts/:accountId`. */
@@ -230,9 +255,12 @@ export class AccountPage {
         ),
         this.load(accountId, this.pages),
       ]);
+      const found = catalog.accounts.find(({ id }) => id === accountId);
       return {
         catalog,
-        balance: balances.find((one) => one.accountId === accountId),
+        balances,
+        cardMonths:
+          found?.type === 'CREDIT_CARD' && !found.mainCardId ? await this.monthsOf(accountId) : [],
         // Primero lo que vence antes
         pending: pending.items.toSorted((a, b) => a.date.localeCompare(b.date)),
         ...posted,
@@ -244,30 +272,50 @@ export class AccountPage {
     if (!this.data.hasValue()) {
       return null;
     }
-    const { catalog, balance } = this.data.value();
+    const { catalog, balances, cardMonths } = this.data.value();
     const found = catalog.accounts.find(({ id }) => id === this.accountId());
     if (!found) {
       return null;
     }
     const card = found.type === 'CREDIT_CARD';
-    const money = (amount: number) => formatMoney(amount, found.currency);
+    const base = this.active.workspace()?.baseCurrency ?? '';
+    const row = card
+      ? overview(catalog.accounts, balances, base).cards.find(({ id }) => id === found.id)
+      : undefined;
+    const balance = balances.find(({ accountId }) => accountId === found.id);
+    // También archivada: sus movimientos se siguen viendo aquí
+    const second = catalog.accounts.find(({ mainCardId }) => mainCardId === found.id);
     // Lo que se debe se dice en positivo, como en Cuentas
-    const says = (amount: number, plain: string, debt: string) =>
+    const says = (amount: number, currency: string, plain: string, debt: string) =>
       card && amount <= 0
-        ? { label: debt, amount: money(Math.abs(amount)) }
-        : { label: card ? TEXT.creditBalance : plain, amount: money(amount) };
+        ? { label: debt, amount: formatMoney(Math.abs(amount), currency) }
+        : { label: card ? TEXT.creditBalance : plain, amount: formatMoney(amount, currency) };
+    const due = owedStatement(cardMonths, this.today());
     return {
       id: found.id,
       card,
       archived: found.archived,
       label: catalog.names.get(found.id) ?? found.name,
       type: accountTypeName(found, catalog.types) + (found.archived ? TEXT.archived : ''),
-      debt: balance?.debt,
-      balance: balance && says(balance.balance, TEXT.todaysBalance, TEXT.todaysDebt),
-      opening: says(
-        found.openingBalance,
-        TEXT.openingBalanceAndCorrections,
-        TEXT.openingDebtAndCorrections,
+      ids: [found.id, ...(second ? [second.id] : [])],
+      currency: found.currency,
+      extra: second?.currency,
+      row,
+      owes: !!balance?.debt || !!row?.extra?.debt || (!!row?.extra && !!due),
+      debts: row
+        ? cardDebts(row, base, due).map(({ label, amount }) => ({ label, value: amount }))
+        : [],
+      balances:
+        !row && balance
+          ? [says(balance.balance, found.currency, TEXT.todaysBalance, TEXT.todaysDebt)]
+          : [],
+      openings: [found, ...(second ? [second] : [])].map(({ openingBalance, currency }) =>
+        says(
+          openingBalance,
+          currency,
+          TEXT.openingBalanceAndCorrections,
+          TEXT.openingDebtAndCorrections,
+        ),
       ),
     };
   });
@@ -289,6 +337,25 @@ export class AccountPage {
 
   constructor() {
     this.transactions.onChange(() => this.data.reload());
+    // La segunda moneda de una tarjeta se ve dentro de ella
+    effect(() => {
+      const main = this.data.hasValue()
+        ? this.data.value().catalog.accounts.find(({ id }) => id === this.accountId())?.mainCardId
+        : undefined;
+      if (main) {
+        void this.router.navigate(['/accounts', main], { replaceUrl: true });
+      }
+    });
+  }
+
+  /** Si no se pueden leer, lo demás de la tarjeta se ve igual. */
+  private async monthsOf(accountId: string): Promise<CardMonth[]> {
+    try {
+      return await firstValueFrom(this.api.invoke(listCardMonths, { accountId }));
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      return [];
+    }
   }
 
   private async load(accountId: string, pages: number, cursor?: string) {
@@ -341,12 +408,16 @@ export class AccountPage {
 
   protected pay(): void {
     const card = this.account();
-    if (card) {
+    const extra = card?.row?.extra;
+    if (card?.row && extra) {
+      const data: PayCardData = { card: { ...card.row, extra }, name: card.label };
+      this.dialog.open(PayCardDialog, { ...PLAIN_DIALOG, data });
+    } else if (card) {
       void this.transactions.open({
         heading: TEXT.pay(card.label),
         type: 'TRANSFER',
         toAccountId: card.id,
-        arrives: card.debt,
+        arrives: card.row?.debt,
       });
     }
   }

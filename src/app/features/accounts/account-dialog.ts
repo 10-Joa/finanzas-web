@@ -20,6 +20,8 @@ import {
   accountBalances,
   createAccount,
   createAccountType,
+  deleteAccount,
+  enableExtraCurrency,
   listAccounts,
   restoreAccount,
   updateAccount,
@@ -28,6 +30,7 @@ import { Account, AccountInput, CustomAccountType } from '../../shared/api/model
 import { amountText, parseAmount } from '../../shared/format/amounts';
 import { ACCOUNT_TYPE_LABELS } from '../../shared/format/labels';
 import { formatMoney } from '../../shared/format/money';
+import { currencyWord, otherCurrency } from '../../shared/format/currency-word';
 import { currencyChoices } from '../../shared/format/regional';
 import { DialogFrame, PLAIN_DIALOG } from '../../shared/ui/dialog-frame';
 import { DisplayableError, ErrorMessage } from '../../shared/ui/error-message';
@@ -54,6 +57,9 @@ const TEXT = texts({
     itMustStartWithHttps: 'Debe ser una dirección que empiece por https://',
     closingDayOptional: 'Día de corte (opcional)',
     dueDayOptional: 'Día de pago (opcional)',
+    debtInToday: (word: Value) => `Deuda actual en ${word} (opcional)`,
+    thatDebtGoesApart:
+      'Va aparte: en Cuentas ves las dos deudas y el total. Al anotar una compra eliges la moneda.',
     theseAreTheUsualClosing:
       'Corte y pago son los de siempre; puedes ajustarlos mes a mes en el estado de cuenta.',
     yourTransactionsDontChangeAnd:
@@ -99,6 +105,9 @@ const TEXT = texts({
     itMustStartWithHttps: 'Enter an address that starts with https://',
     closingDayOptional: 'Closing day (optional)',
     dueDayOptional: 'Due day (optional)',
+    debtInToday: (word: Value) => `Amount owed today in ${word} (optional)`,
+    thatDebtGoesApart:
+      'It’s tracked separately. Accounts shows both debts and the total, and you choose the currency for each purchase.',
     theseAreTheUsualClosing:
       'These are your usual closing and due days. You can adjust them for any month in the statement.',
     yourTransactionsDontChangeAnd:
@@ -247,6 +256,18 @@ function dayOfMonth(path: SchemaPath<string>): void {
           <p class="hint">
             {{ t.theseAreTheUsualClosing }}
           </p>
+          @if (other(); as currency) {
+            <app-field [label]="t.debtInToday(word(currency))">
+              <input
+                appControl
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0.00"
+                [formField]="form.fields.otherDebt"
+              />
+            </app-field>
+            <p class="hint">{{ t.thatDebtGoesApart }}</p>
+          }
         }
         @if (correction(); as text) {
           <p class="notice">
@@ -336,6 +357,8 @@ export class AccountDialog {
 
   private readonly archivedTwin = signal<Account | null>(null);
   private readonly working = signal(false);
+  /** Ya se creó, pero falló su otra moneda: al reintentar no se crea otra vez. */
+  private created?: string;
   protected readonly error = signal<DisplayableError | null>(null);
 
   protected readonly form = apiForm({
@@ -367,12 +390,21 @@ export class AccountDialog {
       );
       dayOfMonth(path.closingDay);
       dayOfMonth(path.dueDay);
+      optionalAmount(path.otherDebt, () => this.other() ?? '', this.initial.otherDebt);
     },
     fieldOfCode: { ACCOUNT_NAME_TAKEN: 'name', ACCOUNT_TYPE_NAME_TAKEN: 'typeName' },
     send: () => this.save(),
   });
   protected readonly busy = computed(() => this.form.busy() || this.working());
   protected readonly isCard = computed(() => this.form.model().type === 'CREDIT_CARD');
+  protected readonly word = currencyWord;
+  /** La otra moneda que puede aceptar una tarjeta: la que ya tiene, dólares, o la del espacio si la tarjeta es en dólares. */
+  protected readonly other = computed(() => {
+    const { currency } = this.form.model();
+    const base = this.active.workspace()?.baseCurrency;
+    const other = this.account?.extra?.currency ?? otherCurrency(currency, base);
+    return this.isCard() && other !== currency ? other : undefined;
+  });
   /** Cambiar el nombre, el tipo o la moneda quita el aviso. */
   protected readonly twin = computed(() => {
     const twin = this.archivedTwin();
@@ -423,6 +455,9 @@ export class AccountDialog {
       paymentUrl: account?.paymentUrl ?? '',
       closingDay: account?.closingDay?.toString() ?? '',
       dueDay: account?.dueDay?.toString() ?? '',
+      otherDebt: account?.extra
+        ? amountText(-account.extra.balance || 0, account.extra.currency)
+        : '',
     };
   }
 
@@ -459,20 +494,20 @@ export class AccountDialog {
     if (this.sameKind() && this.form.model().balance === this.initial.balance) {
       return {};
     }
-    const { id } = this.account;
+    return { openingBalance: await this.openingOf(this.account, written) };
+  }
+
+  private async openingOf(
+    { id, openingBalance, balance: known }: Omit<AccountRow, 'extra'>,
+    written: number,
+  ): Promise<number> {
     const [accounts, balances] = await Promise.all([
       firstValueFrom(this.api.invoke(listAccounts, { includeArchived: true })),
       firstValueFrom(this.api.invoke(accountBalances)),
     ]);
     const opening = accounts.find((one) => one.id === id)?.openingBalance;
     const balance = balances.find((one) => one.accountId === id)?.balance;
-    return {
-      openingBalance: openingFor(
-        written,
-        opening ?? this.account.openingBalance,
-        balance ?? this.account.balance,
-      ),
-    };
+    return openingFor(written, opening ?? openingBalance, balance ?? known);
   }
 
   private async body(): Promise<AccountInput> {
@@ -503,11 +538,19 @@ export class AccountDialog {
     }
     const body = await this.body();
     try {
-      await firstValueFrom(
-        this.account
-          ? this.api.invoke(updateAccount, { accountId: this.account.id, body })
+      const { extra } = this.account ?? {};
+      // Antes que la tarjeta: con otra moneda no puede cambiar la suya
+      if (extra && !this.other()) {
+        await firstValueFrom(this.api.invoke(deleteAccount, { accountId: extra.id }));
+      }
+      const id = this.account?.id ?? this.created;
+      const saved = await firstValueFrom(
+        id
+          ? this.api.invoke(updateAccount, { accountId: id, body })
           : this.api.invoke(createAccount, { body }),
       );
+      this.created = saved.id;
+      await this.saveOther(saved.id);
     } catch (error) {
       const twin =
         error instanceof ApiError && error.code === 'ACCOUNT_NAME_TAKEN'
@@ -519,6 +562,20 @@ export class AccountDialog {
     }
     this.toaster.show(this.account ? TEXT.changesSaved : TEXT.isReady(body.name));
     this.dialog.close();
+  }
+
+  private async saveOther(accountId: string): Promise<void> {
+    const currency = this.other();
+    const { otherDebt } = this.form.model();
+    const extra = this.account?.extra;
+    const balance = -(parseAmount(otherDebt) ?? 0) || 0;
+    // Sin deuda no hace falta: se crea sola con la primera compra en esa moneda
+    if (!currency || (extra ? otherDebt === this.initial.otherDebt : !balance)) {
+      return;
+    }
+    const openingBalance = extra ? await this.openingOf(extra, balance) : balance;
+    const body = { currency, openingBalance };
+    await firstValueFrom(this.api.invoke(enableExtraCurrency, { accountId, body }));
   }
 
   /** Queda elegido: si después falla la cuenta, al reintentar no se crea otra vez. */

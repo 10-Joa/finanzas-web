@@ -535,7 +535,11 @@ export class SummaryPage {
   });
   protected readonly accounts = computed(() =>
     this.data.hasValue()
-      ? overview(this.data.value().catalog.accounts, this.data.value().balances)
+      ? overview(
+          this.data.value().catalog.accounts,
+          this.data.value().balances,
+          this.active.workspace()?.baseCurrency,
+        )
       : overview([], []),
   );
   protected readonly missing = computed(() =>

@@ -93,6 +93,12 @@ export type { ListStatements$Params as ListStatements$Params } from './fn/accoun
 export { listStatements as listStatements } from './fn/accounts/list-statements';
 export type { UpsertStatement$Params as UpsertStatement$Params } from './fn/accounts/upsert-statement';
 export { upsertStatement as upsertStatement } from './fn/accounts/upsert-statement';
+export type { EnableExtraCurrency$Params as EnableExtraCurrency$Params } from './fn/accounts/enable-extra-currency';
+export { enableExtraCurrency as enableExtraCurrency } from './fn/accounts/enable-extra-currency';
+export type { ListCardMonths$Params as ListCardMonths$Params } from './fn/accounts/list-card-months';
+export { listCardMonths as listCardMonths } from './fn/accounts/list-card-months';
+export type { PayCard$Params as PayCard$Params } from './fn/accounts/pay-card';
+export { payCard as payCard } from './fn/accounts/pay-card';
 export type { ListAccountTypes$Params as ListAccountTypes$Params } from './fn/accounts/list-account-types';
 export { listAccountTypes as listAccountTypes } from './fn/accounts/list-account-types';
 export type { CreateAccountType$Params as CreateAccountType$Params } from './fn/accounts/create-account-type';

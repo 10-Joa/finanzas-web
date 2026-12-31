@@ -97,7 +97,14 @@ test('una compra en cuotas: crear, pagar con la tarjeta, marcar a mano, deshacer
   await expect(latest.filter({ hasText: 'Pago de Visa' })).toContainText('−566.67');
   await page.goto('/week');
   await expect(page.getByRole('button', { name: /^Editar Pago de Visa/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Editar Celular/ })).toHaveCount(0);
+  // La compra no está entre los movimientos: va aparte, con las de tarjeta
+  const purchase = page.getByRole('button', { name: /^Editar Celular/ });
+  await expect(purchase).toHaveCount(1);
+  await expect(
+    page
+      .getByRole('region', { name: 'Compras con tarjeta de esta semana' })
+      .getByRole('button', { name: /^Editar Celular/ }),
+  ).toBeVisible();
   await page.getByRole('link', { name: /^Visa \(/ }).click();
   await expect(page.getByRole('button', { name: /^Editar Celular/ })).toBeVisible();
 

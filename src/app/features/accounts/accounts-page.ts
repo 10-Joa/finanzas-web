@@ -7,10 +7,12 @@ import { loadNames } from '../../core/transactions/catalog';
 import { TransactionList } from '../../core/transactions/transaction-list';
 import { Transactions } from '../../core/transactions/transactions';
 import { ActiveWorkspace } from '../../core/workspace/active-workspace';
+import { Today } from '../../core/workspace/today';
 import { Api } from '../../shared/api/api';
 import {
   accountBalances,
   deleteAccountType,
+  listCardMonths,
   listTransactions,
   restoreAccount,
 } from '../../shared/api/functions';
@@ -29,7 +31,9 @@ import { AccountTypeDialog } from './account-type-dialog';
 import { CreditCard } from './credit-card';
 import { DeleteAccountDialog, DeleteAccountData } from './delete-account-dialog';
 import { AccountRow, missingRates, overview } from '../../core/accounts/overview';
-import { StatementDialog } from './statement-dialog';
+import { owedStatement } from './pay-card';
+import { PayCardData, PayCardDialog } from './pay-card-dialog';
+import { StatementDialog, StatementDialogData } from './statement-dialog';
 import { counted, texts, Value } from '../../shared/i18n/language';
 
 const TEXT = texts({
@@ -200,6 +204,8 @@ const LATEST = 8;
               <app-credit-card
                 class="card"
                 [card]="card"
+                [base]="currency()"
+                [statementDue]="due().get(card.id)"
                 [editable]="active.canEdit()"
                 (edit)="edit(card)"
                 (statement)="openStatement(card)"
@@ -426,6 +432,7 @@ export class AccountsPage {
   private readonly toaster = inject(Toaster);
   protected readonly transactions = inject(Transactions);
   protected readonly active = inject(ActiveWorkspace);
+  private readonly today = inject(Today).date;
   protected readonly currency = computed(() => this.active.workspace()?.baseCurrency ?? '');
   protected readonly error = signal<ApiError | null>(null);
 
@@ -440,8 +447,34 @@ export class AccountsPage {
   });
   protected readonly view = computed(() =>
     this.data.hasValue()
-      ? overview(this.data.value().catalog.accounts, this.data.value().balances)
+      ? overview(this.data.value().catalog.accounts, this.data.value().balances, this.currency())
       : null,
+  );
+  /** Lo que cobra el banco de las tarjetas en dos monedas. Si no se puede leer, se ve el aproximado. */
+  private readonly months = resource({
+    params: () => {
+      const ids = (this.view()?.cards ?? []).flatMap(({ id, extra }) => (extra ? [id] : []));
+      return ids.length > 0 ? { ids } : undefined;
+    },
+    loader: ({ params: { ids } }) =>
+      Promise.all(
+        ids.map(
+          async (accountId) =>
+            [
+              accountId,
+              await firstValueFrom(this.api.invoke(listCardMonths, { accountId })),
+            ] as const,
+        ),
+      ),
+  });
+  protected readonly due = computed(
+    () =>
+      new Map(
+        (this.months.hasValue() ? this.months.value() : []).map(([id, months]) => [
+          id,
+          owedStatement(months, this.today()),
+        ]),
+      ),
   );
   private readonly accounts = computed(() =>
     this.data.hasValue() ? this.data.value().catalog.accounts : [],
@@ -473,6 +506,12 @@ export class AccountsPage {
 
   /** Pagar una tarjeta es pasar dinero propio a ella; propone toda la deuda. */
   protected pay(card: AccountRow): void {
+    const { extra } = card;
+    if (extra) {
+      const data: PayCardData = { card: { ...card, extra }, name: this.nameOf(card) };
+      this.dialog.open(PayCardDialog, { ...PLAIN_DIALOG, data });
+      return;
+    }
     void this.transactions.open({
       heading: TEXT.pay(this.nameOf(card)),
       type: 'TRANSFER',
@@ -506,9 +545,11 @@ export class AccountsPage {
       .closed.subscribe(() => this.data.reload());
   }
 
-  protected openStatement(card: Account): void {
-    const data = { ...card, name: this.nameOf(card) };
-    this.dialog.open(StatementDialog, { ...PLAIN_DIALOG, data });
+  protected openStatement(card: AccountRow): void {
+    const data: StatementDialogData = { ...card, name: this.nameOf(card) };
+    this.dialog
+      .open(StatementDialog, { ...PLAIN_DIALOG, data })
+      .closed.subscribe(() => this.data.reload());
   }
 
   protected usedBy(type: CustomAccountType): string {

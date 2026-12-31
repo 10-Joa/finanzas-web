@@ -1,6 +1,13 @@
 import { effect } from '@angular/core';
 import { CardAccountingMode, RecurringRule, Transaction } from '../../shared/api/models';
-import { addMonths, dayOf } from '../../shared/format/dates';
+import {
+  addDays,
+  addMonths,
+  dayOf,
+  monthRange,
+  startOfWeek,
+  WEEKDAYS,
+} from '../../shared/format/dates';
 import { Catalog } from '../transactions/catalog';
 import { Described, describe } from '../transactions/describe';
 
@@ -34,15 +41,34 @@ export function upcoming(
     .sort((a, b) => a.transaction.date.localeCompare(b.transaction.date));
 }
 
-/** Desde la próxima, una por mes. En pausa o terminado no hay próxima. */
-function datesOf({ nextRun, endDate, dayOfMonth }: RecurringRule, to: string): string[] {
+/** Cuántas veces cae un fijo en ese mes, entre el día en que empieza y el día en que termina. Un semanal, 4 o 5. */
+export function timesIn(
+  { startDate, endDate, dayOfMonth, dayOfWeek }: RecurringRule,
+  period: string,
+): number {
+  const { from, to } = monthRange(period);
+  const within = (date: string) =>
+    date >= from && date <= to && date >= startDate && (!endDate || date <= endDate);
+  if (!dayOfWeek) {
+    return within(dayOf(period, dayOfMonth ?? 1)) ? 1 : 0;
+  }
+  const first = addDays(startOfWeek(from, 'MONDAY'), WEEKDAYS.indexOf(dayOfWeek));
+  return [0, 7, 14, 21, 28, 35].filter((days) => within(addDays(first, days))).length;
+}
+
+/** El mes que interesa ver: este o, si ya no queda nada por anotar en él, el del próximo fijo. */
+export function monthToShow(rules: readonly RecurringRule[], today: string): string {
+  const next = rules.flatMap(({ nextRun }) => nextRun ?? []).sort();
+  return [today, next.at(0) ?? ''].sort()[1].slice(0, 7);
+}
+
+/** Desde la próxima, una por mes o por semana. En pausa o terminado no hay próxima. */
+function datesOf({ nextRun, endDate, dayOfMonth, dayOfWeek }: RecurringRule, to: string): string[] {
   const dates: string[] = [];
   const last = endDate && endDate < to ? endDate : to;
-  for (
-    let date = nextRun;
-    date && date <= last;
-    date = dayOf(addMonths(date.slice(0, 7), 1), dayOfMonth)
-  ) {
+  const after = (date: string) =>
+    dayOfWeek ? addDays(date, 7) : dayOf(addMonths(date.slice(0, 7), 1), dayOfMonth ?? 1);
+  for (let date = nextRun; date && date <= last; date = after(date)) {
     dates.push(date);
   }
   return dates;

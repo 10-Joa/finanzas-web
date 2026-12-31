@@ -44,6 +44,11 @@ export interface Account {
   id: string;
 
   /**
+   * Solo en la segunda moneda de una tarjeta, el id de la tarjeta. Su nombre, sus fechas y su límite son los de ella.
+   */
+  mainCardId?: string;
+
+  /**
    * Nombre libre de la cuenta; puede repetirse si cambia el tipo o la moneda.
    */
   name: string;

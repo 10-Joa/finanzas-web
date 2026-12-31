@@ -9,7 +9,7 @@ async function account(page: Page, name: string, type: string) {
   await page.getByRole('button', { name: '+ Nueva cuenta' }).click();
   await page.getByLabel('Nombre', { exact: true }).fill(name);
   await page.getByLabel('Tipo', { exact: true }).selectOption(type);
-  await page.getByLabel(/Saldo inicial|Deuda actual/).fill('1000');
+  await page.getByLabel(/^(Saldo inicial|Deuda actual)$/).fill('1000');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await closed(page);
 }
