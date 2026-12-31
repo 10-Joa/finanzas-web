@@ -18,20 +18,8 @@ test('las páginas llevan sus cabeceras y un archivo que no existe responde 404'
   // Un script en línea obligaría a abrir la política de seguridad
   expect(html).not.toMatch(/<script(?![^>]*src=)/);
   const main = /main-\w+\.js/.exec(html)?.[0] ?? '';
-  expect((await page.request.get(`/${main}`)).headers()['cache-control']).toContain('immutable');
-  // Todos los trozos: sus nombres llevan también minúsculas y guiones
-  const { assetGroups } = (await (await page.request.get('/ngsw.json')).json()) as {
-    assetGroups: { urls: string[] }[];
-  };
-  const chunks = assetGroups
-    .flatMap(({ urls }) => urls)
-    .filter((url) => /-.{8}\.(js|css)$/.test(url));
-  expect(chunks.length).toBeGreaterThan(50);
-  await Promise.all(
-    chunks.map(async (url) => {
-      expect((await page.request.head(url)).headers()['cache-control'], url).toContain('immutable');
-    }),
-  );
+  // Con más caché, Vercel haría recordar también el 404 de un archivo que ya no está (ADR 0028)
+  expect((await page.request.get(`/${main}`)).headers()['cache-control']).toBe('no-cache');
   expect((await page.request.get('/ngsw-worker.js')).headers()['cache-control']).toBe('no-cache');
   for (const missing of ['/chunk-VIEJO123.js', '/api/v1/me', '/media/otra.woff2']) {
     const answer = await page.request.get(missing);

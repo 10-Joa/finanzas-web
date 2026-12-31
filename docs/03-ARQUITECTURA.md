@@ -342,7 +342,7 @@ Decisiones en el ADR 0026.
 - **La web publicada** se compila con `npm run build:published` y llama directo al API (ADR 0028). La dirección se cambia con `node tools/published.mjs https://…`, nunca a mano: va en la app y en la política de seguridad.
 - **Servidor dormido:** `ServerWake` espera a que despierte antes de enviar nada, y `WakeNotice` lo dice en pantalla. Solo actúa si `environment.wakeUrl` tiene dirección.
 - **Visitas:** `Visits` las cuenta en Vercel si `environment.countVisits` está activo, solo en la publicada (ADR 0030). Envía la ruta de `app.routes.ts`, nunca la dirección real.
-- **Cabeceras y caché:** solo en `vercel.json`. `npm run e2e` compila y sirve `dist` con ellas (`tools/serve-dist.mjs`). `expectSound()` falla si la política de seguridad bloqueó algo.
+- **Cabeceras y caché:** solo en `vercel.json`. No cambiar su `framework` ni alargar la caché sin leer el ADR 0028 (decisiones 11 y 12). `npm run e2e` compila y sirve `dist` con ellas (`tools/serve-dist.mjs`). `expectSound()` falla si la política de seguridad bloqueó algo.
 - **Descargar un trozo al usarlo:** siempre con `NewVersion.load(() => import('…'))`. Si ya no existe, recarga o avisa. Las rutas ya lo tienen.
 - **Hoy:** en una página, `inject(Today).date`, que cambia sola a medianoche. En un diálogo vale `todayIn()` al abrirlo.
 - **Crear algo que mueve dinero:** dentro de `Transactions.creating()`. Tras un corte de red, la página de atrás se pone al día.
