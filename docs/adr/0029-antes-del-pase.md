@@ -8,5 +8,6 @@
 - Decisión 5: al comprar se elige «Soles» o «Dólares» encima del monto, también al editar una compra ya guardada. Los dólares se activan solos con la primera compra. Se probó con una casilla en la ficha de la tarjeta y la persona no la encontró.
 - Decisión 6: al pagar se propone lo que cobra el banco, si se anotó en el estado de cuenta; si no, el total aproximado. Lo que se paga de más se ofrece como intereses, con la casilla marcada, y se puede quitar.
 - Decisión 7: «Mes a mes» enseña en cada periodo lo gastado en soles, lo gastado en dólares y lo que se pagó. Lo calcula el servidor.
+- Decisión 8: al editar un fijo, lo que está por confirmar cambia con él (ADR 0047 del backend), y el formulario lo dice. El tipo se pinta igual que en un movimiento: egreso en rojo, ingreso en verde. El color vive en `styles.scss` (`.segmented.expense`, `.control.expense`).
 - Consecuencia: un aviso sin botón deja pasar el clic, porque podía tapar los botones de una fila.
 - Consecuencia: la web no calcula intereses. El monto real lo escribe la persona cuando sale el corte.

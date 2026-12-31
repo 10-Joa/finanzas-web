@@ -92,6 +92,28 @@ test('un semanal cuenta las semanas que trae el mes, y se crea con su día', asy
   ]);
 });
 
+test('el egreso va en rojo y el ingreso en verde, en un fijo igual que en un movimiento', async ({
+  page,
+}) => {
+  await signedIn(page, DATA);
+  const expectColors = async () => {
+    for (const [type, chosen, amount] of [
+      ['Ingreso', 'rgb(15, 123, 95)', 'rgb(11, 122, 90)'],
+      ['Egreso', 'rgb(185, 60, 11)', 'rgb(185, 60, 11)'],
+    ]) {
+      const option = page.getByRole('radio', { name: type, exact: true });
+      await option.check();
+      await expect(option.locator('+ span')).toHaveCSS('background-color', chosen);
+      await expect(page.getByLabel(/^Monto/)).toHaveCSS('color', amount);
+    }
+  };
+  await page.goto('/recurring');
+  await page.getByRole('button', { name: '+ Nuevo fijo' }).click();
+  await expectColors();
+  await page.goto('/transactions/new');
+  await expectColors();
+});
+
 test('sin nada pendiente este mes enseña el siguiente, y se puede cambiar', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-30T15:00:00Z'));
   const bread = {

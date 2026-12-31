@@ -63,7 +63,8 @@ const TEXT = texts({
       'sin él no se podrá anotar. Se guarda al registrar cualquier movimiento con esa cuenta.',
     starts: 'Empieza',
     endsOptional: 'Termina (opcional)',
-    whatsAlreadyRecordedDoesntChange: 'Lo ya anotado no cambia: vale desde el próximo.',
+    pendingOnesChangeToo:
+      'Lo que está por confirmar también se actualiza, sin cambiar de fecha. Lo ya confirmado no cambia.',
     cancel: 'Cancelar',
     saveChanges: 'Guardar cambios',
     save: 'Guardar',
@@ -113,8 +114,8 @@ const TEXT = texts({
       'it can’t be added without one. The rate is saved when you add any transaction with that account.',
     starts: 'Starts',
     endsOptional: 'Ends (optional)',
-    whatsAlreadyRecordedDoesntChange:
-      'Past transactions don’t change. This applies from the next one on.',
+    pendingOnesChangeToo:
+      'Pending transactions are updated too, but keep their dates. Confirmed ones don’t change.',
     cancel: 'Cancel',
     saveChanges: 'Save changes',
     save: 'Save',
@@ -158,7 +159,7 @@ export interface RuleDialogData {
       [busy]="form.busy()"
     >
       <form class="form" [formRoot]="form.fields">
-        <fieldset class="segmented">
+        <fieldset class="segmented" [class.expense]="!income()">
           <legend>{{ t.type }}</legend>
           <label>
             <input type="radio" value="EXPENSE" [formField]="form.fields.type" />
@@ -195,6 +196,8 @@ export interface RuleDialogData {
               inputmode="decimal"
               autocomplete="off"
               placeholder="0.00"
+              [class.expense]="!income()"
+              [class.income]="income()"
               [formField]="form.fields.amount"
             />
           </app-field>
@@ -270,7 +273,7 @@ export interface RuleDialogData {
           </app-field>
         </div>
         @if (rule) {
-          <p class="hint">{{ t.whatsAlreadyRecordedDoesntChange }}</p>
+          <p class="hint">{{ t.pendingOnesChangeToo }}</p>
         }
         <app-error-message [error]="form.error()" />
         <div class="actions">

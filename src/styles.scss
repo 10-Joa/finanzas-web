@@ -186,6 +186,12 @@ h2 {
     color: var(--color-on-primary);
   }
 
+  // Con un egreso elegido, en rojo
+  &.expense :checked + span {
+    border-color: var(--color-expense);
+    background: var(--color-expense);
+  }
+
   :focus-visible + span {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
@@ -194,6 +200,13 @@ h2 {
 
 // Controles de formulario (`appControl`)
 .control {
+  &.expense {
+    color: var(--color-expense);
+  }
+  &.income {
+    color: var(--color-income);
+  }
+
   display: block;
   inline-size: 100%;
   min-block-size: var(--touch);

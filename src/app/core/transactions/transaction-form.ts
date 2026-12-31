@@ -536,10 +536,6 @@ const isNew = (accountId: string) => accountId.startsWith(NEW_CURRENCY);
     </form>
   `,
   styles: `
-    .expense :checked + span {
-      border-color: var(--color-expense);
-      background: var(--color-expense);
-    }
     .amount {
       position: relative;
 
@@ -556,12 +552,6 @@ const isNew = (accountId: string) => accountId.startsWith(NEW_CURRENCY);
         place-items: center;
         color: var(--color-text-muted);
         pointer-events: none;
-      }
-      .expense {
-        color: var(--color-expense);
-      }
-      .income {
-        color: var(--color-income);
       }
     }
     .notice {
