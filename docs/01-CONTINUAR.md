@@ -1,6 +1,6 @@
 # Cómo retomar el proyecto (léelo primero)
 
-> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: paso F11 (botones a la vista, fijos semanales y tarjeta en soles y dólares). Falta crear los servicios (F10G).
+> Para que cualquier sesión —tuya o de una IA con la conversación vacía— continúe sin perder contexto. Se actualiza **al cerrar cada paso**. Última actualización: la app está publicada desde el 2026-12-31 (F10G): https://finanzas-web-demo.vercel.app
 
 ## 1. Qué es y en qué punto está
 
@@ -38,7 +38,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 | F10F2 | Instalarla en el celular (PWA) y avisar de versiones nuevas | **Hecho** |
 | F10F3 | Anotar sin conexión | Más adelante (decisión de la persona) |
 | F11 | Antes del pase: «Editar» y «Eliminar» a la vista, fijos semanales y tarjeta en soles y dólares | **Hecho** (necesita el paso 35 del backend) |
-| F10G | Publicación: web en Vercel, API en Render y base en Neon | Código listo y corregido tras la revisión final (necesita el paso 33 del backend); **siguiente**, crear los servicios. La guía es `../subida/PROCESO-DE-SUBIDA.md`, solo en el equipo de la persona |
+| F10G | Publicación: web en Vercel, API en Render y base en Neon | **Hecho** (2026-12-31; necesita el paso 33 del backend). Un cambio se publica con un PR de `main` a `produccion`. La guía es `../subida/PROCESO-DE-SUBIDA.md`, solo en el equipo de la persona |
 
 **Al retomar:**
 
@@ -93,7 +93,7 @@ La carpeta `../finanzas-api` es una copia antigua del backend: **no se usa ni se
 ## 5. Pendientes y decisiones abiertas
 
 1. **Tarjetas en «Configura tu espacio»:** la primera cuenta solo puede ser efectivo, banco o ahorro. Las tarjetas piden más datos y se crean en Cuentas.
-2. **Publicación:** la web llama directo al API en Render, sin proxy (ADR 0028). La sesión sigue en `localStorage`. La base y el API ya están publicados (2026-12-31); falta Vercel. Las visitas se cuentan con Web Analytics (ADR 0030).
+2. **Publicación:** la web llama directo al API en Render, sin proxy (ADR 0028). La sesión sigue en `localStorage`. Las tres partes están publicadas (2026-12-31). Las visitas se cuentan con Web Analytics (ADR 0030).
 3. **El nombre «Espacio»:** decidido, se queda por ahora («Space» en inglés). No volver a preguntarlo.
 4. **El Resumen** lleva «Te queda en total», la suma de las cuentas, porque «Te queda del ingreso» no se entendía. «Ahorrado este mes» es una cifra más, no la sustituye.
 5. **Novedades:** decidido, solo las ve el dueño, las de cada uno de sus espacios (ADR 0019 y 0023).
