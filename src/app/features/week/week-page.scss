@@ -181,6 +181,11 @@ dd {
     flex-basis: 100%;
   }
 
+  // La columna es más estrecha que algunas etiquetas
+  .entry .tag {
+    white-space: normal;
+  }
+
   app-figures {
     order: 1;
   }
