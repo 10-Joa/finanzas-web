@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectSound, signedIn } from './support';
+import { expectSound, ok, signedIn } from './support';
 
 const PAGES = [
   '/summary',
@@ -44,6 +44,60 @@ test('la navegación corresponde al tamaño de la pantalla', async ({ page }, { 
   if (!mobile) {
     const width = (await side.boundingBox())?.width;
     expect(width).toBe(project.name === 'tablet' ? 88 : 200);
+  }
+});
+
+test('en una ventana mediana, lo pendiente no se monta ni se sale de su sitio', async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name !== 'escritorio', 'Los demás tienen su propia disposición');
+  const move = {
+    ...{ id: 't', type: 'INCOME', amount: 12345.67, currency: 'PEN', accountId: 'bank' },
+    ...{ categoryId: 'c', date: '2026-12-24', note: 'Arreglo de la cocina', status: 'PLANNED' },
+    ...{ createdAt: '2026-12-24T15:00:00Z', createdBy: 'p-1', version: 0 },
+  };
+  const rule = {
+    ...{ id: 'r', name: 'Sueldo', type: 'INCOME', amount: 4000, accountId: 'bank' },
+    ...{ categoryId: 'c', dayOfMonth: 26, startDate: '2026-12-01', isEstimated: true },
+    ...{ active: true, nextRun: '2026-12-26' },
+  };
+  await page.clock.setFixedTime(new Date('2026-12-24T15:00:00Z'));
+  await signedIn(page, {
+    'GET /accounts': ok([{ id: 'bank', name: 'Banco', type: 'SAVINGS', currency: 'PEN' }]),
+    'GET /categories': ok([{ id: 'c', name: 'Sueldo', kind: 'INCOME' }]),
+    'GET /recurring-rules': ok([rule]),
+    'GET /transactions': ok({ items: [move] }),
+    'GET /reports/weekly': ok({
+      weeks: [],
+      days: ['2026-12-24', '2026-12-26'].map((date, at) => ({
+        date,
+        transactions: at ? [] : [move],
+      })),
+    }),
+  });
+  for (const width of [1024, 1180, 1280, 1400]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/summary');
+    const row = page.getByRole('region', { name: 'Pendientes' }).getByRole('listitem');
+    const tag = await row.getByText('Toca para confirmar').boundingBox();
+    const amount = await row.locator('strong').boundingBox();
+    const edit = await row.getByRole('button', { name: /^Editar/ }).boundingBox();
+    expect(tag && amount && tag.x + tag.width <= amount.x, `Resumen a ${width}`).toBe(true);
+    expect(amount && edit && amount.y + amount.height <= edit.y, `Botones a ${width}`).toBe(true);
+
+    await page.goto('/week?date=2026-12-24');
+    for (const [day, text] of [
+      [/24/, 'Toca para confirmar'],
+      [/26/, 'Toca si ya lo recibiste'],
+    ] as const) {
+      const column = page.getByRole('region', { name: day });
+      const inside = await column.getByText(text).boundingBox();
+      const box = await column.boundingBox();
+      expect(
+        inside && box && inside.x >= box.x && inside.x + inside.width <= box.x + box.width,
+        `${text} a ${width}`,
+      ).toBe(true);
+    }
   }
 });
 

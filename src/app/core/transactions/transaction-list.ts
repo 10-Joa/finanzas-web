@@ -76,6 +76,10 @@ const TEXT = texts({
     </ul>
   `,
   styles: `
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
     li > div:first-child {
       flex: 1 1 0;
       min-inline-size: 0;
@@ -92,7 +96,8 @@ const TEXT = texts({
         padding-inline: var(--space-3);
         font-size: var(--text-sm);
       }
-      @media (width < 768px) {
+      /* Depende del sitio que tenga la lista, no de la pantalla: en el Resumen va en una columna estrecha */
+      @container (width < 34rem) {
         flex: 1 0 100%;
         justify-content: flex-end;
       }

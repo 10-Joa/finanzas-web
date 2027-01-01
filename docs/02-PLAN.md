@@ -29,7 +29,7 @@
 | F10F2 | Instalable en el celular (PWA) | **Hecho** (ADR 0027) |
 | F10F3 | Anotar sin conexión | Más adelante |
 | F11 | Antes del pase: botones a la vista, fijos semanales y tarjeta en soles y dólares | **Hecho** (ADR 0029) |
-| F10G | Publicación | Código listo; faltan los servicios |
+| F10G | Publicación | **Hecho** (2026-12-31) |
 
 F1 a F4 van en orden. Después, F5 a F9 son independientes y se pueden reordenar. F10 cierra.
 
@@ -117,7 +117,7 @@ Pedido por la persona. Lo que escribe la persona no se traduce, ni las categorí
 - **F10F1 (hecho):** prueba piloto en el equipo, igual que en producción. Un comando levanta la web, el API y la base, cada uno en su contenedor. Los datos se conservan, y los puertos no chocan con los de desarrollo. Está en `finanzas-backend/piloto`.
 - **F10F2 (hecho):** instalable en el celular (PWA), con su icono, la tarjeta «Instalar la app» en Ajustes y aviso de versión nueva. Sin red se abre y lo dice. Nunca guarda respuestas del API.
 - **F10F3 (más adelante, decisión de la persona):** anotar movimientos sin conexión. Se guardan en el equipo y se envían al volver la red, sin duplicarse.
-- **F10G, publicación:** cada parte por su lado: Vercel, Render y Neon. Vercel y Render siguen la rama `produccion`; subir a `main` no publica.
+- **F10G (hecho), publicación:** cada parte por su lado: Vercel, Render y Neon. Vercel y Render siguen la rama `produccion`; subir a `main` no publica.
 
 ### F11 · Antes del pase (hecho)
 
